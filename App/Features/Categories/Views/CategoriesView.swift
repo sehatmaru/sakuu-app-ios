@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Kategori: a title, a Pengeluaran / Pemasukan pill, one summary line and a plain list. Tapping a row or the
-/// floating + opens the form as a sheet. Hidden categories sit in a collapsed section at the bottom.
+/// Kategori: a Pengeluaran / Pemasukan pill, a search field, one summary line and the same colour tiles as the category sheet,
+/// with the budget under the name when one is set. Tapping a tile or the floating + opens the form as a sheet.
+/// Hidden categories sit in a collapsed section at the bottom.
 struct CategoriesView: View {
     @EnvironmentObject var authViewModel: AuthViewModel
     @StateObject private var model: CategoriesModel
@@ -12,6 +13,7 @@ struct CategoriesView: View {
     @State private var flashId: String?
     @State private var form: FormItem?
     @State private var limitReason: PlusReason?
+    @State private var query = ""
     @ObservedObject private var plus = PlusStore.shared
     @ObservedObject private var workspaceStore = WorkspaceStore.shared
     private let loadsOnAppear: Bool
@@ -30,6 +32,9 @@ struct CategoriesView: View {
     #endif
 
     private static let rowHeight: CGFloat = 60
+    private static let tileHeight: CGFloat = 96
+    private static let tileSpacing: CGFloat = 10
+    private static let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
     private static let types = [TransactionStyle.expense, TransactionStyle.income]
 
     private struct FormItem: Identifiable {
@@ -62,6 +67,7 @@ struct CategoriesView: View {
                 }
             }
             .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
         }
         // Swiping anywhere on the page switches type.
         .simultaneousGesture(typeSwipe)
@@ -132,6 +138,10 @@ struct CategoriesView: View {
             .padding(.top, 10)
             .opacity(model.isLoading || (model.errorMessage != nil && model.categories.isEmpty) ? 0 : 1)
             .animation(.easeInOut(duration: 0.2), value: typeIndex)
+            if !model.isLoading, !(model.errorMessage != nil && model.categories.isEmpty) {
+                SearchField(prompt: L("Cari kategori"), text: $query)
+                    .padding(.top, 6)
+            }
         }
         .padding(.horizontal, 24)
         .padding(.top, 12)
@@ -168,37 +178,42 @@ struct CategoriesView: View {
     // MARK: - Content
 
     private var skeleton: some View {
-        VStack(spacing: 0) {
-            ForEach(Array([150, 120, 170, 130, 160, 110].enumerated()), id: \.offset) { _, width in
-                HStack(spacing: 14) {
-                    SkeletonBlock(width: 40, height: 40, radius: 20)
-                    VStack(alignment: .leading, spacing: 7) {
-                        SkeletonBlock(width: CGFloat(width), height: 12, radius: 6)
-                        SkeletonBlock(width: 110, height: 10, radius: 5)
-                    }
-                    Spacer()
-                }
-                .frame(height: Self.rowHeight)
-                .padding(.horizontal, 24)
+        LazyVGrid(columns: Self.columns, spacing: Self.tileSpacing) {
+            ForEach(0..<9, id: \.self) { _ in
+                SkeletonBlock(width: nil, height: Self.tileHeight, radius: 16)
             }
         }
-        .padding(.top, 8)
+        .padding(.horizontal, 20)
+        .padding(.top, 12)
         .transition(.opacity)
     }
 
+    private var trimmed: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var isSearching: Bool { !trimmed.isEmpty }
+
     @ViewBuilder
     private var content: some View {
-        let lists = model.arranged(type)
-        VStack(spacing: 0) {
+        let all = model.arranged(type)
+        let lists = isSearching
+            ? (shown: all.shown.filter { $0.name.localizedCaseInsensitiveContains(trimmed) },
+               hidden: all.hidden.filter { $0.name.localizedCaseInsensitiveContains(trimmed) })
+            : all
+        LazyVGrid(columns: Self.columns, spacing: Self.tileSpacing) {
             ForEach(Array(lists.shown.enumerated()), id: \.element.id) { index, category in
-                row(category)
+                tile(category)
                     .opacity(rowsShown ? 1 : 0)
                     .offset(y: rowsShown ? 0 : 14)
                     .animation(.settle(0.46).delay(Double(min(index, 10)) * 0.04), value: rowsShown)
             }
         }
-        .padding(.top, 8)
-        if lists.shown.isEmpty {
+        .padding(.horizontal, 20)
+        .padding(.top, 12)
+        if isSearching, lists.shown.isEmpty, lists.hidden.isEmpty {
+            EmptyMessage(icon: "magnifyingglass", title: L("Tidak ada kategori “%@”", trimmed), message: "")
+                .padding(.horizontal, 40)
+                .padding(.top, 60)
+        }
+        if !isSearching, lists.shown.isEmpty {
             let allHidden = !lists.hidden.isEmpty
             VStack(spacing: 20) {
                 EmptyMessage(
@@ -216,9 +231,9 @@ struct CategoriesView: View {
         }
 
         if !lists.hidden.isEmpty {
-            hiddenSection(lists.hidden, forceOpen: lists.shown.isEmpty)
+            hiddenSection(lists.hidden, forceOpen: lists.shown.isEmpty || isSearching)
         }
-        if type == .expense, !lists.shown.isEmpty || !lists.hidden.isEmpty {
+        if type == .expense, !isSearching, !lists.shown.isEmpty || !lists.hidden.isEmpty {
             Text("Penyesuaian Saldo dipakai otomatis saat kamu mengoreksi saldo dompet, jadi tidak tampil di daftar dan pilihan.")
                 .font(.app(12))
                 .foregroundStyle(Color.appTextTertiary)
@@ -244,45 +259,49 @@ struct CategoriesView: View {
             }
     }
 
-    private func subtitle(_ category: Category) -> String {
-        let count = model.counts[category.id] ?? 0
-        var parts = [count > 0 ? L("%lld transaksi", count) : L("Belum dipakai")]
-        if let budget = model.budgets[category.id], budget.amount > 0 {
-            parts.append(L("Budget %@", CategoryCatalog.short(budget.amount)))
-        }
-        return parts.joined(separator: " · ")
-    }
-
-    private func row(_ category: Category) -> some View {
-        Button {
+    /// The category sheet's tile: icon in the category's colour, the name, and the budget under it when one is set.
+    private func tile(_ category: Category) -> some View {
+        let color = tint(category)
+        let budget = model.budgets[category.id].flatMap { $0.amount > 0 ? $0.amount : nil }
+        return Button {
             guard WorkspaceStore.shared.requireOwner() else { return }
             form = FormItem(id: category.id, mode: .edit(category))
         } label: {
-            HStack(spacing: 14) {
-                iconCircle(category, size: 42, muted: false)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(category.name)
-                        .font(.app(16, weight: .medium))
-                        .foregroundStyle(Color.appText)
-                        .lineLimit(1)
-                    Text(subtitle(category))
-                        .font(.app(13))
+            VStack(alignment: .leading, spacing: 0) {
+                Image(systemName: category.icon ?? "tag")
+                    .font(.system(size: 22))
+                    .foregroundStyle(color)
+                Spacer(minLength: 0)
+                Text(category.name)
+                    .font(.app(13, weight: .semibold))
+                    .foregroundStyle(Color.appText)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let budget {
+                    Text(L("Budget %@", CategoryCatalog.short(budget)))
+                        .font(.app(11))
                         .foregroundStyle(Color.appTextSecondary)
                         .monospacedDigit()
                         .lineLimit(1)
+                        .padding(.top, 2)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color(light: 0xC7C7CC, dark: 0x48484A))
             }
-            .frame(minHeight: Self.rowHeight)
-            .padding(.horizontal, 24)
-            .background(flashId == category.id ? Color.appPrimary.opacity(0.1) : Color.appBackground)
-            .animation(.easeInOut(duration: 0.7), value: flashId)
-            .contentShape(Rectangle())
+            .padding(.horizontal, 12)
+            .padding(.vertical, 11)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: Self.tileHeight)
+            .background(Color.appFill, in: RoundedRectangle(cornerRadius: 16))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16).stroke(Color.appPrimary, lineWidth: 2)
+                    .opacity(flashId == category.id ? 1 : 0)
+                    .animation(.easeInOut(duration: 0.7), value: flashId)
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 16))
         }
-        .buttonStyle(RowPressStyle())
+        .buttonStyle(PressScaleStyle())
+        .accessibilityLabel(budget.map { "\(category.name), " + L("Budget %@", CategoryCatalog.short($0)) } ?? category.name)
     }
 
     private func hiddenSection(_ hidden: [Category], forceOpen: Bool) -> some View {

@@ -18,22 +18,7 @@ struct SelectionSheet<Content: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 24).padding(.top, 22).padding(.bottom, 10)
 
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").font(.system(size: 16))
-                TextField("", text: $query, prompt: Text(searchPrompt).foregroundStyle(Color.appTextTertiary))
-                    .font(.app(16))
-                    .foregroundStyle(Color.appText)
-                    .submitLabel(.search)
-                    .autocorrectionDisabled()
-                if !query.isEmpty {
-                    Button { query = "" } label: { Image(systemName: "xmark.circle.fill") }
-                        .accessibilityLabel(L("Hapus pencarian"))
-                }
-            }
-            .foregroundStyle(Color.appTextSecondary)
-            .padding(.horizontal, 12)
-            .frame(height: 38)
-            .background(pickerFill, in: RoundedRectangle(cornerRadius: 10))
+            SearchField(prompt: searchPrompt, text: $query, fill: pickerFill)
             .padding(.horizontal, 20)
             .padding(.top, 2)
             .padding(.bottom, 4)
