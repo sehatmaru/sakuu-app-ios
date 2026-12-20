@@ -37,7 +37,9 @@ struct CategoriesView: View {
     private static let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
     private static let types = [TransactionStyle.expense, TransactionStyle.income]
 
-    private struct FormItem: Identifiable {
+    private struct FormItem: Identifiable, Hashable {
+        static func == (a: FormItem, b: FormItem) -> Bool { a.id == b.id }
+        func hash(into hasher: inout Hasher) { hasher.combine(id) }
         let id: String
         let mode: CategoryFormView.Mode
     }
@@ -62,6 +64,9 @@ struct CategoriesView: View {
                         .padding(.horizontal, 40)
                         .padding(.top, 100)
                     } else {
+                        SearchField(prompt: L("Cari kategori"), text: $query)
+                            .padding(.horizontal, 20)
+                            .padding(.top, 12)
                         content
                     }
                 }
@@ -72,9 +77,8 @@ struct CategoriesView: View {
         // Swiping anywhere on the page switches type.
         .simultaneousGesture(typeSwipe)
         .background(Color.appBackground)
-        .navigationTitle(L("Kategori"))
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $form) { item in
+        .navigationDestination(item: $form) { item in
             let id: String? = if case .edit(let c) = item.mode { c.id } else { nil }
             CategoryFormView(
                 mode: item.mode,
@@ -85,6 +89,7 @@ struct CategoriesView: View {
                 average: id.flatMap { model.averages[$0] } ?? 0,
                 userId: userId,
                 canUnhide: !atLimit(type),
+                asPage: true,
                 onClose: handle
             )
         }
@@ -138,10 +143,6 @@ struct CategoriesView: View {
             .padding(.top, 10)
             .opacity(model.isLoading || (model.errorMessage != nil && model.categories.isEmpty) ? 0 : 1)
             .animation(.easeInOut(duration: 0.2), value: typeIndex)
-            if !model.isLoading, !(model.errorMessage != nil && model.categories.isEmpty) {
-                SearchField(prompt: L("Cari kategori"), text: $query)
-                    .padding(.top, 6)
-            }
         }
         .padding(.horizontal, 24)
         .padding(.top, 12)

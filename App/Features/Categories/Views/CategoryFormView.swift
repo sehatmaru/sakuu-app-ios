@@ -64,8 +64,9 @@ enum CategoryCatalog {
     }
 }
 
-/// Kategori baru / Ubah kategori, as a sheet: the icon and the name typed on it, then (for a new one) the type,
-/// the icon and colour panel, the budget and (when editing) the Sembunyikan switch, and one Simpan button.
+/// Kategori baru / Ubah kategori in the transaction detail's style: a panel in the category's own colour with the icon and
+/// the name typed on it, then rows (icon, colour, budget, Sembunyikan) that edit in place. Simpan and Batal appear once
+/// something changed. Opens as a pushed page (`asPage`) or, from the budget form, as a sheet.
 /// Built-in categories keep their icon and colour; only the name, budget and hiding apply to them.
 struct CategoryFormView: View {
     enum Mode {
@@ -94,6 +95,8 @@ struct CategoryFormView: View {
     let userId: String
     /// False when the free limit is reached: switching Sembunyikan off then opens the Saku Plus offer.
     let canUnhide: Bool
+    /// Pushed page (true) or sheet (false).
+    var asPage = false
     /// Called once when the form closes; nil for Batal.
     let onClose: (Outcome?) -> Void
 
@@ -104,6 +107,10 @@ struct CategoryFormView: View {
     @State private var budgetAmount: Double
     @State private var isHidden: Bool
     @State private var showsAllIcons: Bool
+    @State private var showsPicker = false
+    @State private var isConfirmingDiscard = false
+    @State private var isEntered = false
+    @FocusState private var nameFocused: Bool
     @State private var triedSave = false
     @State private var shakeX: CGFloat = 0
     @State private var isBumped = false
@@ -115,7 +122,7 @@ struct CategoryFormView: View {
     @State private var outcomeAfterAlert: Outcome?
 
     init(mode: Mode, categories: [Category], hiddenIds: Set<String>, transactionCount: Int = 0,
-         budget: Budget? = nil, average: Double = 0, userId: String, canUnhide: Bool = true,
+         budget: Budget? = nil, average: Double = 0, userId: String, canUnhide: Bool = true, asPage: Bool = false,
          onClose: @escaping (Outcome?) -> Void) {
         self.mode = mode
         self.categories = categories
@@ -125,6 +132,7 @@ struct CategoryFormView: View {
         self.average = average
         self.userId = userId
         self.canUnhide = canUnhide
+        self.asPage = asPage
         self.onClose = onClose
         switch mode {
         case .new(let type):
@@ -161,25 +169,58 @@ struct CategoryFormView: View {
     private var savesBudget: Bool { type == .expense && budgetAmount > 0 }
     private var cycle: PaydayCycle { .current }
 
-    var body: some View {
-        VStack(spacing: 0) {
-            topBar
-            ScrollView { content }
-            .sheetScrollSlack()
-                .scrollIndicators(.hidden)
-                .scrollDismissesKeyboard(.interactively)
-        }
-        .foregroundStyle(Color.appText)
-        .pinnedFooter { saveBar }
-        .background(Color.appBackground)
-        .adaptiveSheet(detent: $detent)
+    private var isDirty: Bool {
+        guard let editing else { return true }
+        return trimmedName != editing.name || icon != (editing.icon ?? "tag") || color.lowercased() != (editing.color ?? CategoryCatalog.defaultColor).lowercased()
+            || (type == .expense && budgetAmount != (budget?.amount ?? 0)) || isHidden != wasHidden
+    }
 
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            VStack(spacing: 0) {
+                panel
+                ScrollView { rows }
+                    .sheetScrollSlack()
+                    .scrollIndicators(.hidden)
+                    .scrollDismissesKeyboard(.interactively)
+            }
+            if isDirty, !nameFocused {
+                saveBar
+                    .padding(.horizontal, 24).padding(.bottom, 8)
+                    .background(Color.appBackground)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.settle(0.35), value: isDirty)
+        .animation(.settle(0.3), value: nameFocused)
+        .foregroundStyle(Color.appText)
         .background(Color.appBackground)
+        .modifier(PageOrSheet(asPage: asPage, detent: $detent))
+        .confirmDialog(isPresented: $isConfirmingDiscard, icon: "arrow.uturn.backward", destructive: true,
+                       title: L("Buang perubahan?"), message: L("Perubahan yang belum disimpan akan hilang."),
+                       confirmTitle: L("Buang")) { isConfirmingDiscard = false; close(nil) }
+        .task {
+            try? await Task.sleep(for: .milliseconds(150))
+            isEntered = true
+        }
         .sheet(isPresented: $showsBudget) {
             BudgetAmountSheet(amount: budgetAmount, average: average, cycle: cycle) { value in
                 budgetAmount = value
                 budgetOn = value > 0
                 showsBudget = false
+            }
+        }
+        .sheet(isPresented: $showsPicker) {
+            VStack(spacing: 0) {
+                Text(L("Ikon dan warna"))
+                    .font(.app(22, weight: .bold)).tracking(-0.3)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 24).padding(.top, 22).padding(.bottom, 14)
+                pickerPanel.padding(.horizontal, 24)
+            }
+            .foregroundStyle(Color.appText)
+            .filterSheet {
+                SmartSheetFooter(primary: L("Selesai"), onPrimary: { showsPicker = false })
             }
         }
         .alert("Gagal menyimpan", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
@@ -192,81 +233,111 @@ struct CategoryFormView: View {
         }
     }
 
-    // MARK: - Top bar and header
-
-    private var topBar: some View {
-        Text(editing == nil ? L("Kategori baru") : L("Ubah kategori"))
-            .font(.app(22, weight: .bold)).tracking(-0.3)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 24).padding(.top, 22).padding(.bottom, 4)
+    private func requestClose() {
+        if isDirty, editing != nil { isConfirmingDiscard = true } else { close(nil) }
     }
 
-    private var content: some View {
-        VStack(spacing: 0) {
-            preview
-            if isBuiltIn {
-                Label("Ikon dan warna kategori bawaan tidak bisa diubah", systemImage: "lock")
-                    .font(.app(13))
-                    .foregroundStyle(Color.appTextTertiary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, 18)
-            } else {
-                pickerPanel
-                    .padding(.top, 14)
-            }
-            VStack(spacing: 0) {
-                if type == .expense { budgetRow }
-                if editing != nil { hideRow }
-            }
-            .padding(.top, 6)
-            Color.clear.frame(height: 24)
+    /// Batal: an edit goes back to what was saved, a new category just closes.
+    private func discardDraft() {
+        guard let editing else { close(nil); return }
+        withAnimation(.settle(0.3)) {
+            name = editing.name
+            icon = editing.icon ?? "tag"
+            color = editing.color ?? CategoryCatalog.defaultColor
+            budgetAmount = budget?.amount ?? 0
+            budgetOn = budgetAmount > 0
+            isHidden = wasHidden
         }
-        .animation(.settle(0.36), value: type)
-        .padding(.horizontal, 24)
+        nameFocused = false
     }
 
-    private var preview: some View {
-        VStack(spacing: 10) {
+    // MARK: - Panel
+
+    private var panel: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Button(L("Tutup")) { requestClose() }.font(.app(17))
+                Spacer()
+            }
+            .frame(height: 44)
+            .padding(.horizontal, 20)
+
             Circle()
-                .fill(tint.opacity(0.14))
+                .fill(.white.opacity(0.2))
                 .frame(width: 72, height: 72)
-                .overlay {
-                    Image(systemName: icon)
-                        .font(.system(size: 32))
-                        .foregroundStyle(tint)
-                }
+                .overlay { Image(systemName: icon).font(.system(size: 32)) }
                 .scaleEffect(isBumped ? 1.1 : 1)
                 .animation(.timingCurve(0.3, 1.6, 0.5, 1, duration: 0.38), value: isBumped)
-                .animation(.easeInOut(duration: 0.24), value: color)
+                .padding(.top, 4)
 
-            TextField("", text: $name, prompt: Text("Nama kategori").foregroundStyle(Color.appTextTertiary))
+            TextField("", text: $name, prompt: Text(L("Nama kategori")).foregroundStyle(.white.opacity(0.55)))
                 .font(.app(26, weight: .bold))
                 .tracking(-0.3)
                 .multilineTextAlignment(.center)
-                .tint(.appPrimary)
+                .tint(.white)
                 .submitLabel(.done)
+                .focused($nameFocused)
                 .frame(height: 36)
+                .padding(.horizontal, 24)
+                .padding(.top, 10)
                 .offset(x: shakeX)
                 .animation(.easeOut(duration: 0.09), value: shakeX)
 
             ZStack {
                 Text(statLine)
                     .font(.app(13))
-                    .foregroundStyle(Color.appTextSecondary)
+                    .opacity(showsError ? 0 : 0.8)
                     .monospacedDigit()
-                    .opacity(showsError ? 0 : 1)
                 HStack(spacing: 6) {
                     Image(systemName: "exclamationmark.circle.fill").font(.system(size: 14))
                     Text(error ?? "").font(.app(13, weight: .semibold)).lineLimit(1)
                 }
-                .foregroundStyle(Color.appError)
                 .opacity(showsError ? 1 : 0)
                 .offset(y: showsError ? 0 : 6)
             }
             .frame(height: 20)
+            .padding(.top, 6)
             .animation(.timingCurve(0.3, 1.5, 0.5, 1, duration: 0.38), value: showsError)
         }
-        .padding(.top, 4)
+        .rise(isEntered, y: 14, fade: 0.5, move: 0.6)
+        .foregroundStyle(.white)
+        .frame(maxWidth: .infinity)
+        .padding(.bottom, 28)
+        .background {
+            UnevenRoundedRectangle(bottomLeadingRadius: 32, bottomTrailingRadius: 32)
+                .fill(tint)
+                .animation(.easeInOut(duration: 0.3), value: color)
+                .ignoresSafeArea(edges: .top)
+        }
+    }
+
+    // MARK: - Rows
+
+    private var rows: some View {
+        VStack(spacing: 0) {
+            Button { nameFocused = false; if !isBuiltIn { showsPicker = true } } label: {
+                DetailRow(label: L("Ikon"), value: isBuiltIn ? L("Kategori bawaan") : L("Ubah"), icon: icon, iconColor: tint,
+                          showsChevron: !isBuiltIn, isLocked: isBuiltIn, height: 50, showsSeparator: false)
+            }
+            .buttonStyle(.plain)
+            .rise(isEntered, y: 12, delay: 0.2, fade: 0.4, move: 0.5)
+            Button { nameFocused = false; if !isBuiltIn { showsPicker = true } } label: {
+                DetailRow(label: L("Warna"), value: isBuiltIn ? L("Kategori bawaan") : L("Ubah"), icon: "circle.fill", iconColor: tint,
+                          showsChevron: !isBuiltIn, isLocked: isBuiltIn, height: 50, showsSeparator: false)
+            }
+            .buttonStyle(.plain)
+            .rise(isEntered, y: 12, delay: 0.26, fade: 0.4, move: 0.5)
+            VStack(spacing: 0) {
+                if type == .expense { budgetRow }
+                if editing != nil { hideRow }
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 6)
+            .rise(isEntered, y: 12, delay: 0.32, fade: 0.4, move: 0.5)
+            Color.clear.frame(height: 110)
+        }
+        .animation(.settle(0.36), value: type)
+        .padding(.top, 12)
     }
 
     private var statLine: String {
@@ -283,6 +354,24 @@ struct CategoryFormView: View {
 
     private var pickerPanel: some View {
         VStack(spacing: 4) {
+            HStack(spacing: 0) {
+                ForEach(CategoryCatalog.colors, id: \.self) { hex in
+                    let isOn = hex.caseInsensitiveCompare(color) == .orderedSame
+                    Button { choose { color = hex } } label: {
+                        Circle()
+                            .fill(Color(hex: hex))
+                            .frame(width: 24, height: 24)
+                            .padding(3)
+                            .overlay { Circle().stroke(Color(hex: hex), lineWidth: 2).opacity(isOn ? 1 : 0) }
+                            .animation(.timingCurve(0.3, 1.6, 0.5, 1, duration: 0.36), value: isOn)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Warna \(hex)")
+                    .accessibilityAddTraits(isOn ? .isSelected : [])
+                }
+            }
+            Rectangle().fill(Color.appDivider).frame(height: 1).padding(.horizontal, 10)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 6), spacing: 4) {
                 ForEach(CategoryCatalog.visibleIcons(expanded: showsAllIcons), id: \.self) { symbol in
                     let isOn = symbol == icon
@@ -309,24 +398,6 @@ struct CategoryFormView: View {
             .font(.app(13, weight: .semibold))
             .foregroundStyle(Color.appPrimary)
             .frame(maxWidth: .infinity, minHeight: 36)
-            Rectangle().fill(Color.appDivider).frame(height: 1).padding(.horizontal, 10)
-            HStack(spacing: 0) {
-                ForEach(CategoryCatalog.colors, id: \.self) { hex in
-                    let isOn = hex.caseInsensitiveCompare(color) == .orderedSame
-                    Button { choose { color = hex } } label: {
-                        Circle()
-                            .fill(Color(hex: hex))
-                            .frame(width: 24, height: 24)
-                            .padding(3)
-                            .overlay { Circle().stroke(Color(hex: hex), lineWidth: 2).opacity(isOn ? 1 : 0) }
-                            .animation(.timingCurve(0.3, 1.6, 0.5, 1, duration: 0.36), value: isOn)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Warna \(hex)")
-                    .accessibilityAddTraits(isOn ? .isSelected : [])
-                }
-            }
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 8)
@@ -431,7 +502,7 @@ struct CategoryFormView: View {
         // Tapping Simpan while the form isn't valid shows why (shake + message).
         let isValid = error == nil && !isSaving
         return SmartSheetFooter(primary: L("Simpan"), isBusy: isSaving, isEnabled: true, secondary: L("Batal"),
-                                onPrimary: { if isValid { save() } else if !isSaving { blocked() } }) { close(nil) }
+                                onPrimary: { if isValid { save() } else if !isSaving { blocked() } }) { discardDraft() }
             .opacity(isValid ? 1 : 0.55)
             .animation(.easeInOut(duration: 0.3), value: isValid)
     }
@@ -535,6 +606,24 @@ struct CategoryFormView: View {
             } else {
                 close(.saved(category, isNew: isNew))
             }
+        }
+    }
+}
+
+/// A pushed page hides the system bar (with its own Tutup) and keeps the edge swipe; a sheet takes the usual detents.
+private struct PageOrSheet: ViewModifier {
+    let asPage: Bool
+    @Binding var detent: PresentationDetent
+
+    func body(content: Content) -> some View {
+        if asPage {
+            content
+                .toolbar(.hidden, for: .navigationBar)
+                .navigationBarBackButtonHidden(true)
+                .background(KeepSwipeBack())
+                .hidesTabBarWhilePushed()
+        } else {
+            content.adaptiveSheet(detent: $detent)
         }
     }
 }

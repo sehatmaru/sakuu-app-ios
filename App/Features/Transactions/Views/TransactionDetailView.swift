@@ -964,7 +964,7 @@ private struct PillLabelStyle: LabelStyle {
 }
 
 /// A page with its own header hides the system bar, which also switches the edge-swipe back off: turn it back on.
-private struct KeepSwipeBack: UIViewControllerRepresentable {
+struct KeepSwipeBack: UIViewControllerRepresentable {
     final class Host: UIViewController {
         override func viewDidAppear(_ animated: Bool) {
             super.viewDidAppear(animated)
