@@ -45,6 +45,8 @@ Semua di `App/Shared/Components/` kecuali dicatat. Kolom "Kapan" adalah aturan p
 | `TransactionRowView` | `TransactionRowView.swift` | Baris transaksi |
 | `NoticeCard` | `NoticeCard.swift` | Kartu notice Beranda: lencana bulat, judul, pesan, maksimal dua aksi, tutup. Radius 24, tanpa garis dan bayangan, nada = tint 9% (`critical` merah, `warning` oranye, `neutral` hijau) |
 | `SectionHeader` | `QuietUI.swift` | Judul seksi |
+| `SearchField` | `SearchField.swift` | Kolom cari abu: kaca pembesar, teks 16, tombol hapus saat ada isi. Tinggi 38, radius 10, isian `appFill` (di sheet gelap pakai 2C2C2E). Dipakai sheet pilih Dompet/Kategori dan halaman Kategori |
+| Ubin kategori | `CategoriesView.tile` | Ubin 3 kolom seperti sheet kategori: ikon berwarna kategori, nama maksimal 2 baris, "Budget …" 11 sekunder bila ada. Tinggi 96, radius 16, `appFill` |
 | `SectionDivider`, `rowSeparator()` | `QuietUI.swift` | Pemisah; pakai hemat |
 | Kartu isian | (pola) | `appFill`, radius 16-20, tanpa garis tepi |
 
