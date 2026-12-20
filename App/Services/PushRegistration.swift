@@ -23,7 +23,14 @@ enum PushRegistration {
             ? "sandbox" : "production"
     }
 
-    /// Asks iOS for a token when notifications are allowed, and keeps the server's copy current. Cheap to call often.
+    /// A call is already on its way to the server, or one failed a moment ago: the callers below wait.
+    private static var sending = false
+    private static var lastFailure = Date.distantPast
+
+    /// Asks iOS for a token when notifications are allowed, and keeps the server's copy current. Cheap to call often:
+    /// the server is only told when something changed, or once an hour.
+    /// iOS answers `registerForRemoteNotifications` with a callback (`tokenReceived`), and that callback must NOT ask again,
+    /// or the two call each other without end (that is what build 11 did).
     static func refresh() async {
         #if !DEBUG
         let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
@@ -34,9 +41,13 @@ enum PushRegistration {
         #endif
     }
 
+    /// iOS handed over the token: keep it and tell the server. Does not ask iOS again.
     static func tokenReceived(_ data: Data) {
         defaults.set(data.map { String(format: "%02x", $0) }.joined(), forKey: tokenKey)
-        Task { await refresh() }
+        Task {
+            let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+            await send(permission: status)
+        }
     }
 
     private struct Params: Encodable {
@@ -58,13 +69,17 @@ enum PushRegistration {
         let last = defaults.double(forKey: sentAtKey)
         // same facts as last time: once an hour is enough to keep "last seen" fresh
         if defaults.string(forKey: sentKey) == state, Date().timeIntervalSince1970 - last < 3600 { return }
+        // one call at a time, and after a failure not again within a minute
+        guard !sending, Date().timeIntervalSince(lastFailure) > 60 else { return }
+        sending = true
+        defer { sending = false }
         guard (try? await SupabaseSDK.client.auth.session) != nil else { return }
         do {
             try await SupabaseSDK.client.rpc("register_push_device", params: params).execute()
             defaults.set(state, forKey: sentKey)
             defaults.set(Date().timeIntervalSince1970, forKey: sentAtKey)
         } catch {
-            // the next app open tries again
+            lastFailure = Date()
         }
     }
 

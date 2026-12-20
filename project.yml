@@ -24,7 +24,7 @@ settings:
     INFOPLIST_FILE: App/Resources/Info.plist
     DEVELOPMENT_TEAM: 6474C8P8BL
     MARKETING_VERSION: "1.0.0"
-    CURRENT_PROJECT_VERSION: "11"
+    CURRENT_PROJECT_VERSION: "12"
 
 targets:
   Sakuu:
