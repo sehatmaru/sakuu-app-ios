@@ -11563,6 +11563,16 @@
         }
       }
     },
+    "Hapus nama": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear name"
+          }
+        }
+      }
+    },
     "Hapus pembanding": {
       "localizations": {
         "en": {
