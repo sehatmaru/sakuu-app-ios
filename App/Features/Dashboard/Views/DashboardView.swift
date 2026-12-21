@@ -835,10 +835,10 @@ struct DashboardView: View {
         let average = days.isEmpty ? 0 : days.reduce(0, +) / Double(days.count)
         let period = PaydayCycle.current.period(containing: Date())
         let totalDays = max(Calendar.current.dateComponents([.day], from: period.start, to: period.end).day ?? days.count, days.count)
-        let spendingCalendar = PeriodStatistics.spendingCalendar(daily: days, totalDays: totalDays, startOfPeriod: period.start)
+        let spendingCalendar = PeriodStatistics.spendingCalendar(daily: days, totalDays: totalDays, startOfPeriod: period.start, previousTail: viewModel.leadingExpenses)
         return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
-                SectionHeader(title: L("Periode ini"))
+                SectionHeader(title: L("Periode %@", PaydayCycle.current.label()))
                 NavigationLink("Statistik") { StatistikView(onOpenBudget: { selectedTab = .budget }).detailPage() }
                     .font(.app(15))
                     .foregroundStyle(Color.appPrimary)

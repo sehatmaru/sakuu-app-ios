@@ -36,6 +36,18 @@ final class StatistikAssetsTests: XCTestCase {
         XCTAssertEqual(c.zeroDays, 1)
         XCTAssertEqual(c.days[3].level, 0)
     }
+
+    func testSpendingCalendarFillsTheBlanksWithThePeriodBeforeOnTheSameScale() {
+        let cal = Calendar.current
+        let start = cal.date(from: DateComponents(year: 2026, month: 11, day: 25))!   // a Wednesday: two blanks
+        let c = PeriodStatistics.spendingCalendar(daily: [100_000, 400_000], totalDays: 3, startOfPeriod: start, previousTail: [400_000, 0])
+        XCTAssertEqual(c.leadingBlanks, 2)
+        XCTAssertEqual(c.leading.map(\.day), [23, 24])
+        XCTAssertEqual(c.leading.map(\.amount), [400_000, 0])
+        XCTAssertEqual(c.leading[0].level, c.days[1].level)   // same amount, same colour
+        // a tail of the wrong length is ignored
+        XCTAssertTrue(PeriodStatistics.spendingCalendar(daily: [1], totalDays: 3, startOfPeriod: start, previousTail: [1]).leading.isEmpty)
+    }
 }
 
 final class WealthHistoryTests: XCTestCase {

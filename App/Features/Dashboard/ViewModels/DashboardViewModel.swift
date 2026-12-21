@@ -21,6 +21,8 @@ final class DashboardViewModel: ObservableObject {
     @Published var categories: [Category] = []
     /// Expense total per day of the current month, day 1 through today.
     @Published var dailyExpenses: [Double] = []
+    /// Spending on the last days of the previous period that fill the blank cells before the calendar starts.
+    @Published var leadingExpenses: [Double] = []
     /// Budgets with `spent` filled for the current period.
     @Published var budgets: [Budget] = []
     @Published var upcomingSubscriptions: [CardSubscription] = []
@@ -137,6 +139,7 @@ final class DashboardViewModel: ObservableObject {
             accounts = cached.accounts
             categories = cached.categories
             dailyExpenses = cached.dailyExpenses
+            leadingExpenses = cached.leadingExpenses
             budgets = cached.budgets
             health = cached.health
             cardDueTotal = cached.cardDueTotal
@@ -258,6 +261,14 @@ final class DashboardViewModel: ObservableObject {
                 if index >= 0, index < today { perDay[index] += tx.amount }
             }
             dailyExpenses = perDay
+            // the blanks before the first day of the calendar (Monday first) show the period before
+            let blanks = (cal.component(.weekday, from: periodStart) + 5) % 7
+            var tail = Array(repeating: 0.0, count: blanks)
+            for tx in transactions where tx.type == .expense {
+                let index = dayIndex(tx.date)
+                if index < 0, index >= -blanks { tail[blanks + index] += tx.amount }
+            }
+            leadingExpenses = tail
 
             var categorySpendingMap: [String: Double] = [:]
             for tx in thisMonthTransactions where tx.type == .expense {
@@ -291,6 +302,7 @@ final class DashboardViewModel: ObservableObject {
                 accounts: accounts,
                 categories: categories,
                 dailyExpenses: dailyExpenses,
+                leadingExpenses: leadingExpenses,
                 budgets: self.budgets,
                 health: health,
                 cardDueTotal: cardDueTotal,

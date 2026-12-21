@@ -10,7 +10,12 @@ struct SpendingCalendarGrid: View {
 
     var body: some View {
         // Rows of seven: the leading blanks, then the days, padded to a full last row.
-        let cells: [PeriodStatistics.CalendarDay?] = Array(repeating: nil, count: calendar.leadingBlanks) + calendar.days.map { Optional($0) }
+        // the blanks show the last days of the period before, faded, when they are known
+        let previous = calendar.leading.count == calendar.leadingBlanks && calendar.leadingBlanks > 0
+        let lead: [(day: PeriodStatistics.CalendarDay, isPrevious: Bool)?] = previous
+            ? calendar.leading.map { (day: $0, isPrevious: true) }
+            : Array(repeating: nil, count: calendar.leadingBlanks)
+        let cells: [(day: PeriodStatistics.CalendarDay, isPrevious: Bool)?] = lead + calendar.days.map { (day: $0, isPrevious: false) }
         let rows = stride(from: 0, to: cells.count, by: 7).map { Array(cells[$0..<min($0 + 7, cells.count)]) }
         return VStack(alignment: .leading, spacing: 14) {
             Grid(horizontalSpacing: 3, verticalSpacing: 3) {
@@ -23,7 +28,8 @@ struct SpendingCalendarGrid: View {
                 ForEach(rows.indices, id: \.self) { row in
                     GridRow {
                         ForEach(0..<7, id: \.self) { column in
-                            if column < rows[row].count, let day = rows[row][column] {
+                            if column < rows[row].count, let cell = rows[row][column] {
+                                let day = cell.day
                                 VStack(spacing: 1) {
                                     Text("\(day.day)").font(.app(10, weight: .semibold))
                                     Text(day.amount.flatMap { $0 > 0 ? money.cell($0) : nil } ?? " ").font(.app(9.5)).lineLimit(1).minimumScaleFactor(0.6)
@@ -32,6 +38,7 @@ struct SpendingCalendarGrid: View {
                                 .foregroundStyle(day.amount == nil ? Color.appTextTertiary : day.level >= 4 ? Color.appBackground : Color.appText)
                                 .frame(maxWidth: .infinity, minHeight: 42, maxHeight: 42)
                                 .background(day.amount == nil ? Color.clear : Color.appText.opacity(heat[day.level]), in: RoundedRectangle(cornerRadius: 7))
+                                .opacity(cell.isPrevious ? 0.4 : 1)
                             } else {
                                 Color.clear.frame(maxWidth: .infinity, minHeight: 42, maxHeight: 42)
                             }

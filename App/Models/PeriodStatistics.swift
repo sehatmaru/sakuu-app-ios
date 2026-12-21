@@ -41,6 +41,8 @@ enum PeriodStatistics {
         /// Empty cells before the first day, with Monday first.
         let leadingBlanks: Int
         let days: [CalendarDay]
+        /// The last days of the period before, filling the blanks (oldest first), on the same colour scale; empty when not known.
+        let leading: [CalendarDay]
         let total: Double
         let peakDate: Date?
         let peakAmount: Double
@@ -202,8 +204,9 @@ enum PeriodStatistics {
     /// `interval` is the payday period shown; `budgetLines` are that period's budgets as they stood then.
     /// The calendar of one payday period: `daily` is the spending of each day so far, the rest of `totalDays` is still to come.
     /// Also drawn on Beranda from the running period.
-    static func spendingCalendar(daily spent: [Double], totalDays: Int, startOfPeriod: Date, calendar: Calendar = .current) -> SpendingCalendar {
+    static func spendingCalendar(daily spent: [Double], totalDays: Int, startOfPeriod: Date, previousTail: [Double] = [], calendar: Calendar = .current) -> SpendingCalendar {
         let weekday = calendar.component(.weekday, from: startOfPeriod)
+        let blanks = (weekday + 5) % 7
         let peak = spent.max() ?? 0
         let peakIndex = spent.firstIndex(of: peak)
         let heat = heatLevels(for: spent)
@@ -212,8 +215,15 @@ enum PeriodStatistics {
             return index < spent.count ? CalendarDay(day: day, amount: spent[index], level: heat(spent[index]))
                                        : CalendarDay(day: day, amount: nil, level: 0)
         }
+        // the period before: its last `blanks` days, coloured on this period's scale
+        let leading = previousTail.count == blanks
+            ? previousTail.enumerated().map { offset, amount -> CalendarDay in
+                let date = calendar.date(byAdding: .day, value: offset - blanks, to: startOfPeriod) ?? startOfPeriod
+                return CalendarDay(day: calendar.component(.day, from: date), amount: amount, level: heat(amount))
+            }
+            : []
         return SpendingCalendar(
-            leadingBlanks: (weekday + 5) % 7, days: cells, total: spent.reduce(0, +),
+            leadingBlanks: blanks, days: cells, leading: leading, total: spent.reduce(0, +),
             peakDate: peak > 0 ? peakIndex.flatMap { calendar.date(byAdding: .day, value: $0, to: startOfPeriod) } : nil,
             peakAmount: peak, zeroDays: spent.filter { $0 == 0 }.count)
     }
