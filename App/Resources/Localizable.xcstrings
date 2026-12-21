@@ -28575,6 +28575,16 @@
         }
       }
     },
+    "Versi %@ (%lld) sudah tersedia. Kamu memakai %@ (%lld).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %@ (%lld) is out. You're on %@ (%lld)."
+          }
+        }
+      }
+    },
     "Versi yang kamu pakai": {
       "localizations": {
         "en": {

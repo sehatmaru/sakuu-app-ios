@@ -129,16 +129,49 @@ extension View {
     func appUpdateHost() -> some View { modifier(AppUpdateHost()) }
 }
 
-/// The notes of one build in a sheet, opened from the change log.
+/// The notes of one build in a sheet, opened from the change log. Someone who is behind the newest build also gets
+/// Perbarui here, with a line saying which build is out.
 struct ReleaseDetailSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    @ObservedObject private var store = AppUpdateStore.shared
     let release: AppRelease
+
+    /// The newest build in the change log, when this install is older than it.
+    private var newer: AppRelease? {
+        guard let latest = store.history.first, latest.build > AppUpdateStore.currentBuild else { return nil }
+        return latest
+    }
 
     var body: some View {
         SmartSheet(tone: .neutral, icon: "party.popper", title: L("Versi %@ (%lld)", release.version, release.build),
                    message: release.date.map { $0.formatted(.dateTime.day().month(.wide).year()) },
-                   extra: { ReleaseNotes(release: release) },
-                   footer: { SmartSheetFooter(primary: L("Tutup"), onPrimary: { dismiss() }) })
+                   extra: {
+            VStack(alignment: .leading, spacing: 16) {
+                ReleaseNotes(release: release)
+                if let newer {
+                    HStack(spacing: 10) {
+                        Image(systemName: "arrow.up.circle").font(.system(size: 18)).foregroundStyle(Color.appTextSecondary)
+                        Text(L("Versi %@ (%lld) sudah tersedia. Kamu memakai %@ (%lld).", newer.version, newer.build,
+                               AppUpdateStore.currentVersion, AppUpdateStore.currentBuild))
+                            .font(.app(13)).foregroundStyle(Color.appTextSecondary).lineSpacing(2)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 12).padding(.vertical, 10)
+                    .background(Color.appFill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
+            }
+        }, footer: {
+            if let newer {
+                SmartSheetFooter(primary: L("Perbarui"), secondary: L("Tutup"),
+                                 onPrimary: {
+                                     Analytics.track(.updateTapped, ["kind": "history", "to_build": .int(newer.build)])
+                                     openURL(AppUpdateStore.updateURL); dismiss()
+                                 }, onSecondary: { dismiss() })
+            } else {
+                SmartSheetFooter(primary: L("Tutup"), onPrimary: { dismiss() })
+            }
+        })
     }
 }
 
