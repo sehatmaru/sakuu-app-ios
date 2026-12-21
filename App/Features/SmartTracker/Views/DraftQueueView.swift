@@ -566,10 +566,7 @@ struct DraftQueueView: View {
             cardHeader(d, reading: rescanning.contains(d.id)).zIndex(1)
             ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                // the same rows as the manual form: label, mark and value, chevron; the name field closes the list
-                ForEach(Array(rows.enumerated()), id: \.element.label) { _, field in
-                    fieldRow(d, field).padding(.horizontal, -24).padding(.trailing, 4)
-                }
+                // the title comes first, then the same rows as the manual form: label, mark and value, chevron
                 HStack(spacing: 12) {
                     Text(L("Judul")).font(.app(15)).foregroundStyle(Color.appTextSecondary).frame(width: 76, alignment: .leading)
                     TextField("", text: nameBinding(d), prompt: Text("Judul transaksi").foregroundStyle(Color.appTextTertiary))
@@ -577,8 +574,19 @@ struct DraftQueueView: View {
                         .focused($focusedId, equals: d.id)
                         .submitLabel(.done)
                         .onSubmit { focusedId = nil }
+                    if !nameBinding(d).wrappedValue.isEmpty {
+                        Button { nameBinding(d).wrappedValue = ""; focusedId = d.id } label: {
+                            Image(systemName: "xmark.circle.fill").font(.system(size: 18)).foregroundStyle(Color.appTextTertiary)
+                                .frame(width: 44, height: 44).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(L("Hapus judul"))
+                    }
                 }
                 .frame(height: 48)
+                ForEach(Array(rows.enumerated()), id: \.element.label) { _, field in
+                    fieldRow(d, field).padding(.horizontal, -24).padding(.trailing, 4)
+                }
 
                 optionChips(d)
                 if aiOn && aiOut && d.reader != .ai {
