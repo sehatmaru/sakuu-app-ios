@@ -65,7 +65,7 @@ enum CategoryCatalog {
 }
 
 /// Kategori baru / Ubah kategori in the transaction detail's style: a panel in the category's own colour with the icon and
-/// the name typed on it, then rows (icon, colour, budget, Sembunyikan) that edit in place. Simpan and Batal appear once
+/// the name typed on it (with a clear button), then rows (icon, colour, budget, Sembunyikan) that edit in place. Simpan and Batal appear once
 /// something changed. Opens as a pushed page (`asPage`) or, from the budget form, as a sheet.
 /// Built-in categories keep their icon and colour; only the name, budget and hiding apply to them.
 struct CategoryFormView: View {
@@ -108,7 +108,6 @@ struct CategoryFormView: View {
     @State private var isHidden: Bool
     @State private var showsAllIcons: Bool
     @State private var showsPicker = false
-    @State private var isConfirmingDiscard = false
     @State private var isEntered = false
     @FocusState private var nameFocused: Bool
     @State private var triedSave = false
@@ -196,9 +195,6 @@ struct CategoryFormView: View {
         .foregroundStyle(Color.appText)
         .background(Color.appBackground)
         .modifier(PageOrSheet(asPage: asPage, detent: $detent))
-        .confirmDialog(isPresented: $isConfirmingDiscard, icon: "arrow.uturn.backward", destructive: true,
-                       title: L("Buang perubahan?"), message: L("Perubahan yang belum disimpan akan hilang."),
-                       confirmTitle: L("Buang")) { isConfirmingDiscard = false; close(nil) }
         .task {
             try? await Task.sleep(for: .milliseconds(150))
             isEntered = true
@@ -233,10 +229,6 @@ struct CategoryFormView: View {
         }
     }
 
-    private func requestClose() {
-        if isDirty, editing != nil { isConfirmingDiscard = true } else { close(nil) }
-    }
-
     /// Batal: an edit goes back to what was saved, a new category just closes.
     private func discardDraft() {
         guard let editing else { close(nil); return }
@@ -255,12 +247,7 @@ struct CategoryFormView: View {
 
     private var panel: some View {
         VStack(spacing: 0) {
-            HStack {
-                Button(L("Tutup")) { requestClose() }.font(.app(17))
-                Spacer()
-            }
-            .frame(height: 44)
-            .padding(.horizontal, 20)
+            Color.clear.frame(height: 44)
 
             Circle()
                 .fill(.white.opacity(0.2))
@@ -278,7 +265,18 @@ struct CategoryFormView: View {
                 .submitLabel(.done)
                 .focused($nameFocused)
                 .frame(height: 36)
-                .padding(.horizontal, 24)
+                .padding(.horizontal, 48)
+                .overlay(alignment: .trailing) {
+                    if !name.isEmpty {
+                        Button { name = ""; nameFocused = true } label: {
+                            Image(systemName: "xmark.circle.fill").font(.system(size: 20)).opacity(0.7)
+                                .frame(width: 44, height: 44).contentShape(Rectangle())
+                        }
+                        .accessibilityLabel(L("Hapus nama"))
+                        .padding(.trailing, 4)
+                        .transition(.opacity)
+                    }
+                }
                 .padding(.top, 10)
                 .offset(x: shakeX)
                 .animation(.easeOut(duration: 0.09), value: shakeX)
@@ -610,7 +608,7 @@ struct CategoryFormView: View {
     }
 }
 
-/// A pushed page hides the system bar (with its own Tutup) and keeps the edge swipe; a sheet takes the usual detents.
+/// A pushed page keeps the system back button over its panel and hides the sparkle and draft buttons; a sheet takes the usual detents.
 private struct PageOrSheet: ViewModifier {
     let asPage: Bool
     @Binding var detent: PresentationDetent
@@ -618,10 +616,10 @@ private struct PageOrSheet: ViewModifier {
     func body(content: Content) -> some View {
         if asPage {
             content
-                .toolbar(.hidden, for: .navigationBar)
-                .navigationBarBackButtonHidden(true)
-                .background(KeepSwipeBack())
+                .toolbarBackground(.hidden, for: .navigationBar)
+                .toolbarColorScheme(.dark, for: .navigationBar)
                 .hidesTabBarWhilePushed()
+                .hidesSmartButton()
         } else {
             content.adaptiveSheet(detent: $detent)
         }
