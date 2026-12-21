@@ -2483,6 +2483,16 @@
         }
       }
     },
+    "AI tidak menemukan uang masuk atau keluar di teks ini. Sepertinya bukan transaksi.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI found no money in or out in this text. It doesn't look like a transaction."
+          }
+        }
+      }
+    },
     "ASET": {
       "localizations": {
         "en": {
@@ -2509,6 +2519,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ignore (%lld)"
+          }
+        }
+      }
+    },
+    "Abaikan draf": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ignore draft"
           }
         }
       }
@@ -6593,12 +6613,12 @@
         }
       }
     },
-    "Bukan transaksi? Abaikan": {
+    "Bukan transaksi": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not a transaction? Ignore"
+            "value": "Not a transaction"
           }
         }
       }
@@ -26289,6 +26309,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stays safe"
+          }
+        }
+      }
+    },
+    "Tetap catat": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep it"
           }
         }
       }

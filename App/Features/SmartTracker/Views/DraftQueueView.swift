@@ -553,7 +553,8 @@ struct DraftQueueView: View {
     // MARK: Card
 
     private func headerColor(_ d: Draft) -> Color {
-        switch d.kind {
+        if rescanEmpty.contains(d.id) { return Self.noticeGray }
+        return switch d.kind {
         case .expense: Color(light: 0xD93636, dark: 0xB3302B)
         case .income: Color(light: 0x1A8A5B, dark: 0x1B7A52)
         case .transfer: Color(light: 0x143A73, dark: 0x1D4E96)
@@ -568,6 +569,9 @@ struct DraftQueueView: View {
         let rows = fields(d)
         return VStack(spacing: 0) {
             cardHeader(d, reading: rescanning.contains(d.id)).zIndex(1)
+            if rescanEmpty.contains(d.id) {
+                notTransactionBody(d)
+            } else {
             ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 // the title comes first, then the same rows as the manual form: label, mark and value, chevron
@@ -653,6 +657,7 @@ struct DraftQueueView: View {
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
             .frame(height: cardHeight - heroTotal(d))
+            }
         }
         .background(Color.appBackground)
         .clipShape(RoundedRectangle(cornerRadius: 32))
@@ -664,6 +669,20 @@ struct DraftQueueView: View {
         .id(d.id)
     }
 
+    /// AI read the words and found no money in or out: the form gives way to one sentence and two answers.
+    private func notTransactionBody(_ d: Draft) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(L("AI tidak menemukan uang masuk atau keluar di teks ini. Sepertinya bukan transaksi."))
+                .font(.app(16)).foregroundStyle(Color.appTextSecondary).lineSpacing(3)
+            Spacer(minLength: 16)
+            SmartSheetFooter(primary: L("Abaikan draf"), secondary: L("Tetap catat"),
+                             onPrimary: { if !swiping { ignore(d) } },
+                             onSecondary: { withAnimation(.settle(0.3)) { _ = rescanEmpty.remove(d.id) } })
+        }
+        .padding(.horizontal, 24).padding(.top, 28).padding(.bottom, 16)
+        .frame(maxWidth: .infinity, minHeight: cardHeight - heroTotal(d), alignment: .topLeading)
+    }
+
     /// The coloured top of the card: kind, arrival time and source on the first line, the amount below, the AI button
     /// hanging over its lower edge.
     private func cardHeader(_ d: Draft, reading: Bool) -> some View {
@@ -673,6 +692,13 @@ struct DraftQueueView: View {
         let words = (d.rawText ?? (d.isUnreadable ? d.title : "")).trimmingCharacters(in: .whitespacesAndNewlines)
         return VStack(alignment: .leading, spacing: compact ? 4 : words.isEmpty ? 12 : 8) {
             HStack(spacing: 8) {
+                if rescanEmpty.contains(d.id) {
+                    Label(L("Bukan transaksi"), systemImage: "xmark.bin")
+                        .font(.app(14, weight: .semibold)).foregroundStyle(.white)
+                        .padding(.horizontal, 14).frame(height: 36)
+                        .background(Color.white.opacity(0.22), in: Capsule())
+                        .padding(.vertical, 4)
+                } else {
                 Button { if !swiping { sheet = DraftSheet(draftId: d.id, kind: .type) } } label: {
                     HStack(spacing: 8) {
                         Image(systemName: d.kindIcon).font(.system(size: 13, weight: .bold))
@@ -687,6 +713,7 @@ struct DraftQueueView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(L("Tipe"))
                 .accessibilityValue(d.kindTitle)
+                }
                 Spacer(minLength: 0)
                 Label(DateFormatter.arrivalTime.string(from: d.createdAt), systemImage: "clock")
                     .font(.app(12, weight: .medium)).monospacedDigit().foregroundStyle(.white.opacity(0.92))
@@ -740,6 +767,8 @@ struct DraftQueueView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .opacity(rescanEmpty.contains(d.id) ? 0.5 : 1)
+                .disabled(rescanEmpty.contains(d.id))
                 .modifier(ShakeEffect(shakes: CGFloat(nudges[d.id] ?? 0)))
                 .accessibilityLabel(L("Nominal"))
             }
@@ -764,23 +793,12 @@ struct DraftQueueView: View {
                             .background(Color.appBackground, in: Capsule())
                             .overlay(Capsule().strokeBorder(Color.appDivider, lineWidth: 1))
                     }
-                    if rescanEmpty.contains(d.id), !failed {
-                        Button { if !swiping { ignore(d) } } label: {
-                            Label(L("Bukan transaksi? Abaikan"), systemImage: "xmark.bin")
-                                .font(.app(13, weight: .semibold)).foregroundStyle(Color.appText)
-                                .padding(.horizontal, 12).frame(height: 40)
-                                .background(Color.appBackground, in: Capsule())
-                                .overlay(Capsule().strokeBorder(Color.appDivider, lineWidth: 1))
-                        }
-                        .buttonStyle(PressScaleStyle())
-                        .transition(.opacity)
-                    }
                     sparkleButton(d)
                 }
                 .offset(y: 24).padding(.trailing, 24)
                 // nothing to read again when no words were kept: no button, rather than one that explains why
-                .opacity(compact || d.rawText == nil ? 0 : 1)
-                .allowsHitTesting(!compact && d.rawText != nil)
+                .opacity(compact || d.rawText == nil || rescanEmpty.contains(d.id) ? 0 : 1)
+                .allowsHitTesting(!compact && d.rawText != nil && !rescanEmpty.contains(d.id))
         }
     }
 

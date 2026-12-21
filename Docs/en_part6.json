@@ -2352,5 +2352,8 @@
   "Kabar dan pembaruan dari Sakuu": "News and updates from Sakuu",
   "Hapus nama": "Clear name",
   "Hapus judul": "Clear title",
-  "Bukan transaksi? Abaikan": "Not a transaction? Ignore"
+  "Bukan transaksi": "Not a transaction",
+  "AI tidak menemukan uang masuk atau keluar di teks ini. Sepertinya bukan transaksi.": "AI found no money in or out in this text. It doesn't look like a transaction.",
+  "Tetap catat": "Keep it",
+  "Abaikan draf": "Ignore draft"
 }
