@@ -179,7 +179,8 @@ final class DraftStore: ObservableObject {
         return await RemoteSmartParser.parse(text, source: source, context: context)
     }
 
-    enum RescanResult { case done, outOfQuota, failed }
+    /// `noTransaction`: AI read the text and found nothing to record, so the draft is probably not a transaction.
+    enum RescanResult { case done, outOfQuota, failed, noTransaction }
 
     /// Drafts the rules read because AI could not: marks why, for "Dibaca tanpa AI".
     static func markFallback(_ drafts: inout [Draft], _ why: RemoteSmartParser.Fallback) {
@@ -192,6 +193,7 @@ final class DraftStore: ObservableObject {
         guard let index = drafts.firstIndex(where: { $0.id == id }), let text = drafts[index].rawText else { return .failed }
         switch await aiRead(text, source: drafts[index].source) {
         case .outOfQuota: return .outOfQuota
+        case .unavailable(.empty): return .noTransaction
         case .unavailable: return .failed
         case .drafts(let read):
             guard let slot = drafts.firstIndex(where: { $0.id == id }) else { return .failed }

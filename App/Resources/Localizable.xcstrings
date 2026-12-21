@@ -6593,6 +6593,16 @@
         }
       }
     },
+    "Bukan transaksi? Abaikan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not a transaction? Ignore"
+          }
+        }
+      }
+    },
     "Bulan Ini": {
       "localizations": {
         "en": {

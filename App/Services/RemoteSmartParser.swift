@@ -15,12 +15,14 @@ enum RemoteSmartParser {
     /// Why the rules had to read it instead of AI; the word is shown on the draft ("Dibaca tanpa AI").
     enum Fallback: Equatable {
         case offline, failed, slow, quota
+        /// AI answered, and found no transaction in the text (a promotion, a chat message).
+        case empty
 
         /// nil when failing is not worth telling the user about.
         var reason: String? {
             switch self {
             case .offline: L("tidak ada koneksi")
-            case .failed: nil
+            case .failed, .empty: nil
             case .slow: L("AI terlalu lama")
             case .quota: L("jatah habis")
             }
@@ -102,6 +104,6 @@ enum RemoteSmartParser {
             draft.date = Calendar.current.date(byAdding: .day, value: -(item.daysAgo ?? 0), to: context.now) ?? context.now
             return draft
         }
-        return drafts.isEmpty ? .unavailable(.failed) : .drafts(drafts)
+        return drafts.isEmpty ? .unavailable(.empty) : .drafts(drafts)
     }
 }

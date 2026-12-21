@@ -137,6 +137,8 @@ struct DraftQueueView: View {
     @State private var pulse = false
     @State private var rescanning: Set<UUID> = []
     @State private var rescanFailed: Set<UUID> = []
+    /// AI read the text and found no transaction: the card suggests ignoring the draft.
+    @State private var rescanEmpty: Set<UUID> = []
     @State private var plusReason: PlusReason?
     @ObservedObject private var quotaStore = AIQuotaStore.shared
     @AppStorage(SmartTrackerConsent.key) private var aiOn = false
@@ -167,6 +169,7 @@ struct DraftQueueView: View {
 
     private func rescan(_ d: Draft) {
         rescanFailed.remove(d.id)
+        rescanEmpty.remove(d.id)
         rescanning.insert(d.id)
         Task {
             let result = await store.rescan(d.id)
@@ -175,6 +178,7 @@ struct DraftQueueView: View {
             case .done: break
             case .outOfQuota: plusReason = .aiHelp
             case .failed: rescanFailed.insert(d.id)
+            case .noTransaction: withAnimation(.settle(0.3)) { _ = rescanEmpty.insert(d.id) }
             }
         }
     }
@@ -759,6 +763,17 @@ struct DraftQueueView: View {
                             .padding(.horizontal, 12).frame(height: 40)
                             .background(Color.appBackground, in: Capsule())
                             .overlay(Capsule().strokeBorder(Color.appDivider, lineWidth: 1))
+                    }
+                    if rescanEmpty.contains(d.id), !failed {
+                        Button { if !swiping { ignore(d) } } label: {
+                            Label(L("Bukan transaksi? Abaikan"), systemImage: "xmark.bin")
+                                .font(.app(13, weight: .semibold)).foregroundStyle(Color.appText)
+                                .padding(.horizontal, 12).frame(height: 40)
+                                .background(Color.appBackground, in: Capsule())
+                                .overlay(Capsule().strokeBorder(Color.appDivider, lineWidth: 1))
+                        }
+                        .buttonStyle(PressScaleStyle())
+                        .transition(.opacity)
                     }
                     sparkleButton(d)
                 }
