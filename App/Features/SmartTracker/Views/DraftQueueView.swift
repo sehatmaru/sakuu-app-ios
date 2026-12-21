@@ -567,6 +567,7 @@ struct DraftQueueView: View {
             ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 // the title comes first, then the same rows as the manual form: label, mark and value, chevron
+                // laid out like the rows below (DetailRow): same side padding, hairline underneath, clear mark where the chevron sits
                 HStack(spacing: 12) {
                     Text(L("Judul")).font(.app(15)).foregroundStyle(Color.appTextSecondary).frame(width: 76, alignment: .leading)
                     TextField("", text: nameBinding(d), prompt: Text("Judul transaksi").foregroundStyle(Color.appTextTertiary))
@@ -576,14 +577,18 @@ struct DraftQueueView: View {
                         .onSubmit { focusedId = nil }
                     if !nameBinding(d).wrappedValue.isEmpty {
                         Button { nameBinding(d).wrappedValue = ""; focusedId = d.id } label: {
-                            Image(systemName: "xmark.circle.fill").font(.system(size: 18)).foregroundStyle(Color.appTextTertiary)
-                                .frame(width: 44, height: 44).contentShape(Rectangle())
+                            Image(systemName: "xmark.circle.fill").font(.system(size: 15)).foregroundStyle(Color.appTextTertiary)
+                                .padding(.leading, 14).padding(.vertical, 14).contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(L("Hapus judul"))
                     }
                 }
                 .frame(height: 48)
+                .padding(.leading, 24)
+                .padding(.trailing, 20)
+                .overlay(alignment: .bottom) { Rectangle().fill(Color.appSeparator).frame(height: 1) }
+                .padding(.horizontal, -24).padding(.trailing, 4)
                 ForEach(Array(rows.enumerated()), id: \.element.label) { _, field in
                     fieldRow(d, field).padding(.horizontal, -24).padding(.trailing, 4)
                 }
