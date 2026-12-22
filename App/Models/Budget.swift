@@ -1,11 +1,5 @@
 import Foundation
 
-enum SpendingStatus: Comparable {
-    case normal
-    case warning
-    case overbudget
-}
-
 struct Budget: Identifiable, Codable {
     let id: String
     let categoryId: String
@@ -38,21 +32,8 @@ struct Budget: Identifiable, Codable {
         }
     }
 
-    /// Days in the current period; monthly budgets run from payday (see PaydayCycle).
-    var daysInMonth: Int { PaydayCycle.current.days().total }
-
-    /// Day number within the current period, 1 on payday.
-    var currentDay: Int { daysInMonth - daysRemaining }
-
+    /// Days left after today; monthly budgets run from payday (see PaydayCycle).
     var daysRemaining: Int { PaydayCycle.current.days().left }
-
-    var idealDailyBudget: Double {
-        amount / Double(daysInMonth)
-    }
-
-    var dailyRemaining: Double {
-        daysRemaining > 0 ? remaining / Double(daysRemaining) : remaining
-    }
 
     /// The budget's period in force now: start included, end excluded. Read locally so the Budget
     /// page never needs one HTTP call per budget just to know what was spent (BUG-31).
@@ -80,13 +61,6 @@ struct Budget: Identifiable, Codable {
         return transactions
             .filter { $0.type == .expense && $0.categoryId == categoryId && $0.date >= period.start && $0.date < period.end }
             .reduce(0) { $0 + $1.amount }
-    }
-
-    var spendingStatus: SpendingStatus {
-        if spent >= amount { return .overbudget }
-        guard daysRemaining > 0 else { return .normal }
-        if dailyRemaining < idealDailyBudget * 0.5 { return .warning }
-        return .normal
     }
 
     enum CodingKeys: String, CodingKey {

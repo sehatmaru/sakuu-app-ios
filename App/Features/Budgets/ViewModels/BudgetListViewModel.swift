@@ -10,8 +10,6 @@ struct BudgetListItem: Identifiable {
 final class BudgetListViewModel: ObservableObject {
     @Published var budgets: [Budget] = []
     @Published var categories: [Category] = []
-    @Published var totalBudget: Double = 0
-    @Published var totalSpent: Double = 0
     @Published var isLoading = false
     @Published var isRefreshing = false
     @Published var hasLoadedOnce = false
@@ -22,8 +20,6 @@ final class BudgetListViewModel: ObservableObject {
     @Published var preferences: [CategoryPreference] = []
 
     private var loadedUserId: String?
-
-    var totalRemaining: Double { totalBudget - totalSpent }
 
     var budgetItems: [BudgetListItem] {
         let categories = expenseCategories
@@ -96,7 +92,6 @@ final class BudgetListViewModel: ObservableObject {
             allExpenseTransactions = cached.allExpenseTransactions
             accounts = cached.accounts
             preferences = (try? await SupabaseRepository.shared.fetchCategoryPreferences()) ?? preferences
-            recalculate()
             return
         }
 
@@ -135,7 +130,6 @@ final class BudgetListViewModel: ObservableObject {
             categories = fetchedCategories
             allExpenseTransactions = fetchedTransactions
             accounts = fetchedAccounts
-            recalculate()
             loadedUserId = userId
             hasLoadedOnce = true
             AppDataCache.shared.setBudgetState(.init(
@@ -152,26 +146,6 @@ final class BudgetListViewModel: ObservableObject {
         }
     }
 
-    func addBudget(categoryId: String, name: String, amount: Double, periodUnit: String, periodInterval: Int, startDate: String, endDate: String?, userId: String) async -> Bool {
-        do {
-            let budget = try await SupabaseRepository.shared.createBudget(
-                categoryId: categoryId, name: name, amount: amount,
-                periodUnit: periodUnit, periodInterval: periodInterval,
-                startDate: startDate, endDate: endDate, userId: userId
-            )
-            budgets.append(budget)
-            recalculate()
-            cacheCurrentState()
-            NotificationCenter.default.post(name: .dataDidChange, object: nil)
-            return true
-        } catch is CancellationError {
-            return false
-        } catch {
-            print("❌ addBudget failed: \(error)")
-            return false
-        }
-    }
-
     func setBudget(categoryId: String, name: String, amount: Double, periodUnit: String, periodInterval: Int, startDate: String, endDate: String?, userId: String) async -> Bool {
         do {
             let budget = try await SupabaseRepository.shared.createBudget(
@@ -180,7 +154,6 @@ final class BudgetListViewModel: ObservableObject {
                 startDate: startDate, endDate: endDate, userId: userId
             )
             budgets.append(budget)
-            recalculate()
             cacheCurrentState()
             NotificationCenter.default.post(name: .dataDidChange, object: nil)
             return true
@@ -188,28 +161,6 @@ final class BudgetListViewModel: ObservableObject {
             return false
         } catch {
             print("❌ setBudget failed: \(error)")
-            return false
-        }
-    }
-
-    func updateBudget(id: String, name: String, amount: Double, periodUnit: String, periodInterval: Int, startDate: String, endDate: String?, isActive: Bool) async -> Bool {
-        do {
-            let updated = try await SupabaseRepository.shared.updateBudget(
-                id: id, name: name, amount: amount,
-                periodUnit: periodUnit, periodInterval: periodInterval,
-                startDate: startDate, endDate: endDate, isActive: isActive
-            )
-            if let idx = budgets.firstIndex(where: { $0.id == updated.id }) {
-                budgets[idx] = updated
-            }
-            recalculate()
-            cacheCurrentState()
-            NotificationCenter.default.post(name: .dataDidChange, object: nil)
-            return true
-        } catch is CancellationError {
-            return false
-        } catch {
-            print("❌ updateBudget failed: \(error)")
             return false
         }
     }
@@ -265,7 +216,6 @@ final class BudgetListViewModel: ObservableObject {
         do {
             try await SupabaseRepository.shared.softDeleteBudget(id: id)
             budgets.removeAll { $0.id == id }
-            recalculate()
             cacheCurrentState()
             NotificationCenter.default.post(name: .dataDidChange, object: nil)
             return true
@@ -275,11 +225,6 @@ final class BudgetListViewModel: ObservableObject {
             print("❌ removeBudget failed: \(error)")
             return false
         }
-    }
-
-    private func recalculate() {
-        totalBudget = visibleBudgets.reduce(0) { $0 + $1.amount }
-        totalSpent = visibleBudgets.reduce(0) { $0 + $1.spent }
     }
 
     private func cacheCurrentState() {

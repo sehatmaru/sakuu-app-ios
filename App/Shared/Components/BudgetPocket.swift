@@ -15,12 +15,15 @@ struct BudgetPocket: View {
 
     var body: some View {
         ZStack {
-            if let left {
+            Group {
                 face(ink: color, stitch: color.opacity(0.55), fill: color.opacity(0.13))
                 // the same pocket in full colour, cut off at the level, so the icon stays readable where the level crosses it
                 face(ink: .white, stitch: .white.opacity(0.6), fill: color)
-                    .mask(alignment: .bottom) { Rectangle().frame(height: 2 + 56 * min(max(left, 0), 1)) }
-            } else {
+                    .mask(alignment: .bottom) { Rectangle().frame(height: 2 + 56 * min(max(left ?? 0, 0), 1)) }
+            }
+            // kept while there is no amount, so the level rises from empty with the first one
+            .opacity(left == nil ? 0 : 1)
+            if left == nil {
                 PocketOutline().stroke(Color.appBorder, style: StrokeStyle(lineWidth: 1.6 * max(66 / width, 1), lineCap: .round, dash: [5, 4]))
                 symbol(.appTextTertiary)
             }

@@ -223,6 +223,7 @@ struct AddBudgetView: View {
                 .scaledFont(15)
                 .monospacedDigit()
                 .foregroundStyle(Color.appTextSecondary)
+                .changesAtOnce()
                 .padding(.horizontal, 24)
             ScrollView(.horizontal) {
                 HStack(spacing: 4) {

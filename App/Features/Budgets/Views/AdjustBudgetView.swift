@@ -57,6 +57,7 @@ struct AdjustBudgetView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
+                    .changesAtOnce()
                     .frame(minHeight: 44)
                     .padding(.top, 14)
                 }

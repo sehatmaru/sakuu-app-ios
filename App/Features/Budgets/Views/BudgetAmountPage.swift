@@ -37,6 +37,7 @@ struct BudgetAmountPage<Extras: View>: View {
                         .scaledFont(15)
                         .foregroundStyle(Color.appTextSecondary)
                         .monospacedDigit()
+                        .changesAtOnce()
                     HStack(spacing: 10) {
                         number
                         Spacer(minLength: 0)
@@ -48,6 +49,7 @@ struct BudgetAmountPage<Extras: View>: View {
                         .lineSpacing(3)
                         .monospacedDigit()
                         .foregroundStyle(Color.appTextSecondary)
+                        .changesAtOnce()
                         // room for two lines, so nothing below moves while typing
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
                         .padding(.top, 8)
@@ -56,6 +58,7 @@ struct BudgetAmountPage<Extras: View>: View {
                 .padding(.top, 14)
                 extras
                     .opacity(isDone ? 0 : 1)
+                    .offset(y: isDone && !reduceMotion ? 10 : 0)
                     .allowsHitTesting(!isLocked)
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -70,6 +73,7 @@ struct BudgetAmountPage<Extras: View>: View {
             AmountPad(color: .appPrimary, isEnabled: canSave, isSaving: isSaving, onPress: press, onSave: onSave)
                 .disabled(isLocked)
                 .opacity(isDone ? 0 : 1)
+                .offset(y: isDone && !reduceMotion ? 10 : 0)
                 .padding(.horizontal, 12)
                 .padding(.bottom, 4)
         }
@@ -231,6 +235,7 @@ struct BudgetPeriodTile: View {
             Text(amount)
                 .font(.app(14, weight: isFaded ? .regular : .semibold))
                 .foregroundStyle(isFaded ? Color.appTextTertiary : .appText)
+                .changesAtOnce()
             Text(range)
                 .font(.app(12))
                 .foregroundStyle(Color.appTextSecondary)
@@ -242,4 +247,9 @@ struct BudgetPeriodTile: View {
         .frame(width: 112)
         .contentShape(Rectangle())
     }
+}
+
+extension View {
+    /// Text that follows the number being typed: swapped without a fade, so the old and new words never overlap.
+    func changesAtOnce() -> some View { transaction { $0.animation = nil } }
 }
