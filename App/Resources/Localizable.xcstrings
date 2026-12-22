@@ -971,16 +971,6 @@
         }
       }
     },
-    "%lld aktif": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld active"
-          }
-        }
-      }
-    },
     "%lld akun": {
       "localizations": {
         "en": {
@@ -1456,9 +1446,21 @@
     "%lld hari lagi": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld days left"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld day left"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld days left"
+                }
+              }
+            }
           }
         }
       }
@@ -1549,6 +1551,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld other categories already have a budget."
+          }
+        }
+      }
+    },
+    "%lld kategori lewat %@": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld category over by %@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld categories over by %@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld kategori melebihi batasnya.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld category is past its limit."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld categories are past their limit."
+                }
+              }
+            }
           }
         }
       }
@@ -5923,6 +5969,16 @@
         }
       }
     },
+    "Bisa pakai %@/hari.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can spend %@/day."
+          }
+        }
+      }
+    },
     "Bisa tambah +%lld lagi bulan ini.": {
       "localizations": {
         "en": {
@@ -6399,6 +6455,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "This period's budget is used up."
+          }
+        }
+      }
+    },
+    "Budget sudah lewat %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are over budget by %@."
           }
         }
       }
@@ -23285,6 +23351,16 @@
         }
       }
     },
+    "Semua kategori masih aman.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every category is on track."
+          }
+        }
+      }
+    },
     "Semua kategori sudah punya budget.": {
       "localizations": {
         "en": {
@@ -24151,6 +24227,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Budget left %@: Rp%@"
+          }
+        }
+      }
+    },
+    "Sisa budget dari %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left of %@"
           }
         }
       }
@@ -30033,6 +30119,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "paid off %@"
+          }
+        }
+      }
+    },
+    "masih tertutup sisa dari %lld kategori lain.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "still covered by %lld other."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "still covered by %lld others."
+                }
+              }
+            }
           }
         }
       }

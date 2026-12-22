@@ -68,23 +68,23 @@ struct FlowSplitBar: View {
     }
 }
 
-/// One bar as long as the period's income: what is spent dark, what is left green. All dark once spending reaches the
-/// income. (`FlowSplitBar` splits the same width between money in and money out.)
-struct SpentOfIncomeBar: View {
-    let income: Double
-    let expense: Double
+/// One bar as long as the total (the period's income, or all budgets): what is spent dark, what is left green. All dark
+/// once spending reaches the total. (`FlowSplitBar` splits the same width between money in and money out.)
+struct SpentBar: View {
+    let total: Double
+    let spent: Double
 
     var body: some View {
         GeometryReader { geo in
             HStack(spacing: 3) {
-                if income <= 0, expense <= 0 {
+                if total <= 0, spent <= 0 {
                     RoundedRectangle(cornerRadius: 3).fill(Color.appDivider)
                 } else {
-                    if expense > 0 {
+                    if spent > 0 {
                         RoundedRectangle(cornerRadius: 3).fill(Color.appExpense)
-                            .frame(width: expense >= income ? nil : max(3, (geo.size.width - 3) * expense / income))
+                            .frame(width: spent >= total ? nil : max(3, (geo.size.width - 3) * spent / total))
                     }
-                    if expense < income {
+                    if spent < total {
                         RoundedRectangle(cornerRadius: 3).fill(Color.appPrimary)
                     }
                 }

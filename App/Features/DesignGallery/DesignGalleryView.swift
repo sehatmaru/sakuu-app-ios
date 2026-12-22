@@ -97,9 +97,9 @@ struct DesignGalleryView: View {
                 }
                 section("Arus kas") {
                     VStack(spacing: 12) {
-                        SpentOfIncomeBar(income: 88, expense: 50)
-                        SpentOfIncomeBar(income: 10, expense: 12)
-                        SpentOfIncomeBar(income: 0, expense: 0)
+                        SpentBar(total: 88, spent: 50)
+                        SpentBar(total: 10, spent: 12)
+                        SpentBar(total: 0, spent: 0)
                     }
                 }
                 section("Tombol") {

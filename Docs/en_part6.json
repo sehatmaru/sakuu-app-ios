@@ -1,4 +1,11 @@
 {
+  "Sisa budget dari %@": "Left of %@",
+  "Semua kategori masih aman.": "Every category is on track.",
+  "Bisa pakai %@/hari.": "You can spend %@/day.",
+  "%lld kategori lewat %@": "%lld categories over by %@",
+  "masih tertutup sisa dari %lld kategori lain.": "still covered by %lld others.",
+  "Budget sudah lewat %@.": "You are over budget by %@.",
+  "%lld kategori melebihi batasnya.": "%lld categories are past their limit.",
   "Mulai Sakuu Pro": "Sakuu Pro started",
   "Manfaat paket": "Plan benefits",
   "Uji coba": "Trial",

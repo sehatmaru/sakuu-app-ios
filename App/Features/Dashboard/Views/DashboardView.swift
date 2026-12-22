@@ -834,7 +834,7 @@ struct DashboardView: View {
                     .foregroundStyle(Color.appPrimary)
             }
 
-            SpentOfIncomeBar(income: viewModel.totalIncome, expense: viewModel.totalExpense)
+            SpentBar(total: viewModel.totalIncome, spent: viewModel.totalExpense)
                 .padding(.top, 14)
 
             HStack {

@@ -55,7 +55,7 @@ Semua di `App/Shared/Components/` kecuali dicatat. Kolom "Kapan" adalah aturan p
 | `ReleaseCards(cards:inSheet:)` | `ReleaseCards.swift` | Hal baru satu versi, satu kartu per hal: `appFill`, radius 20, tinggi minimum 152, semua sama tinggi. Digeser mendatar, lebar 208 (sheet 224, `appSheetField`); satu kartu saja selebar ruang. Ikon ikut modul (`ReleaseModule`: Dompet, Transaksi, Budget, dan seterusnya), sama dengan ikon modul itu di app. Teks ikut ukuran teks HP |
 | `ReleasePocket(paper:width:)` | `ReleaseCards.swift` | Kantong dengan secarik kertas untuk "Yang baru": 44 di halaman, 60 di sheet. `paper` 0 = kertas tersembunyi. Tanpa wajah, wajah hanya `PocketFace` |
 | `scaledFont(_:weight:)` | `ReleaseCards.swift` | `Font.app` yang ikut ukuran teks HP (Dynamic Type). `Font.app` sendiri tetap |
-| `SpentOfIncomeBar` | `QuietUI.swift` | Arus kas Beranda, tinggi 6: lebar penuh = pemasukan, `appExpense` terpakai, `appPrimary` sisa. `FlowSplitBar` (masuk : keluar) tetap untuk Transaksi |
+| `SpentBar(total:spent:)` | `QuietUI.swift` | Arus kas Beranda dan ringkasan Budget, tinggi 6: lebar penuh = pemasukan atau total budget, `appExpense` terpakai, `appPrimary` sisa. `FlowSplitBar` (masuk : keluar) tetap untuk Transaksi |
 | `SearchField` | `SearchField.swift` | Kolom cari abu: kaca pembesar, teks 16, tombol hapus saat ada isi. Tinggi 38, radius 10, isian `appFill` (di sheet gelap pakai 363636). Dipakai sheet pilih Dompet/Kategori dan halaman Kategori |
 | Ubin kategori | `CategoriesView.tile` | Ubin 3 kolom seperti sheet kategori: ikon berwarna kategori, nama maksimal 2 baris, "Budget …" 11 sekunder bila ada. Tinggi 96, radius 16, `appFill` |
 | `SectionDivider`, `rowSeparator()` | `QuietUI.swift` | Pemisah; pakai hemat |

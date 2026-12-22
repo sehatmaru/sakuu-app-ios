@@ -141,42 +141,21 @@ struct BudgetListView: View {
 
     // MARK: Period
 
-    /// "25 Sep – 24 Okt", days left, and one tick per day of the period.
+    /// "25 Sep – 24 Okt, 3 hari lagi".
     private var periodHeader: some View {
         // the user's real cycle (payday history and early-salary shifts); only while the payday picker is animating
         // does the header show the frozen day on its own
         let cycle = frozenPayday == nil ? PaydayCycle.current : PaydayCycle(day: headerPayday ?? 1)
         let days = cycle.days()
-        let dayNumber = days.total - days.left
-        return VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(cycle.rangeLabel())
-                    .font(.app(20, weight: .semibold))
-                    .tracking(-0.3)
-                    .foregroundStyle(Color.appText)
-                Spacer()
-                Text("\(days.left + 1) hari lagi")
-                    .font(.app(15, weight: .semibold))
-                    .foregroundStyle(Color.appPrimary)
-            }
+        return Text(verbatim: cycle.rangeLabel() + ", " + L("%lld hari lagi", days.left + 1))
+            .scaledFont(15)
             .monospacedDigit()
-            // Same sweep as the category bars, starting with the first row once the list is shown
-            // (not while the skeleton is up, where nobody sees it), and only on first open.
-            if viewModel.hasLoadedOnce && summary == nil {
-                SegmentBar(value: Double(dayNumber) / Double(max(days.total, 1)), count: days.total,
-                           delay: 0.3, isActive: !isPeriodHidden, replays: false)
-                    .id(days.total)
-                    .padding(.top, 10)
-            }
-        }
-        .font(.app(13))
-        .foregroundStyle(Color.appTextSecondary)
-        .padding(.horizontal, 24)
-        .padding(.top, 14)
-        .opacity(isPeriodHidden ? 0 : 1)
-        .offset(y: isPeriodHidden ? 8 : 0)
-        .animation(.easeInOut(duration: 0.22), value: isPeriodHidden)
-        .accessibilityElement(children: .combine)
+            .foregroundStyle(Color.appTextSecondary)
+            .padding(.horizontal, 24)
+            .padding(.top, 2)
+            .opacity(isPeriodHidden ? 0 : 1)
+            .offset(y: isPeriodHidden ? 8 : 0)
+            .animation(.easeInOut(duration: 0.22), value: isPeriodHidden)
     }
 
     /// One plain row, like the budget rows below it: tap anywhere to set the payday.
@@ -231,30 +210,44 @@ struct BudgetListView: View {
         return BudgetSummary(budgets: viewModel.visibleBudgets, dayNumber: days.total - days.left, totalDays: days.total)
     }
 
-    private func money(_ amount: Double) -> String {
-        isBalanceVisible ? amount.formattedAsCurrency() : "Rp" + hiddenAmount
+    /// "Rp2,3 jt", which never breaks across two lines.
+    private func short(_ amount: Double) -> String {
+        "Rp" + (isBalanceVisible ? amount.abbreviatedRupiah().replacingOccurrences(of: " ", with: "\u{00A0}") : hiddenAmount)
     }
 
-    /// Same shape as the budget detail hero: label, big amount, one bar, then the figures under it.
+    /// What is left of all budgets, one bar, and one sentence about how they are doing.
     private func summaryBlock(_ s: BudgetSummary) -> some View {
-        let tint: Color = s.spent > s.total ? .appError : s.spentShare >= 0.8 ? .appWarning : .appPrimary
-        return VStack(alignment: .leading, spacing: 0) {
-            Text("Sisa budget")
-                .font(.app(15))
+        VStack(alignment: .leading, spacing: 0) {
+            Text(L("Sisa budget dari %@", short(s.total)))
+                .scaledFont(15)
                 .foregroundStyle(Color.appTextSecondary)
             HeroAmount(value: s.remaining, size: .hero, color: s.remaining < 0 ? .appError : .appText,
                        isVisible: isBalanceVisible, weight: .ultraLight)
                 .padding(.top, 8)
-            SegmentBar(value: s.spentShare, color: tint, delay: 0.15, isActive: !isPeriodHidden, replays: false, marker: s.timeShare)
-                .padding(.top, 24)
-            Text(L("%@ dari %@", money(s.spent), money(s.total)))
-                .font(.app(15))
-                .foregroundStyle(Color.appTextSecondary)
+            SpentBar(total: s.total, spent: s.spent)
+                .padding(.top, 20)
+            newsText(s.news)
+                .scaledFont(15)
+                .lineSpacing(3)
                 .monospacedDigit()
-                .padding(.top, 12)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 14)
         }
         .padding(.horizontal, 24)
         .padding(.top, 22)
+    }
+
+    private func newsText(_ news: BudgetSummary.News) -> Text {
+        let (strong, rest): (String, String) = switch news {
+        case .onTrack(let perDay):
+            (L("Semua kategori masih aman."), " " + L("Bisa pakai %@/hari.", short(perDay)))
+        case .covered(let over, let amount, let others):
+            (L("%lld kategori lewat %@", over, short(amount)), ", " + L("masih tertutup sisa dari %lld kategori lain.", others))
+        case .overTotal(let amount, let over):
+            (L("Budget sudah lewat %@.", short(amount)), " " + L("%lld kategori melebihi batasnya.", over))
+        }
+        return Text(verbatim: strong).fontWeight(.semibold).foregroundStyle(Color.appText)
+            + Text(verbatim: rest).foregroundStyle(Color.appTextSecondary)
     }
 
     // MARK: Budgets
@@ -262,7 +255,7 @@ struct BudgetListView: View {
     private var budgetList: some View {
         VStack(alignment: .leading, spacing: 0) {
             if !setItems.isEmpty {
-                SectionHeader(title: L("Per kategori"), trailing: L("%lld aktif", setItems.count))
+                SectionHeader(title: L("Per kategori"))
                     .padding(.horizontal, 24)
                     .padding(.top, 14)
                     .padding(.bottom, 4)
@@ -399,7 +392,7 @@ struct BudgetListView: View {
     }
 }
 
-/// Budget row: name and status, 30 ticks green / orange from 80% / red from 100%, spent of amount.
+/// Budget row: name and what is left, 30 ticks green / orange from 80% / red past the limit, then spent of amount and per day.
 struct BudgetCardView: View {
     let budget: Budget?
     let category: Category
@@ -409,6 +402,7 @@ struct BudgetCardView: View {
     var isFillActive = true
 
     var isBalanceVisible = true
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         if let budget {
@@ -421,52 +415,59 @@ struct BudgetCardView: View {
     }
 
     private func row(_ budget: Budget) -> some View {
-        HStack(alignment: .top, spacing: 14) {
+        let isOver = budget.remaining < 0
+        // side by side, or one under the other once the text is too large to share a line
+        let line = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+        return HStack(alignment: .top, spacing: 14) {
             Image(systemName: category.icon ?? "tag")
                 .font(.system(size: 20))
                 .foregroundStyle(Color.appTextSecondary)
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 9) {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                line {
                     Text(category.name)
-                        .font(.app(16, weight: .medium))
+                        .scaledFont(16, weight: .medium)
                         .foregroundStyle(Color.appText)
-                        .lineLimit(1)
-                    Spacer(minLength: 0)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     Text(statusText(budget))
-                        .font(.app(14))
-                        .foregroundStyle(budget.progress >= 0.8 ? color(budget) : Color.appTextSecondary)
-                        .monospacedDigit()
-                        .lineLimit(1)
+                        .scaledFont(14)
+                        .foregroundStyle(isOver ? Color.appError : .appTextSecondary)
+                        .layoutPriority(1)
                 }
                 SegmentBar(value: budget.progress, color: color(budget), delay: fillDelay, isActive: isFillActive, replays: false)
-                Text(L("%@ dari %@", money(budget.spent), money(budget.amount)))
-                    .font(.app(13))
-                    .foregroundStyle(Color.appTextSecondary)
-                    .monospacedDigit()
-                if budget.temporary != nil {
-                    Text(L("Sementara"))
-                        .font(.app(12, weight: .medium))
-                        .foregroundStyle(Color.appPrimary)
+                line {
+                    Text(verbatim: L("%@ dari %@", money(budget.spent), money(budget.amount))
+                         + (budget.temporary != nil && !isOver ? " · " + L("Sementara") : ""))
+                        .minimumScaleFactor(0.8)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if let note = noteText(budget) { Text(note).layoutPriority(1) }
                 }
+                .scaledFont(13)
+                .foregroundStyle(Color.appTextSecondary)
             }
+            .monospacedDigit()
+            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
         }
         .padding(.vertical, 13)
         .contentShape(Rectangle())
     }
 
     private func statusText(_ budget: Budget) -> String {
-        if budget.remaining < 0 {
-            // Big overruns shortened ("Lewat Rp6 M") so the status fits beside the name.
-            let over = -budget.remaining
-            return L("Lewat %@", over >= 10_000_000 && isBalanceVisible ? "Rp" + over.abbreviatedRupiah() : money(over))
-        }
         if budget.remaining == 0 { return L("Habis") }
-        // Today still counts as a day to spend in.
-        return L("%@/hari", money(budget.remaining / Double(budget.daysRemaining + 1)))
+        return L(budget.remaining < 0 ? "Lewat %@" : "Sisa %@", short(budget.remaining))
     }
 
+    /// Bottom right: what is left per day, today counted as a day to spend in. A temporary budget that is over says so there.
+    private func noteText(_ budget: Budget) -> String? {
+        if budget.remaining > 0 { return L("%@/hari", short(budget.remaining / Double(budget.daysRemaining + 1))) }
+        return budget.remaining < 0 && budget.temporary != nil ? L("Sementara") : nil
+    }
+
+    private func short(_ amount: Double) -> String { isBalanceVisible ? amount.abbreviatedRupiah() : hiddenAmount }
+
     private func color(_ budget: Budget) -> Color {
-        budget.progress >= 1 ? .appError : budget.progress >= 0.8 ? .appWarning : .appPrimary
+        budget.progress > 1 ? .appError : budget.progress >= 0.8 ? .appWarning : .appPrimary
     }
 }
