@@ -64,8 +64,8 @@ struct BudgetCourse {
 
     var news: News {
         if let tipping { return .over(transactionId: tipping.id) }
-        if left <= 0 { return .usedUp }
-        return isRunning ? .perDay((left / Double(max(daysLeft, 1))).rounded()) : .spent
+        guard let perDay = Budget.perDay(amount: limit, spent: spent, daysLeft: daysLeft) else { return .usedUp }
+        return isRunning ? .perDay(perDay) : .spent
     }
 
     /// `totals` averaged with the days around them (Gauss, sigma 1.9, 6 days each way), for the shape of the line only.

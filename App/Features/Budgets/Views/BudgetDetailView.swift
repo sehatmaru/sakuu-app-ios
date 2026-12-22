@@ -92,7 +92,7 @@ struct BudgetDetailView: View {
 
     /// "Rp1,4 jt", which never breaks across two lines.
     private func short(_ value: Double) -> String {
-        "Rp" + (isBalanceVisible ? value.abbreviatedRupiah().replacingOccurrences(of: " ", with: "\u{00A0}") : hiddenAmount)
+        BudgetFigures.short(value, isVisible: isBalanceVisible)
     }
 
     private func day(_ date: Date) -> String {
@@ -201,30 +201,16 @@ struct BudgetDetailView: View {
         switch course.news {
         case .over(let id):
             guard let tx = course.transactions.first(where: { $0.id == id }) else { return Text(verbatim: "") }
-            return sentence(L("Lewat sejak %1$@, setelah %2$@ %3$@."), (day(tx.date), true),
+            return .filling(L("Lewat sejak %1$@, setelah %2$@ %3$@."), (day(tx.date), true),
                             (tx.shortName ?? Lx("transaksi", en: "a transaction of"), false), (short(tx.amount), true))
         case .usedUp:
             return Text(L("Budget periode ini sudah habis."))
         case .perDay(let amount):
-            return sentence(L("Bisa pakai %1$@ sampai %2$@."), (L("%@/hari", short(amount)), true),
+            return .filling(L("Bisa pakai %1$@ sampai %2$@."), (L("%@/hari", short(amount)), true),
                             (day(course.date(ofDay: course.dayCount - 1)), false))
         case .spent:
-            return sentence(L("Terpakai %1$@ dari %2$@."), (short(course.spent), true), (short(course.limit), false))
+            return .filling(L("Terpakai %1$@ dari %2$@."), (short(course.spent), true), (short(course.limit), false))
         }
-    }
-
-    /// `format` with its %1$@, %2$@ … filled in, in that order; the strong ones stand out.
-    private func sentence(_ format: String, _ parts: (text: String, isStrong: Bool)...) -> Text {
-        var result = Text(verbatim: "")
-        var rest = Substring(format)
-        for (index, part) in parts.enumerated() {
-            guard let slot = rest.range(of: "%\(index + 1)$@") else { continue }
-            let value = Text(verbatim: part.text)
-            result = result + Text(verbatim: String(rest[..<slot.lowerBound]))
-                + (part.isStrong ? value.fontWeight(.semibold).foregroundStyle(Color.appText) : value)
-            rest = rest[slot.upperBound...]
-        }
-        return result + Text(verbatim: String(rest))
     }
 
     // MARK: Periods

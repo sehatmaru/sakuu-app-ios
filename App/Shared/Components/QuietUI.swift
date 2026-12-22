@@ -413,3 +413,19 @@ struct OdometerText: View {
         .accessibilityLabel(text)
     }
 }
+
+extension Text {
+    /// `format` with its %1$@, %2$@ … filled in, in that order; the strong ones stand out.
+    static func filling(_ format: String, _ parts: (text: String, isStrong: Bool)...) -> Text {
+        var result = Text(verbatim: "")
+        var rest = Substring(format)
+        for (index, part) in parts.enumerated() {
+            guard let slot = rest.range(of: "%\(index + 1)$@") else { continue }
+            let value = Text(verbatim: part.text)
+            result = result + Text(verbatim: String(rest[..<slot.lowerBound]))
+                + (part.isStrong ? value.fontWeight(.semibold).foregroundStyle(Color.appText) : value)
+            rest = rest[slot.upperBound...]
+        }
+        return result + Text(verbatim: String(rest))
+    }
+}

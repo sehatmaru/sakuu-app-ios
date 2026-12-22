@@ -4,8 +4,8 @@ import SwiftUI
 struct BudgetPocket: View {
     /// nil leaves the icon out, for small pockets.
     var icon: String?
-    /// What is left, 0...1.
-    let left: Double
+    /// What is left, 0...1; nil draws an empty dashed outline, for a budget without an amount.
+    let left: Double?
     let color: Color
     var width: CGFloat = 66
     /// How long the level takes to move to a new value.
@@ -15,10 +15,15 @@ struct BudgetPocket: View {
 
     var body: some View {
         ZStack {
-            face(ink: color, stitch: color.opacity(0.55), fill: color.opacity(0.13))
-            // the same pocket in full colour, cut off at the level, so the icon stays readable where the level crosses it
-            face(ink: .white, stitch: .white.opacity(0.6), fill: color)
-                .mask(alignment: .bottom) { Rectangle().frame(height: 2 + 56 * min(max(left, 0), 1)) }
+            if let left {
+                face(ink: color, stitch: color.opacity(0.55), fill: color.opacity(0.13))
+                // the same pocket in full colour, cut off at the level, so the icon stays readable where the level crosses it
+                face(ink: .white, stitch: .white.opacity(0.6), fill: color)
+                    .mask(alignment: .bottom) { Rectangle().frame(height: 2 + 56 * min(max(left, 0), 1)) }
+            } else {
+                PocketOutline().stroke(Color.appBorder, style: StrokeStyle(lineWidth: 1.6 * max(66 / width, 1), lineCap: .round, dash: [5, 4]))
+                symbol(.appTextTertiary)
+            }
         }
         .animation(reduceMotion ? nil : .settle(duration), value: left)
         .frame(width: 64, height: 60)
@@ -35,11 +40,16 @@ struct BudgetPocket: View {
                 p.addLine(to: CGPoint(x: 55, y: 9.5))
             }
             .stroke(stitch, style: StrokeStyle(lineWidth: 1.9, lineCap: .round, dash: [5, 4]))
-            if let icon {
-                Image(systemName: icon).font(.system(size: 21)).foregroundStyle(ink)
-                    .frame(width: 26, height: 26)
-                    .position(x: 32, y: 32)
-            }
+            symbol(ink)
+        }
+    }
+
+    @ViewBuilder
+    private func symbol(_ ink: Color) -> some View {
+        if let icon {
+            Image(systemName: icon).font(.system(size: 21)).foregroundStyle(ink)
+                .frame(width: 26, height: 26)
+                .position(x: 32, y: 32)
         }
     }
 }

@@ -11,6 +11,7 @@ PLURAL = {"%lld hari lagi": ("%lld day left", "%lld days left"),
           "masih tertutup sisa dari %lld kategori lain.": ("still covered by %lld other.", "still covered by %lld others."),
           "%lld kategori melebihi batasnya.": ("%lld category is past its limit.", "%lld categories are past their limit."),
           "%lld transaksi": ("%lld transaction", "%lld transactions"),
+          "%lld periode lalu": ("%lld past period", "%lld past periods"),
           "%lld akun": ("%lld account", "%lld accounts"),
           "Buka Dompet, %lld dompet": ("Open Wallets, %lld wallet", "Open Wallets, %lld wallets"),
           "Total saldo · %lld akun": ("Total balance · %lld account", "Total balance · %lld accounts")}

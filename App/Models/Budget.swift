@@ -25,6 +25,11 @@ struct Budget: Identifiable, Codable {
     var remaining: Double { amount - spent }
     var progress: Double { amount > 0 ? spent / amount : 0 }
 
+    /// What can still be spent per day, `daysLeft` counting today; nil when nothing is left. Every budget screen uses this one.
+    static func perDay(amount: Double, spent: Double, daysLeft: Int) -> Double? {
+        amount > spent ? ((amount - spent) / Double(max(daysLeft, 1))).rounded() : nil
+    }
+
     /// Over the limit first, by how much; then the ones closest to their limit.
     static func mostUrgentFirst(_ budgets: [Budget]) -> [Budget] {
         budgets.sorted { a, b in

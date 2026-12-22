@@ -1,24 +1,22 @@
 import SwiftUI
 
-/// Sesuaikan budget (design 1b): the Tambah budget pattern, green panel plus keypad. Choose how
-/// long the new amount applies; Simpan stays off until something changed. Present full screen.
+/// Ubah budget: a new amount, for good or for a number of periods, with the periods ahead under it. Simpan stays off until
+/// something would change. Present full screen.
 struct AdjustBudgetView: View {
     let budget: Budget
     let category: Category
     @ObservedObject var viewModel: BudgetListViewModel
     var onSaved: () -> Void
 
-    private enum Duration: CaseIterable { case forever, once, several }
-
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("isBalanceVisible") private var isBalanceVisible = true
-    @State private var amount: Int
-    @State private var duration: Duration = .forever
-    @State private var periodCount = 3
-    @State private var bump = false
+    /// 0 = nothing typed yet, the amount in force stays.
+    @State private var typed = 0
+    @State private var isTemporary: Bool
+    /// How many periods a temporary amount runs, this one included.
+    @State private var periods: Int
     @State private var isSaving = false
-    @State private var showOverspend = false
-    @State private var showReplace = false
     @State private var failed = false
 
     init(budget: Budget, category: Category, viewModel: BudgetListViewModel, onSaved: @escaping () -> Void) {
@@ -26,307 +24,166 @@ struct AdjustBudgetView: View {
         self.category = category
         self.viewModel = viewModel
         self.onSaved = onSaved
-        _amount = State(initialValue: Int(budget.amount))
+        let running = BudgetPlan(budget: budget).temporaryPeriods
+        _isTemporary = State(initialValue: running != nil)
+        _periods = State(initialValue: running ?? 1)
     }
 
     private var cycle: PaydayCycle { .current }
-    private var period: DateInterval { cycle.period(containing: Date()) }
-    private var daysLeft: Int { budget.daysRemaining + 1 }
-    private var baseAmount: Double { budget.baseAmount ?? budget.amount }
-    private var average: Double { viewModel.threeMonthAverage(categoryId: category.id) }
-    private var count: Int { duration == .forever ? 0 : duration == .once ? 1 : periodCount }
-    private var changed: Bool { amount > 0 && (Double(amount) != budget.amount || duration != .forever) }
+    private var plan: BudgetPlan { BudgetPlan(budget: budget) }
+    private var amount: Double { typed > 0 ? Double(typed) : plan.amount }
+    private var duration: BudgetAmountDuration { isTemporary ? .periods(periods) : .forever }
+    /// How many of the periods shown get the new amount.
+    private var reach: Int { isTemporary ? periods : BudgetPlan.maxPeriods }
 
-    private func money(_ value: Double) -> String {
-        isBalanceVisible ? value.formattedAsCurrency() : "Rp" + hiddenAmount
-    }
-
-    private func dayMonth(_ date: Date) -> String { PaydayCycle.dayMonth.string(from: date) }
-
-    private func lastDay(ofPeriods n: Int) -> String {
-        let end = cycle.period(offset: n - 1).end
-        return dayMonth(Calendar.current.date(byAdding: .day, value: -1, to: end) ?? end)
-    }
-
-    private func title(_ d: Duration) -> String {
-        switch d {
-        case .forever: return L("Selamanya")
-        case .once: return L("Periode ini")
-        case .several: return L("Beberapa")
-        }
-    }
-
-    private var durationNote: String {
-        switch duration {
-        case .forever:
-            return L("Nominal baru dipakai terus mulai periode ini. Periode lama tidak berubah.")
-        case .once:
-            return L("Hanya %@ – %@. Setelah itu kembali ke %@.", dayMonth(period.start), lastDay(ofPeriods: 1),
-                     baseAmount.formattedAsCurrency())
-        case .several:
-            return L("Sampai %@, lalu otomatis kembali ke %@.", lastDay(ofPeriods: periodCount), baseAmount.formattedAsCurrency())
-        }
-    }
+    private func short(_ value: Double) -> String { BudgetFigures.exact(value, isVisible: isBalanceVisible) }
 
     var body: some View {
-        VStack(spacing: 0) {
-            panel
-            VStack(alignment: .leading, spacing: 0) {
-                Text(L("Berlaku untuk"))
-                    .font(.app(13, weight: .semibold))
-                    .foregroundStyle(Color.appTextSecondary)
-                durationPicker.padding(.top, 10)
-                Text(durationNote)
-                    .font(.app(14))
-                    .lineSpacing(2)
-                    .foregroundStyle(Color.appTextSecondary)
-                    .frame(maxWidth: .infinity, minHeight: 40, alignment: .topLeading)
-                    .padding(.top, 10)
-                if duration == .several { stepper.padding(.top, 10) }
-                HStack {
-                    Text(L("Bisa dipakai · %lld hari lagi", daysLeft)).foregroundStyle(Color.appTextSecondary)
-                    Spacer()
-                    Text(perDay).fontWeight(.semibold)
+        NavigationStack {
+            BudgetAmountPage(category: category,
+                             label: typed > 0 ? L("Sebelumnya %@", short(plan.amount)) : L("Budget sekarang, ketik untuk mengganti"),
+                             typed: $typed, current: plan.amount, spent: budget.spent,
+                             average: viewModel.threeMonthAverage(categoryId: category.id),
+                             past: PastSpending.last(categoryId: category.id, transactions: viewModel.allExpenseTransactions),
+                             onClose: { dismiss() },
+                             canSave: plan.isChanged(typed: typed, duration: duration), isSaving: isSaving, onSave: save) {
+                VStack(spacing: 0) {
+                    durationPicker
+                    Group {
+                        if isTemporary { untilRow } else {
+                            Text(L("Dipakai terus mulai periode ini."))
+                                .scaledFont(15)
+                                .foregroundStyle(Color.appTextSecondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                    .frame(minHeight: 44)
+                    .padding(.top, 14)
                 }
-                .font(.app(13))
-                .monospacedDigit()
-                .padding(.top, 16)
+                .padding(.horizontal, 24)
+                .padding(.top, 22)
+                periodsAhead
+                    .padding(.top, 10)
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 20)
-            Spacer(minLength: 8)
-            AmountPad(color: .appPrimary, isEnabled: changed, isSaving: isSaving, onPress: press, onSave: save)
-                .disabled(isSaving)
-                .padding(.horizontal, 12)
-                .padding(.bottom, 4)
-        }
-        .background(Color.appBackground)
-        .confirmDialog(isPresented: $showOverspend, icon: "exclamationmark.triangle",
-                       title: L("Budget langsung lewat batas"),
-                       message: L("Pengeluaranmu periode ini sudah %@, lebih besar dari %@. Budget akan langsung berstatus lewat batas. Lanjutkan?",
-                                  budget.spent.formattedAsCurrency(), Double(amount).formattedAsCurrency()),
-                       confirmTitle: L("Lanjutkan")) {
-            showOverspend = false
-            proceedAfterOverspend()
-        }
-        .confirmDialog(isPresented: $showReplace, icon: "arrow.triangle.2.circlepath",
-                       title: L("Ganti perubahan sementara?"),
-                       message: budget.temporary.map {
-                           L("Kamu sudah punya budget sementara %@ sampai %@. Yang baru akan menggantikannya.",
-                             $0.amount.formattedAsCurrency(), lastDay(of: $0))
-                       } ?? "",
-                       confirmTitle: L("Ganti"), cancelTitle: L("Tidak jadi")) {
-            showReplace = false
-            commit()
         }
         .confirmDialog(isPresented: $failed, icon: "exclamationmark.triangle", title: L("Gagal menyimpan"),
                        message: L("Perubahan budget belum tersimpan. Coba lagi."), confirmTitle: nil, cancelTitle: L("Tutup"))
     }
 
-    private var perDay: String {
-        let room = Double(amount) - budget.spent
-        return room > 0 ? L("≈ %@ per hari", money(room / Double(max(daysLeft, 1)))) : money(0) + "/" + L("hari")
-    }
-
-    private func lastDay(of change: BudgetAmountChange) -> String {
-        let end = change.effectiveTo ?? Date()
-        return dayMonth(Calendar.current.date(byAdding: .day, value: -1, to: end) ?? end)
-    }
-
-    // MARK: Panel
-
-    private var panel: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Button { if !isSaving { dismiss() } } label: { Text(L("Batal")).font(.app(17)) }
-                Spacer()
-            }
-            .overlay { Text(L("Sesuaikan budget")).font(.app(17, weight: .semibold)) }
-            .frame(height: 44)
-            .padding(.horizontal, 20)
-
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(.white)
-                    .frame(width: 22, height: 22)
-                    .overlay {
-                        Image(systemName: category.icon ?? "tag")
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(Color.appPrimary)
-                    }
-                Text(category.name).font(.app(14, weight: .semibold)).lineLimit(1)
-            }
-            .padding(.leading, 6)
-            .padding(.trailing, 14)
-            .frame(height: 30)
-            .background(.white.opacity(0.16), in: Capsule())
-            .padding(.top, 6)
-
-            HStack(alignment: .top, spacing: 4) {
-                Text("Rp").font(.app(22)).opacity(0.75).padding(.top, 8)
-                Text(Double(amount).formattedAsDigits())
-                    .font(.app(56, weight: .light))
-                    .tracking(-2)
-                    .contentTransition(.numericText())
-            }
-            .monospacedDigit()
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
-            .opacity(amount > 0 ? 1 : 0.55)
-            .scaleEffect(bump ? 1.04 : 1)
-            .animation(.easeOut(duration: 0.12), value: bump)
-            .padding(.horizontal, 24)
-            .padding(.top, 16)
-
-            Group {
-                if average > 0 {
-                    let isOn = Double(amount) == average
-                    Button(action: useAverage) {
-                        HStack(spacing: 6) {
-                            Image(systemName: "sparkles").font(.system(size: 13, weight: .bold))
-                            Text(L("Rata-rata 3 bulan %@", money(average)))
-                        }
-                        .font(.app(13, weight: .semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(isOn ? Color.appPrimary : .white)
-                        .padding(.leading, 10)
-                        .padding(.trailing, 14)
-                        .frame(height: 32)
-                        .background(isOn ? Color.white : Color.white.opacity(0.16), in: Capsule())
-                        .animation(.easeInOut(duration: 0.22), value: isOn)
-                    }
-                    .buttonStyle(PressScaleStyle())
-                }
-            }
-            .frame(height: 32)
-            .padding(.top, 14)
-            Spacer(minLength: 0)
-        }
-        .foregroundStyle(.white)
-        .frame(height: 276)
-        .frame(maxWidth: .infinity)
-        .background {
-            UnevenRoundedRectangle(bottomLeadingRadius: 32, bottomTrailingRadius: 32)
-                .fill(Color.appPrimary)
-                .overlay {
-                    LinearGradient(stops: [.init(color: .white.opacity(0.14), location: 0), .init(color: .white.opacity(0), location: 0.55)],
-                                   startPoint: .topLeading, endPoint: .bottomTrailing)
-                }
-                .overlay(alignment: .topTrailing) {
-                    Image(systemName: category.icon ?? "tag")
-                        .font(.system(size: 170, weight: .ultraLight))
-                        .foregroundStyle(.white.opacity(0.07))
-                        .offset(x: 30, y: 50)
-                }
-                .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 32, bottomTrailingRadius: 32))
-                .ignoresSafeArea(edges: .top)
-        }
-    }
+    // MARK: How long
 
     private var durationPicker: some View {
         HStack(spacing: 0) {
-            ForEach(Duration.allCases, id: \.self) { d in
-                let on = duration == d
+            ForEach([false, true], id: \.self) { temporary in
+                let isOn = isTemporary == temporary
                 Button {
-                    withAnimation(.easeInOut(duration: 0.22)) { duration = d }
+                    guard !isOn else { return }
+                    UISelectionFeedbackGenerator().selectionChanged()
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { isTemporary = temporary }
                 } label: {
-                    Text(title(d))
-                        .font(.app(14, weight: on ? .semibold : .medium))
-                        .foregroundStyle(Color.appText)
+                    Text(temporary ? L("Sementara") : L("Selamanya"))
+                        .scaledFont(15, weight: isOn ? .semibold : .regular)
+                        .foregroundStyle(isOn ? Color.appText : .appTextSecondary)
                         .lineLimit(1)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 34)
-                        .background(on ? Color.appBackground : .clear, in: RoundedRectangle(cornerRadius: 8))
-                        .shadow(color: .black.opacity(on ? 0.12 : 0), radius: 1.5, y: 1)
+                        .minimumScaleFactor(0.8)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background { if isOn { Capsule().fill(Color.appBackground).padding(.horizontal, 3).padding(.vertical, 7) } }
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? .isSelected : [])
+                .accessibilityAddTraits(isOn ? .isSelected : [])
             }
         }
-        .padding(2)
-        .background(Color.appFill, in: RoundedRectangle(cornerRadius: 10))
+        // the track is 36 high, the touch area 44
+        .background { Capsule().fill(Color.appFill).padding(.vertical, 4) }
     }
 
-    private var stepper: some View {
-        HStack {
-            Text(L("%lld periode", periodCount)).font(.app(16)).monospacedDigit()
-            Spacer()
-            HStack(spacing: 6) {
-                stepButton("minus", enabled: periodCount > 2) { periodCount -= 1 }
-                stepButton("plus", enabled: periodCount < 12) { periodCount += 1 }
+    /// "Sampai 24 Des", what it goes back to, and the buttons that move the last day one period.
+    private var untilRow: some View {
+        let last = cycle.lastDayLabel(for: cycle.period(offset: periods - 1).start)
+        return HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(Lx("Sampai \(last)", en: "Until \(last)"))
+                    .scaledFont(17, weight: .semibold)
+                    .foregroundStyle(Color.appText)
+                Text(periods == 1 ? L("Lalu kembali ke %@", short(plan.base)) : L("%1$lld periode, lalu kembali ke %2$@", periods, short(plan.base)))
+                    .scaledFont(13)
+                    .foregroundStyle(Color.appTextSecondary)
             }
+            .monospacedDigit()
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: 0)
+            step(-1, icon: "minus", label: L("Kurangi satu periode"))
+            step(1, icon: "plus", label: L("Tambah satu periode"))
         }
-        .padding(.leading, 16)
-        .padding(.trailing, 6)
-        .frame(height: 48)
-        .background(Color.appFill, in: RoundedRectangle(cornerRadius: 14))
     }
 
-    private func stepButton(_ icon: String, enabled: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+    private func step(_ change: Int, icon: String, label: String) -> some View {
+        let isEnabled = (1...BudgetPlan.maxPeriods).contains(periods + change)
+        return Button {
+            guard isEnabled else { return }
+            UISelectionFeedbackGenerator().selectionChanged()
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { periods += change }
+        } label: {
             Image(systemName: icon)
-                .font(.system(size: 15, weight: .bold))
+                .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(Color.appText)
-                .frame(width: 36, height: 36)
-                .background(Color.appBackground, in: Circle())
-                .shadow(color: .black.opacity(0.08), radius: 1, y: 1)
+                .frame(width: 44, height: 44)
+                .background(Color.appFill, in: Circle())
         }
         .buttonStyle(PressScaleStyle())
-        .opacity(enabled ? 1 : 0.4)
-        .disabled(!enabled)
+        .buttonRepeatBehavior(.enabled)
+        .opacity(isEnabled ? 1 : 0.35)
+        .disabled(!isEnabled)
+        .accessibilityLabel(label)
     }
 
-    // MARK: Logic
+    // MARK: Periods ahead
 
-    private func pulse() {
-        bump = true
-        Task {
-            try? await Task.sleep(for: .milliseconds(120))
-            bump = false
+    /// Twelve periods from this one on: the ones with the new amount filled, the ones after it dashed with the budget's own.
+    private var periodsAhead: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal) {
+                HStack(spacing: 4) {
+                    ForEach(0..<BudgetPlan.maxPeriods, id: \.self) { index in
+                        let isReached = index < reach
+                        // this period as it stands, the ones ahead still untouched
+                        let figures = BudgetFigures(amount: amount, spent: index == 0 ? budget.spent : 0, isVisible: isBalanceVisible)
+                        BudgetPeriodTile(left: isReached ? figures.left : nil, color: figures.color,
+                                         amount: short(isReached ? amount : plan.base),
+                                         range: cycle.rangeLabel(for: cycle.period(offset: index).start), isFaded: !isReached)
+                            .accessibilityElement(children: .combine)
+                            .id(index)
+                    }
+                }
+            }
+            .contentMargins(.horizontal, 12, for: .scrollContent)
+            .scrollIndicators(.hidden)
+            .onAppear { showLast(proxy) }
+            .onChange(of: periods) { withAnimation(reduceMotion ? nil : .settle(0.35)) { showLast(proxy) } }
+            .onChange(of: isTemporary) { withAnimation(reduceMotion ? nil : .settle(0.35)) { showLast(proxy) } }
         }
     }
 
-    private func press(_ key: String) {
-        guard !isSaving, let next = NumberPad.apply(key, to: amount) else { return }
-        withAnimation(.easeOut(duration: 0.14)) { amount = next }
-        pulse()
-    }
-
-    private func useAverage() {
-        guard !isSaving else { return }
-        withAnimation(.easeOut(duration: 0.14)) { amount = Int(average) }
-        pulse()
+    /// Keeps the last period of a temporary amount in view.
+    private func showLast(_ proxy: ScrollViewProxy) {
+        if isTemporary, periods > 3 { proxy.scrollTo(periods - 1, anchor: .trailing) } else { proxy.scrollTo(0, anchor: .leading) }
     }
 
     private func save() {
-        guard changed, !isSaving else { return }
-        if Double(amount) < budget.spent {
-            showOverspend = true
-        } else {
-            proceedAfterOverspend()
-        }
-    }
-
-    private func proceedAfterOverspend() {
-        if budget.temporary != nil && duration != .forever {
-            showReplace = true
-        } else {
-            commit()
-        }
-    }
-
-    private func commit() {
+        guard !isSaving, plan.isChanged(typed: typed, duration: duration) else { return }
         isSaving = true
-        let how: BudgetAmountDuration = duration == .forever ? .forever : .periods(count)
         Task {
-            let ok = await viewModel.saveAmount(budget: budget, amount: Double(amount), duration: how)
+            let amount = amount
+            let ok = await viewModel.saveAmount(budget: budget, amount: amount, duration: duration)
             isSaving = false
             if ok {
                 dismiss()
                 onSaved()
                 WorkspaceStore.shared.announceSharedChange()
             } else {
+                // the temporary amount may be gone by now; keep what was about to be saved for the next try
+                typed = Int(amount)
                 failed = true
             }
         }

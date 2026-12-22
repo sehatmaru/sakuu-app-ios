@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// Tambah budget (Budget design 2c → 2d): pick an expense category without a budget, then the
-/// amount on a green panel. Present full screen; `onAdded` runs after the done state, just
-/// before it closes.
+/// Tambah budget: pick an expense category without a budget, then its amount, weighed against past periods.
+/// Present full screen; `onAdded` runs after the done state, just before it closes.
 struct AddBudgetView: View {
     @ObservedObject var viewModel: BudgetListViewModel
     let userId: String
@@ -15,45 +14,32 @@ struct AddBudgetView: View {
         self.userId = userId
         self.onAdded = onAdded
         _category = State(initialValue: category)
-        _step = State(initialValue: category == nil ? 1 : 2)
-        _opensOnAmount = State(initialValue: category != nil)
+        opensOnAmount = category != nil
     }
 
     @Environment(\.dismiss) private var dismiss
     @AppStorage("isBalanceVisible") private var isBalanceVisible = true
-    @State private var step = 1
-    /// Opened from a category row (Atur): there is no category step behind it, so back means cancel.
-    @State private var opensOnAmount: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Opened from a category without a budget: there is no category step behind it, so the page closes instead of going back.
+    private let opensOnAmount: Bool
     @State private var category: Category?
     @State private var amount = 0
-    @State private var bump = false
-    @State private var shake: CGFloat = 0
     @State private var isSaving = false
     @State private var isDone = false
     @State private var errorMessage: String?
     @State private var showsNewCategory = false
 
     private var cycle: PaydayCycle { .current }
-    /// Days left in the period, today included.
-    private var daysLeft: Int { cycle.days().left + 1 }
-    private var average: Double { category.map { viewModel.threeMonthAverage(categoryId: $0.id) } ?? 0 }
 
     var body: some View {
-        GeometryReader { geo in
-            ZStack {
+        NavigationStack {
+            if opensOnAmount, let category {
+                amountPage(category)
+            } else {
                 pickStep
-                    .offset(x: step == 2 ? -geo.size.width * 0.3 : 0)
-                amountStep
-                    // The edge shadow belongs to the page's background alone: on the whole page it
-                    // also blurred every number key.
-                    .background {
-                        Color.appBackground
-                            .ignoresSafeArea()
-                            .shadow(color: .black.opacity(step == 2 ? 0.08 : 0), radius: 15, x: -10)
-                    }
-                    .offset(x: step == 2 ? 0 : geo.size.width + 20)
+                    .toolbar(.hidden, for: .navigationBar)
+                    .navigationDestination(item: $category) { amountPage($0) }
             }
-            .animation(.settle(0.48), value: step)
         }
         .background(Color.appBackground)
         .sheet(isPresented: $showsNewCategory) {
@@ -73,10 +59,15 @@ struct AddBudgetView: View {
             onAdded(created)
             dismiss()
         } else {
-            category = created
-            amount = 0
-            step = 2
+            open(created)
         }
+    }
+
+    private func open(_ item: Category) {
+        amount = 0
+        isDone = false
+        errorMessage = nil
+        category = item
     }
 
     // MARK: Step 1
@@ -97,17 +88,12 @@ struct AddBudgetView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Langkah 1 dari 2")
-                            .font(.app(13))
-                            .foregroundStyle(Color.appTextSecondary)
-                        Text("Pilih kategori")
-                            .font(.app(28, weight: .bold))
-                            .tracking(-0.6)
-                            .foregroundStyle(Color.appText)
-                    }
-                    .padding(.horizontal, 24)
-                    .padding(.top, 6)
+                    Text("Pilih kategori")
+                        .font(.app(28, weight: .bold))
+                        .tracking(-0.6)
+                        .foregroundStyle(Color.appText)
+                        .padding(.horizontal, 24)
+                        .padding(.top, 6)
 
                     Button { showsNewCategory = true } label: {
                         HStack(spacing: 14) {
@@ -181,11 +167,7 @@ struct AddBudgetView: View {
     private func categoryRow(_ item: Category) -> some View {
         let avg = viewModel.threeMonthAverage(categoryId: item.id)
         return Button {
-            category = item
-            amount = 0
-            isDone = false
-            errorMessage = nil
-            step = 2
+            open(item)
         } label: {
             HStack(spacing: 14) {
                 Image(systemName: item.icon ?? "tag")
@@ -218,188 +200,52 @@ struct AddBudgetView: View {
 
     // MARK: Step 2
 
-    private var amountStep: some View {
-        VStack(spacing: 0) {
-            panel
-            if let errorMessage {
-                Text(errorMessage)
-                    .font(.app(13))
-                    .foregroundStyle(Color.appError)
-                    .padding(.horizontal, 24)
-                    .padding(.top, 12)
-            }
-            Spacer(minLength: 12)
-            AmountPad(color: .appPrimary, isEnabled: amount > 0, isSaving: isSaving, onPress: press, onSave: save)
-                .disabled(isSaving || isDone)
-                .padding(.horizontal, 12)
-                .padding(.bottom, 4)
+    private func amountPage(_ category: Category) -> some View {
+        let past = PastSpending.last(categoryId: category.id, transactions: viewModel.allExpenseTransactions)
+        return BudgetAmountPage(category: category, label: L("Budget tiap periode"), typed: $amount,
+                                spent: viewModel.spentThisPeriod(categoryId: category.id),
+                                average: viewModel.threeMonthAverage(categoryId: category.id), past: past,
+                                onClose: opensOnAmount ? { dismiss() } : nil,
+                                canSave: amount > 0, isSaving: isSaving, isDone: isDone, errorMessage: errorMessage,
+                                onSave: { save(category) }) {
+            if !past.isEmpty { pastRow(past) }
         }
     }
 
-    private var panel: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Button {
-                    guard !isSaving, !isDone else { return }
-                    if opensOnAmount { dismiss() } else { step = 1 }
-                } label: {
-                    if opensOnAmount {
-                        Text("Batal").font(.app(17))
-                    } else {
-                        HStack(spacing: 2) {
-                            Image(systemName: "chevron.left").font(.system(size: 18, weight: .bold))
-                            Text("Kategori").font(.app(17))
+    /// The last finished periods against the amount being typed; a tap takes over what one of them cost.
+    private func pastRow(_ past: [PastSpending]) -> some View {
+        let enough = past.filter { $0.spent <= Double(amount) }.count
+        let title: Text = amount == 0 ? Text(L("Pengeluaran periode lalu"))
+            : enough > 0 ? .filling(L("Cukup untuk %1$@ periode lalu"), (Lx("\(enough) dari \(past.count)", en: "\(enough) of \(past.count)"), true))
+            : .filling(L("Tidak cukup untuk %1$@"), (L("%lld periode lalu", past.count), true))
+        return VStack(alignment: .leading, spacing: 8) {
+            title
+                .scaledFont(15)
+                .monospacedDigit()
+                .foregroundStyle(Color.appTextSecondary)
+                .padding(.horizontal, 24)
+            ScrollView(.horizontal) {
+                HStack(spacing: 4) {
+                    ForEach(past) { period in
+                        let figures = BudgetFigures(amount: Double(amount), spent: period.spent, isVisible: isBalanceVisible)
+                        let range = PaydayCycle.current.rangeLabel(for: period.interval.start)
+                        Button { use(period.spent) } label: {
+                            BudgetPeriodTile(left: amount > 0 ? figures.left : nil, color: figures.color,
+                                             amount: BudgetFigures.exact(period.spent, isVisible: isBalanceVisible), range: range)
                         }
+                        .buttonStyle(PressScaleStyle())
+                        .disabled(period.spent == 0)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(range + ", " + L("terpakai %@", money(period.spent)))
+                        .accessibilityHint(L("Pakai jumlah ini"))
+                        .accessibilityAddTraits(.isButton)
                     }
                 }
-                .accessibilityLabel(opensOnAmount ? "Batal" : "Kembali ke kategori")
-                Spacer()
             }
-            .overlay {
-                Text("Langkah 2 dari 2").font(.app(13)).opacity(0.8)
-            }
-            .frame(height: 44)
-            .padding(.horizontal, 12)
-
-            ZStack(alignment: .top) {
-                panelContent
-                    .opacity(isDone ? 0 : 1)
-                    .offset(y: isDone ? -14 : 0)
-                    .scaleEffect(isDone ? 0.97 : 1)
-                    .animation(.settle(0.42), value: isDone)
-                doneContent
-            }
-            Spacer(minLength: 0)
+            .contentMargins(.horizontal, 12, for: .scrollContent)
+            .scrollIndicators(.hidden)
         }
-        .foregroundStyle(.white)
-        .frame(height: 276)
-        .frame(maxWidth: .infinity)
-        .background {
-            UnevenRoundedRectangle(bottomLeadingRadius: 32, bottomTrailingRadius: 32)
-                .fill(Color.appPrimary)
-                .overlay {
-                    LinearGradient(stops: [.init(color: .white.opacity(0.14), location: 0), .init(color: .white.opacity(0), location: 0.55)],
-                                   startPoint: .topLeading, endPoint: .bottomTrailing)
-                }
-                .overlay(alignment: .topTrailing) {
-                    Image(systemName: category?.icon ?? "tag")
-                        .font(.system(size: 170, weight: .ultraLight))
-                        .foregroundStyle(.white.opacity(0.07))
-                        .offset(x: 30, y: 50)
-                }
-                .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 32, bottomTrailingRadius: 32))
-                .ignoresSafeArea(edges: .top)
-        }
-    }
-
-    private var panelContent: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(.white)
-                    .frame(width: 22, height: 22)
-                    .overlay {
-                        Image(systemName: category?.icon ?? "tag")
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(Color.appPrimary)
-                    }
-                Text(category?.name ?? "").font(.app(14, weight: .semibold)).lineLimit(1)
-            }
-            .padding(.leading, 6)
-            .padding(.trailing, 14)
-            .frame(height: 30)
-            .background(.white.opacity(0.16), in: Capsule())
-            .padding(.top, 6)
-
-            HStack(alignment: .top, spacing: 4) {
-                Text("Rp").font(.app(22)).opacity(0.75).padding(.top, 8)
-                Text(Double(amount).formattedAsDigits())
-                    .font(.app(56, weight: .light))
-                    .tracking(-2)
-                    .contentTransition(.numericText())
-            }
-            .monospacedDigit()
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
-            .opacity(amount > 0 ? 1 : 0.55)
-            .scaleEffect(bump ? 1.04 : 1)
-            .offset(x: shake)
-            .animation(.easeOut(duration: 0.12), value: bump)
-            .animation(.easeOut(duration: 0.2), value: amount > 0)
-            .padding(.horizontal, 24)
-            .padding(.top, 18)
-            .accessibilityElement()
-            .accessibilityLabel("Nominal Rp\(amount)")
-
-            Group {
-                if average > 0 {
-                    let isOn = Double(amount) == average
-                    Button(action: useAverage) {
-                        HStack(spacing: 6) {
-                            Image(systemName: "sparkles").font(.system(size: 13, weight: .bold))
-                            Text(L("Rata-rata 3 bulan %@", money(average)))
-                        }
-                        .font(.app(13, weight: .semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(isOn ? Color.appPrimary : .white)
-                        .padding(.leading, 10)
-                        .padding(.trailing, 14)
-                        .frame(height: 32)
-                        .background(isOn ? Color.white : Color.white.opacity(0.16), in: Capsule())
-                        .animation(.easeInOut(duration: 0.22), value: isOn)
-                    }
-                    .buttonStyle(PressScaleStyle())
-                    .accessibilityAddTraits(isOn ? .isSelected : [])
-                }
-            }
-            .frame(height: 32)
-            .padding(.top, 14)
-
-            VStack(spacing: 6) {
-                infoRow(L("Periode"), L("%@ · %lld hari lagi", cycle.rangeLabel(), daysLeft))
-                infoRow(L("Bisa dipakai"), amount > 0 ? L("≈ %@ per hari", money(Double(amount) / Double(daysLeft))) : "—")
-            }
-            .padding(.horizontal, 24)
-            .padding(.top, 18)
-        }
-    }
-
-    private func infoRow(_ title: String, _ value: String) -> some View {
-        HStack {
-            Text(title).opacity(0.85)
-            Spacer(minLength: 8)
-            Text(value).fontWeight(.semibold).lineLimit(1)
-        }
-        .font(.app(13))
-        .monospacedDigit()
-    }
-
-    private var doneContent: some View {
-        VStack(spacing: 8) {
-            Circle()
-                .fill(.white)
-                .frame(width: 64, height: 64)
-                .overlay {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 28, weight: .bold))
-                        .foregroundStyle(Color.appPrimary)
-                }
-                .scaleEffect(isDone ? 1 : 0.4)
-                .animation(.spring(duration: 0.56, bounce: 0.5), value: isDone)
-            Text("Budget tersimpan")
-                .font(.app(20, weight: .semibold))
-                .padding(.top, 6)
-            Text("\(category?.name ?? "") · \(Double(amount).formattedAsCurrency()) per periode")
-                .font(.app(14))
-                .opacity(0.85)
-        }
-        .monospacedDigit()
-        .multilineTextAlignment(.center)
-        .padding(.horizontal, 24)
-        .padding(.top, 14)
-        .opacity(isDone ? 1 : 0)
-        .animation(.easeOut(duration: 0.3), value: isDone)
-        .allowsHitTesting(false)
+        .padding(.top, 30)
     }
 
     // MARK: Logic
@@ -408,37 +254,14 @@ struct AddBudgetView: View {
         isBalanceVisible ? value.formattedAsCurrency() : "Rp" + hiddenAmount
     }
 
-    private func pulse() {
-        bump = true
-        Task {
-            try? await Task.sleep(for: .milliseconds(120))
-            bump = false
-        }
+    private func use(_ spent: Double) {
+        guard spent > 0, !isDone, !isSaving else { return }
+        UISelectionFeedbackGenerator().selectionChanged()
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.14)) { amount = Int(spent) }
     }
 
-    private func press(_ key: String) {
-        guard !isDone, !isSaving, let next = NumberPad.apply(key, to: amount) else { return }
-        withAnimation(.easeOut(duration: 0.14)) { amount = next }
-        pulse()
-    }
-
-    private func useAverage() {
-        guard !isDone, !isSaving else { return }
-        withAnimation(.easeOut(duration: 0.14)) { amount = Int(average) }
-        pulse()
-    }
-
-    private func save() {
-        guard !isDone, !isSaving else { return }
-        guard amount > 0, let category else {
-            Task {
-                for value: CGFloat in [-10, 9, -6, 4, 0] {
-                    withAnimation(.easeInOut(duration: 0.06)) { shake = value }
-                    try? await Task.sleep(for: .milliseconds(60))
-                }
-            }
-            return
-        }
+    private func save(_ category: Category) {
+        guard amount > 0, !isDone, !isSaving else { return }
         isSaving = true
         errorMessage = nil
         let start = ISO8601DateFormatter().string(from: cycle.period(containing: Date()).start)

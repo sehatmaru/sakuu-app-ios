@@ -507,13 +507,23 @@ struct BudgetFigures {
         return [status(full), perDay(full)].compactMap { $0 }.joined(separator: ", ")
     }
 
+    /// "Rp1,4 jt", which never breaks across two lines.
+    static func short(_ value: Double, isVisible: Bool) -> String {
+        "Rp" + (isVisible ? value.abbreviatedRupiah().replacingOccurrences(of: " ", with: "\u{00A0}") : hiddenAmount)
+    }
+
+    /// The same, but in full where rounding to thousands would change it: "Rp75.500", "Rp412 rb".
+    static func exact(_ value: Double, isVisible: Bool) -> String {
+        isVisible && value < 1_000_000 && !Int(value).isMultiple(of: 1000) ? value.formattedAsCurrency() : short(value, isVisible: isVisible)
+    }
+
     private func status(_ money: (Double) -> String) -> String {
         remaining == 0 ? L("Habis") : L(isOver ? "Lewat %@" : "Sisa %@", money(abs(remaining)))
     }
 
     private func perDay(_ money: (Double) -> String) -> String? {
-        guard remaining > 0, let daysLeft else { return nil }
-        return L("%@/hari", money((remaining / Double(max(daysLeft, 1))).rounded()))
+        guard let daysLeft, let perDay = Budget.perDay(amount: amount, spent: spent, daysLeft: daysLeft) else { return nil }
+        return L("%@/hari", money(perDay))
     }
 }
 

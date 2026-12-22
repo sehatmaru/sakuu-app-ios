@@ -131,6 +131,16 @@
         }
       }
     },
+    "%1$lld periode, lalu kembali ke %2$@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld periods, then back to %2$@"
+          }
+        }
+      }
+    },
     "%@ %@ %lld%% dari rata-rata 3 periode.": {
       "localizations": {
         "en": {
@@ -4571,16 +4581,6 @@
         }
       }
     },
-    "Beberapa": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Several"
-          }
-        }
-      }
-    },
     "Beberapa periode": {
       "localizations": {
         "en": {
@@ -4987,6 +4987,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No spending this period."
+          }
+        }
+      }
+    },
+    "Belum ada pengeluaran di periode lalu.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No spending in past periods yet."
           }
         }
       }
@@ -5901,6 +5911,16 @@
         }
       }
     },
+    "Biasanya %@ per periode.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usually %@ per period."
+          }
+        }
+      }
+    },
     "Biaya pelunasan": {
       "localizations": {
         "en": {
@@ -6001,22 +6021,22 @@
         }
       }
     },
-    "Bisa dipakai · %lld hari lagi": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usable · %lld days left"
-          }
-        }
-      }
-    },
     "Bisa ditampilkan lagi kapan saja dari Kelola kategori.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "You can show it again any time from Manage categories."
+          }
+        }
+      }
+    },
+    "Bisa pakai %1$@ sampai %2$@, sudah terpakai %3$@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can spend %1$@ until %2$@, with %3$@ already spent."
           }
         }
       }
@@ -6411,6 +6431,16 @@
         }
       }
     },
+    "Budget baru": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New budget"
+          }
+        }
+      }
+    },
     "Budget bulan ini sudah habis.": {
       "localizations": {
         "en": {
@@ -6491,16 +6521,6 @@
         }
       }
     },
-    "Budget langsung lewat batas": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Budget will be over the limit"
-          }
-        }
-      }
-    },
     "Budget per periode": {
       "localizations": {
         "en": {
@@ -6517,6 +6537,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "This period's budget is used up."
+          }
+        }
+      }
+    },
+    "Budget sekarang, ketik untuk mengganti": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current budget, type to change"
           }
         }
       }
@@ -6547,6 +6577,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Budget saved"
+          }
+        }
+      }
+    },
+    "Budget tiap periode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget per period"
           }
         }
       }
@@ -8083,6 +8123,26 @@
         }
       }
     },
+    "Cukup untuk %1$@ periode lalu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enough for %1$@ past periods"
+          }
+        }
+      }
+    },
+    "Cukup untuk %1$lld dari %2$lld periode lalu.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enough for %1$lld of %2$lld past periods."
+          }
+        }
+      }
+    },
     "Daftar Workspace belum bisa dimuat.": {
       "localizations": {
         "en": {
@@ -9289,6 +9349,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Asked when you open Sakuu"
+          }
+        }
+      }
+    },
+    "Dipakai terus mulai periode ini.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applies from this period on."
           }
         }
       }
@@ -11113,32 +11183,12 @@
         }
       }
     },
-    "Ganti": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Replace"
-          }
-        }
-      }
-    },
     "Ganti foto": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Change photo"
-          }
-        }
-      }
-    },
-    "Ganti perubahan sementara?": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Replace the temporary change?"
           }
         }
       }
@@ -11509,16 +11559,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Only"
-          }
-        }
-      }
-    },
-    "Hanya %@ – %@. Setelah itu kembali ke %@.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Only %@ – %@. After that it goes back to %@."
           }
         }
       }
@@ -13563,16 +13603,6 @@
         }
       }
     },
-    "Kamu sudah punya budget sementara %@ sampai %@. Yang baru akan menggantikannya.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You already have a temporary budget of %@ until %@. The new one will replace it."
-          }
-        }
-      }
-    },
     "Kamu tidak bisa memakai kodemu sendiri.": {
       "localizations": {
         "en": {
@@ -14439,16 +14469,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Back to the original budget?"
-          }
-        }
-      }
-    },
-    "Kembali ke kategori": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Back to categories"
           }
         }
       }
@@ -15433,6 +15453,16 @@
         }
       }
     },
+    "Kurangi satu periode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One period less"
+          }
+        }
+      }
+    },
     "Lacak limit, tagihan, dan jatuh tempo": {
       "localizations": {
         "en": {
@@ -15469,6 +15499,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Make one small transaction"
+          }
+        }
+      }
+    },
+    "Lalu kembali ke %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Then back to %@"
           }
         }
       }
@@ -15629,26 +15669,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Step %lld"
-          }
-        }
-      }
-    },
-    "Langkah 1 dari 2": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Step 1 of 2"
-          }
-        }
-      }
-    },
-    "Langkah 2 dari 2": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Step 2 of 2"
           }
         }
       }
@@ -18343,16 +18363,6 @@
         }
       }
     },
-    "Nominal baru dipakai terus mulai periode ini. Periode lama tidak berubah.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The new amount is used from this period on. Past periods don't change."
-          }
-        }
-      }
-    },
     "Nominal belum diisi.": {
       "localizations": {
         "en": {
@@ -18823,6 +18833,16 @@
         }
       }
     },
+    "Pakai": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use"
+          }
+        }
+      }
+    },
     "Pakai AI": {
       "localizations": {
         "en": {
@@ -18859,6 +18879,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Use an icon"
+          }
+        }
+      }
+    },
+    "Pakai jumlah ini": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uses this amount"
           }
         }
       }
@@ -19593,6 +19623,16 @@
         }
       }
     },
+    "Pengeluaran periode lalu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spending in past periods"
+          }
+        }
+      }
+    },
     "Pengeluaran tersimpan": {
       "localizations": {
         "en": {
@@ -19629,16 +19669,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your spending was %lld%% higher than your income over the last %lld months."
-          }
-        }
-      }
-    },
-    "Pengeluaranmu periode ini sudah %@, lebih besar dari %@. Budget akan langsung berstatus lewat batas. Lanjutkan?": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You've already spent %@ this period, more than %@. The budget will be over the limit right away. Continue?"
           }
         }
       }
@@ -22603,16 +22633,6 @@
         }
       }
     },
-    "Sampai %@, lalu otomatis kembali ke %@.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Until %@, then it automatically goes back to %@."
-          }
-        }
-      }
-    },
     "Sampai Tanggal": {
       "localizations": {
         "en": {
@@ -23639,16 +23659,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adjust %@ budget"
-          }
-        }
-      }
-    },
-    "Sesuaikan budget": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adjust budget"
           }
         }
       }
@@ -25073,6 +25083,16 @@
         }
       }
     },
+    "Sudah terpakai %1$@ periode ini, jadi langsung ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already spent %1$@ this period, so it starts "
+          }
+        }
+      }
+    },
     "Sudah, catat": {
       "localizations": {
         "en": {
@@ -25659,6 +25679,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add to Shortcuts"
+          }
+        }
+      }
+    },
+    "Tambah satu periode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One period more"
           }
         }
       }
@@ -27493,6 +27523,26 @@
         }
       }
     },
+    "Tidak cukup untuk %1$@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not enough for %1$@"
+          }
+        }
+      }
+    },
+    "Tidak cukup untuk periode lalu.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not enough for past periods."
+          }
+        }
+      }
+    },
     "Tidak dapat memperoleh token Google": {
       "localizations": {
         "en": {
@@ -28831,6 +28881,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Turn my Personal Workspace into it"
+          }
+        }
+      }
+    },
+    "Ubah budget": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit budget"
           }
         }
       }
@@ -30657,6 +30717,16 @@
         }
       }
     },
+    "terpakai %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "spent %@"
+          }
+        }
+      }
+    },
     "tersembunyi": {
       "localizations": {
         "en": {
@@ -30833,6 +30903,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "≈Rp%@/day"
+          }
+        }
+      }
+    },
+    "%lld periode lalu": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld past period"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld past periods"
+                }
+              }
+            }
           }
         }
       }

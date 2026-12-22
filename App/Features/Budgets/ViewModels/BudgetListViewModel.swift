@@ -68,6 +68,14 @@ final class BudgetListViewModel: ObservableObject {
         return (total / 3).rounded()
     }
 
+    /// Spent in the category during the running period.
+    func spentThisPeriod(categoryId: String) -> Double {
+        let period = PaydayCycle.current.period(containing: Date())
+        return allExpenseTransactions
+            .filter { $0.type == .expense && $0.categoryId == categoryId && $0.date >= period.start && $0.date < period.end }
+            .reduce(0) { $0 + $1.amount }
+    }
+
     func loadBudgets(userId: String, forceRefresh: Bool = false) async {
         if forceRefresh {
             isRefreshing = false
@@ -214,6 +222,10 @@ final class BudgetListViewModel: ObservableObject {
         do {
             switch duration {
             case .forever:
+                // a base amount does not end a temporary one on the server, which would then keep winning
+                if budget.temporary != nil {
+                    try await SupabaseRepository.shared.cancelBudgetTemporary(budgetId: budget.id, periodStart: start)
+                }
                 try await SupabaseRepository.shared.setBudgetAmount(
                     budgetId: budget.id, amount: amount, kind: "base", from: start, to: nil)
             case .periods(let n):
@@ -225,6 +237,8 @@ final class BudgetListViewModel: ObservableObject {
             return true
         } catch {
             print("❌ saveAmount failed: \(error)")
+            // the temporary amount may already be gone
+            if budget.temporary != nil, duration == .forever { await reload() }
             return false
         }
     }
