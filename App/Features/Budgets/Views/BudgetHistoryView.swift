@@ -377,7 +377,7 @@ struct BudgetHistoryTransactionsView: View {
                             .padding(.bottom, 2)
                         ForEach(group.transactions) { tx in
                             TransactionRowView(transaction: tx, categories: category.map { [$0] } ?? viewModel.categories,
-                                               accounts: viewModel.accounts, showAccount: true, showDate: false)
+                                               accounts: viewModel.accounts, showBalance: isBalanceVisible, showAccount: true, showDate: false)
                                 .padding(.horizontal, 24)
                         }
                     }
