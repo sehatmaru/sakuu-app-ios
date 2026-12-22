@@ -2393,5 +2393,9 @@
   "Tidak ada pengeluaran.": "No expenses.",
   "rata-rata %@": "average %@",
   "Grafik": "Chart",
-  "Kalender": "Calendar"
+  "Kalender": "Calendar",
+  "kartu kredit": "credit card",
+  "Besok": "Tomorrow",
+  "%@, %lld hari lagi": "%@, in %lld days",
+  "Setelah %@": "After %@"
 }

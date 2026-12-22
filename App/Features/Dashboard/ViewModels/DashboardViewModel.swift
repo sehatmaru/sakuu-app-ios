@@ -27,6 +27,7 @@ final class DashboardViewModel: ObservableObject {
     @Published var leadingExpenses: [Double] = []
     /// Budgets with `spent` filled for the current period.
     @Published var budgets: [Budget] = []
+    /// Every active recurring bill; `UpcomingBills` sorts and splits them.
     @Published var upcomingSubscriptions: [CardSubscription] = []
     @Published var totalMonthlySubscriptions: Double = 0
     /// Card statements still owed now, across all active cards.
@@ -186,9 +187,6 @@ final class DashboardViewModel: ObservableObject {
             let installments = (try? await plansTask) ?? []
             let activeSubs = subs.filter { $0.isActive && $0.nextBillingDate != nil }
             upcomingSubscriptions = activeSubs
-                .sorted { ($0.nextBillingDate ?? "") < ($1.nextBillingDate ?? "") }
-                .prefix(5)
-                .map { $0 }
             totalMonthlySubscriptions = activeSubs.reduce(0) { $0 + $1.monthlyAmount }
 
             let billed = cards.compactMap { card in

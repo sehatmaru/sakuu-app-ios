@@ -851,6 +851,16 @@
         }
       }
     },
+    "%@, %lld hari lagi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, in %lld days"
+          }
+        }
+      }
+    },
     "%@, lalu Shortcuts, lalu draf": {
       "localizations": {
         "en": {
@@ -5739,6 +5749,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Recurring"
+          }
+        }
+      }
+    },
+    "Besok": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tomorrow"
           }
         }
       }
@@ -23403,6 +23423,16 @@
         }
       }
     },
+    "Setelah %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After %@"
+          }
+        }
+      }
+    },
     "Setelah %@, %@ per bulan ditagih lewat App Store. Batalkan kapan saja sebelumnya.": {
       "localizations": {
         "en": {
@@ -29843,6 +29873,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "card"
+          }
+        }
+      }
+    },
+    "kartu kredit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "credit card"
           }
         }
       }

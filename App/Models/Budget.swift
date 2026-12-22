@@ -25,6 +25,14 @@ struct Budget: Identifiable, Codable {
     var remaining: Double { amount - spent }
     var progress: Double { amount > 0 ? spent / amount : 0 }
 
+    /// Over the limit first, by how much; then the ones closest to their limit.
+    static func mostUrgentFirst(_ budgets: [Budget]) -> [Budget] {
+        budgets.sorted { a, b in
+            let overA = max(a.spent - a.amount, 0), overB = max(b.spent - b.amount, 0)
+            return overA == overB ? a.progress > b.progress : overA > overB
+        }
+    }
+
     /// Days in the current period; monthly budgets run from payday (see PaydayCycle).
     var daysInMonth: Int { PaydayCycle.current.days().total }
 

@@ -22,6 +22,7 @@ struct DashboardView: View {
 @State private var showsTrialEnded = false
 @State private var trialEndedOffer: PlusReason?
     @State private var showAllBudgets = false
+    @State private var showAllBills = false
     @State private var selectedTab: AppTab = .home
     /// Beranda's stack; Dompet is pushed here from the hero's pill.
     @State private var homePath = NavigationPath()
@@ -867,9 +868,9 @@ struct DashboardView: View {
 
     // MARK: Budget
 
-    /// Three budgets with the largest spend; "Lihat semua" expands inline.
+    /// Three budgets, the ones over their limit first; "Lihat semua" expands inline.
     private var budgetSection: some View {
-        let sorted = viewModel.budgets.sorted { $0.spent > $1.spent }
+        let sorted = Budget.mostUrgentFirst(viewModel.budgets)
         let shown = showAllBudgets ? sorted : Array(sorted.prefix(3))
         return VStack(alignment: .leading, spacing: 0) {
             SectionHeader(
@@ -927,22 +928,20 @@ struct DashboardView: View {
                         .foregroundStyle(Color.appText)
                         .lineLimit(1)
                     Spacer(minLength: 0)
-                    Group {
-                        if isBalanceVisible {
-                            Text("Rp" + budget.spent.abbreviatedRupiah())
-                                .foregroundStyle(Color.appText)
-                                + Text(" / " + budget.amount.abbreviatedRupiah())
-                                .foregroundStyle(Color.appTextTertiary)
-                        } else {
-                            Text("Rp" + hiddenAmount).foregroundStyle(Color.appText)
-                        }
-                    }
-                    .font(.app(15))
-                    .monospacedDigit()
-                    .lineLimit(1)
+                    Text(L(budget.spent > budget.amount ? "Lewat %@" : "Sisa %@",
+                           isBalanceVisible ? abs(budget.remaining).abbreviatedRupiah() : "Rp" + hiddenAmount))
+                        .font(.app(15))
+                        .monospacedDigit()
+                        .foregroundStyle(ratio >= 1 ? Color.appError : ratio >= 0.8 ? Color.appWarning : Color.appTextSecondary)
+                        .lineLimit(1)
                 }
                 SegmentBar(value: ratio, color: ratio >= 1 ? .appError : ratio >= 0.8 ? .appWarning : .appPrimary,
                            delay: 0.3 + Double(index) * 0.08, replays: false)
+                Text(L("%@ dari %@", "Rp" + (isBalanceVisible ? budget.spent.abbreviatedRupiah() : hiddenAmount),
+                       isBalanceVisible ? budget.amount.abbreviatedRupiah() : hiddenAmount))
+                    .font(.app(13))
+                    .monospacedDigit()
+                    .foregroundStyle(Color.appTextSecondary)
             }
         }
         .padding(.vertical, 12)
@@ -950,17 +949,43 @@ struct DashboardView: View {
 
     // MARK: Upcoming bills
 
-    /// The next three subscriptions to be charged, soonest first.
+    /// Recurring bills, soonest first: the ones that come before the period ends, then the rest. Three rows; "Lihat semua" opens the others.
     private var billsSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let bills = UpcomingBills(viewModel.upcomingSubscriptions, periodEnd: PaydayCycle.current.period(containing: Date()).end)
+        let shown = bills.shown(limit: showAllBills ? nil : 3)
+        let last = PaydayCycle.current.lastDayLabel()
+        return VStack(alignment: .leading, spacing: 0) {
             SectionHeader(title: L("Tagihan mendatang"))
-            VStack(spacing: 0) {
-                ForEach(viewModel.upcomingSubscriptions.prefix(3)) { billRow($0) }
+            if !shown.untilPeriodEnd.isEmpty {
+                // one bill already says its own amount
+                billGroup(String(format: Lx("Sampai %@", en: "Until %@"), last),
+                          total: bills.untilPeriodEnd.count > 1 ? bills.totalUntilPeriodEnd : nil, shown.untilPeriodEnd)
             }
-            .padding(.top, 6)
+            if !shown.later.isEmpty { billGroup(L("Setelah %@", last), total: nil, shown.later) }
+            if bills.count > 3 {
+                ExpandButton(title: showAllBills ? L("Tampilkan lebih sedikit") : L("Lihat semua (%lld)", bills.count), isOpen: showAllBills) {
+                    withAnimation(.easeInOut(duration: 0.25)) { showAllBills.toggle() }
+                }
+                .padding(.top, 10)
+            }
         }
         .padding(24)
         .padding(.vertical, 4)
+    }
+
+    private func billGroup(_ title: String, total: Double?, _ bills: [CardSubscription]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text(title)
+                Spacer()
+                if let total { Text(maskedAmount(total)).monospacedDigit() }
+            }
+            .font(.app(13))
+            .foregroundStyle(Color.appTextSecondary)
+            .padding(.top, 14)
+            .padding(.bottom, 2)
+            ForEach(bills) { billRow($0) }
+        }
     }
 
     private func billRow(_ sub: CardSubscription) -> some View {
@@ -988,12 +1013,25 @@ struct DashboardView: View {
         .padding(.vertical, 12)
     }
 
-    /// "Jatuh tempo 3 Nov · 4 hari", or "Jatuh tempo hari ini".
+    /// "Hari ini", "Besok", "24 Des, 2 hari lagi" while the period runs, then just the date; a bill on a card says so,
+    /// because it does not come out of the balance.
     private func billDue(_ sub: CardSubscription) -> String {
         guard let date = sub.nextBillingDateAsDate else { return "-" }
-        let days = Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: Date()), to: date).day ?? 0
-        if days <= 0 { return L("Jatuh tempo hari ini") }
-        return L("Jatuh tempo %@ · %lld hari", PaydayCycle.dayMonth.string(from: date), days)
+        let calendar = Calendar.current
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: Date()), to: date).day ?? 0
+        let day = PaydayCycle.dayMonth.string(from: date)
+        let due: String = if days <= 0 {
+            L("Hari ini")
+        } else if days == 1 {
+            L("Besok")
+        } else if date < PaydayCycle.current.period(containing: Date()).end {
+            L("%@, %lld hari lagi", day, days)
+        } else {
+            // a yearly bill can be a year away: "5 Des" alone would read as this December
+            days > 330 ? day + " " + String(calendar.component(.year, from: date)) : day
+        }
+        let isOnCard = viewModel.accounts.first { $0.id == sub.accountId }?.isCreditCard == true
+        return isOnCard ? due + " · " + L("kartu kredit") : due
     }
 
     // MARK: Formatting
