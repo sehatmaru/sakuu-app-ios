@@ -313,6 +313,7 @@ struct BudgetListView: View {
                                    isBalanceVisible: isBalanceVisible)
                         .padding(.horizontal, 24)
                         .background(flash(item))
+                        .animation(.easeInOut(duration: 0.7), value: flashId)
                 }
                 .buttonStyle(RowPressStyle())
             }
@@ -325,6 +326,7 @@ struct BudgetListView: View {
                 NavigationLink(destination: budgetDetailDestination(for: item).detailPage()) {
                     BudgetTile(budget: item.budget!, category: item.category, isBalanceVisible: isBalanceVisible)
                         .background { RoundedRectangle(cornerRadius: 16).fill(flash(item)).padding(-6) }
+                        .animation(.easeInOut(duration: 0.7), value: flashId)
                 }
                 .buttonStyle(PressScaleStyle())
             }
