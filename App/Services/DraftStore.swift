@@ -174,9 +174,9 @@ final class DraftStore: ObservableObject {
     }
 
     /// The language model's reading of a text (the server checks the allowance); `.unavailable(.failed)` when AI is off or for a guest.
-    func aiRead(_ text: String, source: Draft.Source) async -> RemoteSmartParser.Outcome {
+    func aiRead(_ text: String, source: Draft.Source, onRequest: Bool = false) async -> RemoteSmartParser.Outcome {
         guard RemoteSmartParser.isAvailable else { return .unavailable(.failed) }
-        return await RemoteSmartParser.parse(text, source: source, context: context)
+        return await RemoteSmartParser.parse(text, source: source, onRequest: onRequest, context: context)
     }
 
     /// `noTransaction`: AI read the text and found nothing to record, so the draft is probably not a transaction.
@@ -191,7 +191,7 @@ final class DraftStore: ObservableObject {
     /// the AI's reading (more than one transaction in it adds the rest as new drafts). Nothing changes when AI fails.
     func rescan(_ id: UUID) async -> RescanResult {
         guard let index = drafts.firstIndex(where: { $0.id == id }), let text = drafts[index].rawText else { return .failed }
-        switch await aiRead(text, source: drafts[index].source) {
+        switch await aiRead(text, source: drafts[index].source, onRequest: true) {
         case .outOfQuota: return .outOfQuota
         case .unavailable(.empty): return .noTransaction
         case .unavailable: return .failed

@@ -29,9 +29,12 @@ enum RemoteSmartParser {
         }
     }
 
-    /// How long the screen waits for AI before the rules' reading is used.
-    /// A picture's text is long, so the model needs more time than for a sentence.
-    static func timeout(for source: Draft.Source) -> Duration { source == .photo || source == .share ? .seconds(12) : .seconds(4) }
+    /// How long the screen waits for AI before the rules' reading is used. A sentence usually comes back in 1.5 to 2.5 s, but the
+    /// first call after a quiet while takes longer (4 s cut those off, BUG-33); the capture bar has an X for who won't wait.
+    /// A picture's text is long, and "Baca dengan AI" was asked for on purpose: both get more time.
+    static func timeout(for source: Draft.Source, onRequest: Bool = false) -> Duration {
+        onRequest || source == .photo || source == .share ? .seconds(15) : .seconds(8)
+    }
 
     /// Shown on the draft the user fills in by hand when the monthly AI help is used up.
     static var outOfQuotaNote: String { L("Jatah bantuan AI bulan ini habis. Isi manual.") }
@@ -52,11 +55,13 @@ enum RemoteSmartParser {
     /// Whether AI may read: the switch is on and this is a real account (guests stay on the rules).
     @MainActor static var isAvailable: Bool { SmartTrackerConsent.isGranted && !DraftStore.shared.isGuest }
 
-    static func parse(_ text: String, source: Draft.Source, context: SmartParser.Context) async -> Outcome {
+    static func parse(_ text: String, source: Draft.Source, onRequest: Bool = false, context: SmartParser.Context) async -> Outcome {
         await withTaskGroup(of: Outcome.self) { group in
             group.addTask { await request(text, source: source, context: context) }
             group.addTask {
-                try? await Task.sleep(for: timeout(for: source))
+                try? await Task.sleep(for: timeout(for: source, onRequest: onRequest))
+                // called off by the person: not a slow answer
+                if !Task.isCancelled { Analytics.track(.aiFailed, ["stage": "slow"]) }
                 return .unavailable(.slow)
             }
             let first = await group.next() ?? .unavailable(.failed)
@@ -82,13 +87,17 @@ enum RemoteSmartParser {
         } catch let error as URLError where error.code == .notConnectedToInternet || error.code == .networkConnectionLost {
             Analytics.track(.aiFailed, ["stage": "network"])
             return .unavailable(.offline)
-        } catch is CancellationError {
+        } catch where Task.isCancelled || (error as? URLError)?.code == .cancelled {
+            // the wait ran out or the person tapped X; the timeout above counts the first
             return .unavailable(.slow)
+        } catch FunctionsError.httpError(let code, _) {
+            Analytics.track(.aiFailed, ["stage": "http", "code": .int(code)])
+            return .unavailable(.failed)
         } catch {
             Analytics.track(.aiFailed, ["stage": "parse"])
             return .unavailable(.failed)
         }
-        // the allowance refreshes after the answer is on screen, not inside the 4 s wait
+        // the allowance refreshes after the answer is on screen, not inside the wait
         Task { @MainActor in await AIQuotaStore.shared.refresh() }
         let drafts = reply.drafts.compactMap { item -> Draft? in
             guard let amount = item.amount, amount > 0, let kind = Draft.Kind(rawValue: item.kind) else { return nil }

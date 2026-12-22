@@ -524,7 +524,7 @@ struct SmartTrackerHomeOverlay: View {
             var final = SmartTrackerHomeOverlay.parse(sentence, source: source, store: store)
             for i in final.indices { final[i].reader = .rules }
             var outOfQuota = false
-            // AI first (4 s at most); the rules' reading is the fallback and says so
+            // AI first (8 s at most); the rules' reading is the fallback and says so
             if RemoteSmartParser.isAvailable {
                 switch await store.aiRead(sentence, source: source) {
                 case .drafts(let remote): final = remote
