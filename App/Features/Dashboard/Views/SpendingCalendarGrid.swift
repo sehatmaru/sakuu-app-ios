@@ -24,8 +24,6 @@ struct SpendingCalendarGrid: View {
         let index: Int?
     }
 
-    private let heat: [Double] = [0.04, 0.12, 0.24, 0.38, 0.80]
-
     var body: some View {
         // Rows of seven: the leading blanks, then the days, padded to a full last row.
         // the blanks show the last days of the period before, faded, when they are known
@@ -67,7 +65,7 @@ struct SpendingCalendarGrid: View {
             if home == nil { HStack(spacing: 6) {
                 Text("Rendah").font(.app(12)).foregroundStyle(Color.appTextSecondary)
                 ForEach(1..<5, id: \.self) { level in
-                    RoundedRectangle(cornerRadius: 2).fill(Color.appText.opacity(heat[level])).frame(width: 14, height: 8)
+                    RoundedRectangle(cornerRadius: 2).fill(Color.appText.opacity(SpendingDayCell.heat[level])).frame(width: 14, height: 8)
                 }
                 Text("Tinggi").font(.app(12)).foregroundStyle(Color.appTextSecondary)
             } }
@@ -82,33 +80,82 @@ struct SpendingCalendarGrid: View {
         }
     }
 
-    /// Beranda's days stand upright, a little taller than wide.
-    private var squareHeight: CGFloat { home == nil ? 42 : 50 }
+    private var squareHeight: CGFloat { SpendingDayCell.height(isCompact: home == nil) }
 
     private func square(_ cell: Cell) -> some View {
         let day = cell.day
-        let radius: CGFloat = home == nil ? 7 : 10
-        let isSelected = home != nil && cell.index == home?.selected
-        return VStack(spacing: home == nil ? 1 : 2) {
-            Text("\(day.day)").font(.app(home == nil ? 10 : 12, weight: .semibold))
-            // on Beranda a day without an amount to show keeps its number in the middle
-            if home == nil || (day.amount != nil && money.isVisible) {
-                Text(day.amount.flatMap { $0 > 0 ? money.cell($0) : nil } ?? " ").font(.app(home == nil ? 9.5 : 11)).lineLimit(1).minimumScaleFactor(0.6)
+        // on Beranda a day without an amount to show keeps its number in the middle
+        let hasLine = home == nil || (day.amount != nil && money.isVisible)
+        return SpendingDayCell(day: day.day, amount: hasLine ? day.amount.flatMap { $0 > 0 ? money.cell($0) : nil } ?? " " : nil,
+                               shade: day.amount == nil ? .future(outlined: home != nil && cell.index != nil) : .level(day.level),
+                               isSelected: home != nil && cell.index == home?.selected, isCompact: home == nil)
+            .opacity(cell.index == nil ? 0.4 : 1)
+    }
+}
+
+/// One day of a spending calendar: its number, the amount under it, and a square that is darker the more was spent.
+/// Used by Beranda, the week on Transaksi and, smaller, by Statistik.
+struct SpendingDayCell: View {
+    enum Shade: Equatable {
+        /// 0 = nothing spent, 1...4 by intensity (`PeriodStatistics`).
+        case level(Int)
+        /// A day money came in.
+        case income
+        case future(outlined: Bool)
+        /// Its amount is still on its way.
+        case loading
+    }
+
+    static let heat: [Double] = [0.04, 0.12, 0.24, 0.38, 0.80]
+    /// Beranda's days stand upright, a little taller than wide.
+    static func height(isCompact: Bool = false) -> CGFloat { isCompact ? 42 : 50 }
+
+    let day: Int
+    /// nil puts the number alone in the middle; a space keeps the line empty.
+    let amount: String?
+    let shade: Shade
+    var isSelected = false
+    /// Statistik's smaller squares.
+    var isCompact = false
+
+    private var ink: Color {
+        switch shade {
+        case .future: .appTextTertiary
+        case .loading: .appTextSecondary
+        case .level(let level): level >= 4 ? .appBackground : .appText
+        case .income: .appText
+        }
+    }
+
+    private var fill: Color {
+        switch shade {
+        case .future: .clear
+        case .loading: .appFill
+        case .level(let level): .appText.opacity(Self.heat[level])
+        case .income: .appPrimary.opacity(0.2)
+        }
+    }
+
+    var body: some View {
+        let radius: CGFloat = isCompact ? 7 : 10
+        VStack(spacing: isCompact ? 1 : 2) {
+            Text("\(day)").font(.app(isCompact ? 10 : 12, weight: .semibold))
+            if let amount {
+                Text(amount).font(.app(isCompact ? 9.5 : 11)).lineLimit(1).minimumScaleFactor(0.6)
             }
         }
         .monospacedDigit()
-        .foregroundStyle(day.amount == nil ? Color.appTextTertiary : day.level >= 4 ? Color.appBackground : Color.appText)
-        .frame(maxWidth: .infinity, minHeight: squareHeight, maxHeight: squareHeight)
-        .background(day.amount == nil ? Color.clear : Color.appText.opacity(heat[day.level]), in: RoundedRectangle(cornerRadius: radius))
+        .foregroundStyle(ink)
+        .frame(maxWidth: .infinity, minHeight: Self.height(isCompact: isCompact), maxHeight: Self.height(isCompact: isCompact))
+        .background(fill, in: RoundedRectangle(cornerRadius: radius))
         .overlay {
             if isSelected {
                 // the light line inside keeps the frame visible on the darkest days
                 RoundedRectangle(cornerRadius: radius).strokeBorder(Color.appText, lineWidth: 2)
                 RoundedRectangle(cornerRadius: radius - 2).inset(by: 2).strokeBorder(Color.appBackground, lineWidth: 2)
-            } else if home != nil, cell.index != nil, day.amount == nil {
+            } else if shade == .future(outlined: true) {
                 RoundedRectangle(cornerRadius: radius).strokeBorder(Color.appDivider, lineWidth: 1)
             }
         }
-        .opacity(cell.index == nil ? 0.4 : 1)
     }
 }

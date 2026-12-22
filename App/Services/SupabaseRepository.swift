@@ -184,6 +184,19 @@ final class SupabaseRepository: @unchecked Sendable {
         return (live, Set(stamps.filter { $0.deletedAt != nil }.map(\.id)), cursor)
     }
 
+    /// The date of the very first transaction, to know how far back the calendar goes before everything is downloaded.
+    func firstTransactionDate(userId: String) async throws -> Date? {
+        let rows: [Transaction] = try await client
+            .from("transactions")
+            .select()
+            .is("deleted_at", value: nil)
+            .order("occurred_at", ascending: true)
+            .limit(1)
+            .execute()
+            .value
+        return rows.first?.date
+    }
+
     /// The newest transaction older than `before`, to find where the next block of history starts.
     func newestTransaction(userId: String, before: Date) async throws -> Transaction? {
         let rows: [Transaction] = try await client

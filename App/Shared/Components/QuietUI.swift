@@ -15,6 +15,8 @@ struct HeroAmount: View {
     var prefixColor: Color = .appTextSecondary
     var isVisible: Bool = true
     var weight: Font.Weight = .light
+    /// "50 jt" instead of every digit.
+    var isShort = false
 
     var body: some View {
         let (number, symbol, top, tracking, spacing): (CGFloat, CGFloat, CGFloat, CGFloat, CGFloat) = switch size {
@@ -31,7 +33,7 @@ struct HeroAmount: View {
             // row the same height so the layout below doesn't jump when the eye is toggled.
             ZStack(alignment: .leading) {
                 Text("0").font(.app(number, weight: weight)).hidden()
-                Text(isVisible ? value.formattedAsDigits() : hiddenAmount)
+                Text(isVisible ? (isShort ? value.abbreviatedRupiah() : value.formattedAsDigits()) : hiddenAmount)
                     .font(.app(number, weight: weight))
                     .tracking(tracking)
                     .foregroundStyle(color)
@@ -44,32 +46,8 @@ struct HeroAmount: View {
     }
 }
 
-/// Thin two-colour bar splitting income (green) from spending (red).
-struct FlowSplitBar: View {
-    let income: Double
-    let expense: Double
-
-    var body: some View {
-        let total = income + expense
-        let share = total > 0 ? income / total : 0.5
-        GeometryReader { geo in
-            HStack(spacing: 3) {
-                if income > 0 || total == 0 {
-                    RoundedRectangle(cornerRadius: 3).fill(Color.appPrimary)
-                        .frame(width: total == 0 ? nil : max(0, (geo.size.width - 3) * share))
-                }
-                if expense > 0 || total == 0 {
-                    RoundedRectangle(cornerRadius: 3).fill(total == 0 ? Color.appDivider : Color.appError)
-                }
-            }
-        }
-        .frame(height: 6)
-        .accessibilityHidden(true)
-    }
-}
-
 /// One bar as long as the total (the period's income, or all budgets): what is spent dark, what is left green. All dark
-/// once spending reaches the total. (`FlowSplitBar` splits the same width between money in and money out.)
+/// once spending reaches the total.
 struct SpentBar: View {
     let total: Double
     let spent: Double

@@ -42,7 +42,7 @@ Semua di `App/Shared/Components/` kecuali dicatat. Kolom "Kapan" adalah aturan p
 | Komponen | File | Catatan |
 |---|---|---|
 | `row(icon:title:subtitle:)` | `Features/Profile/Views/ProfileView.swift` | Baris menu: ikon 20, judul 16, nilai di kanan 15 sekunder, chevron |
-| `TransactionRowView` | `TransactionRowView.swift` | Baris transaksi. `showsDayOnly` untuk daftar satu kategori: di bawah nama hanya tanggal, avatar hanya untuk catatan orang lain |
+| `TransactionRowView` | `TransactionRowView.swift` | Baris transaksi. `showsDayOnly` untuk daftar satu kategori: di bawah nama hanya tanggal, avatar hanya untuk catatan orang lain. `isDense` untuk halaman Transaksi: jarak atas bawah 9 (biasa 14), avatar hanya untuk catatan orang lain. Kolom kanan selebar isinya, paling lebar 190; nama transaksi dipotong paling akhir |
 | `NoticeCard` | `NoticeCard.swift` | Kartu notice Beranda: lencana bulat, judul, pesan, maksimal dua aksi, tutup. Radius 24, tanpa garis dan bayangan, nada = tint 9% (`critical` merah, `warning` oranye, `neutral` hijau) |
 | `SectionHeader` | `QuietUI.swift` | Judul seksi |
 | Kolom catat (`SmartTrackerHomeOverlay`) | `SmartTrackerHome.swift` | Kapsul Liquid Glass tinggi 56 di atas tab bar, di semua tab; tombol dan gambar kecil lingkaran 40 (`captureCircle`). Naik ke atas keyboard saat menulis, sembunyi saat kolom lain memakai keyboard dan di halaman yang didorong |
@@ -50,6 +50,11 @@ Semua di `App/Shared/Components/` kecuali dicatat. Kolom "Kapan" adalah aturan p
 | `fillsBehindKeyboard()` | `AppTabBar.swift` | Latar halaman yang punya kolom ketik, sampai ke belakang sudut bulat keyboard. `.background(Color.appBackground)` berhenti di tepi keyboard dan sudutnya jadi hitam di mode gelap |
 | `ExpandButton` | `QuietUI.swift` | Kapsul `appFill` tinggi 44: "Lihat semua (N)" / "Tampilkan lebih sedikit", membuka daftar di tempat |
 | `SpendingCalendarGrid(home:)` | `SpendingCalendarGrid.swift` | Tanpa `home` = Statistik. Dengan `home` = Beranda: hari bisa dipilih, seminggu atau seperiode, tinggi sel 50 (Statistik 42), tanggal 12, nominal 11, radius 10, tanpa legenda |
+| `SpendingDayCell(day:amount:shade:isSelected:isCompact:)` | `SpendingCalendarGrid.swift` | Satu hari di kalender belanja, dipakai Beranda, Transaksi, dan Statistik (`isCompact`). `shade`: `.level(0...4)`, `.income` (`appPrimary` 20%), `.future`, `.loading` |
+| `WeekCalendar(days:focus:flow:isVisible:onPick:onSwipe:)` | `Features/Transactions/Views/TransactionHero.swift` | Kalender Transaksi: satu minggu per halaman, digeser mendatar sampai minggu transaksi pertama, menempel di atas saat digulir. Tidak pernah mengubah daftar sendiri; ketukan dan geseran diteruskan ke halaman. `DayFocus.selected` satu-satunya sumber hari terpilih |
+| `TransactionHero` | `Features/Transactions/Views/TransactionHero.swift` | Periode, lalu Keluar dan Masuk (`HeroAmount` medium, `isShort`) yang juga menjadi filter: yang tidak dipilih 32%. Selisih dan Cicilan di bawahnya |
+| `TransactionDayHeader`, `TransactionListRow` | `Features/Transactions/Views/TransactionListView.swift` | Kepala hari 13 sekunder dengan total, dan baris yang bisa digeser untuk hapus. Dipakai daftar dan hasil cari |
+| `RangeCalendar(from:to:onTap:)` | `Features/Transactions/Views/TransactionFilterSheet.swift` | Satu bulan untuk memilih rentang: ketuk awal, lalu akhir. Ujung `appText`, di antaranya `appSheetField` |
 | `HomeHero`, `WalletsPocket` | `Features/Dashboard/Views/HomeHero.swift` | Total Beranda dengan kantong samping mengintip 36 pt di tepi kanan (tinggi 54, area ketuk 44x60). Ketuk saldo atau kantong, atau tarik kantong ke kiri 84 pt, membuka Dompet. Petunjuk sekali per peluncuran sampai tarikan pertama berhasil, mati saat Reduce Motion |
 | `PocketFace(level:size:)` | `PocketFace.swift` | Wajah kantong yang mengikuti `FinancialHealth.Level`: 80 ke atas tertawa (hijau), 60 senyum (oranye), 40 datar, di bawahnya cemberut (merah), nil terpejam (abu). 36 di Beranda, 40 di sheet. Bangun sekali per peluncuran (0,5 dtk), langsung diam dengan Reduce Motion |
 | `ReleaseCards(cards:inSheet:)` | `ReleaseCards.swift` | Hal baru satu versi, satu kartu per hal: `appFill`, radius 20, tinggi minimum 152, semua sama tinggi. Digeser mendatar, lebar 208 (sheet 224, `appSheetField`); satu kartu saja selebar ruang. Ikon ikut modul (`ReleaseModule`: Dompet, Transaksi, Budget, dan seterusnya), sama dengan ikon modul itu di app. Teks ikut ukuran teks HP |
@@ -61,7 +66,7 @@ Semua di `App/Shared/Components/` kecuali dicatat. Kolom "Kapan" adalah aturan p
 | `BudgetCourseChart(course:isEstimate:isVisible:picked:)` | `BudgetCourseChart.swift` | Total belanja satu budget yang tumbuh selama periode, dengan garis batas titik-titik. `appText` di bawah batas, `appError` di atasnya. Bentuk garis dihaluskan (`BudgetCourse.line`), semua angka tetap data asli. Geser ke samping memilih hari lewat `picked`. Label batas pindah ke bawah kanan saat garis lewat batas lebih awal. Garis tergambar dari kiri ke kanan 0,7 dtk saat muncul, diam saat Reduce Motion. Satu elemen VoiceOver dengan ringkasan dan grafik suara |
 | `IconSwitch(options:selection:icon:)` | `QuietUI.swift` | Kapsul `appFill` berisi dua ikon untuk ganti tampilan: grafik atau kalender di Beranda, kantong atau daftar di Budget. Area ketuk 44 |
 | `scaledFont(_:weight:)` | `ReleaseCards.swift` | `Font.app` yang ikut ukuran teks HP (Dynamic Type). `Font.app` sendiri tetap |
-| `SpentBar(total:spent:)` | `QuietUI.swift` | Arus kas Beranda dan ringkasan Budget, tinggi 6: lebar penuh = pemasukan atau total budget, `appExpense` terpakai, `appPrimary` sisa. `FlowSplitBar` (masuk : keluar) tetap untuk Transaksi |
+| `SpentBar(total:spent:)` | `QuietUI.swift` | Arus kas Beranda dan ringkasan Budget, tinggi 6: lebar penuh = pemasukan atau total budget, `appExpense` terpakai, `appPrimary` sisa. |
 | `SearchField` | `SearchField.swift` | Kolom cari abu: kaca pembesar, teks 16, tombol hapus saat ada isi. Tinggi 38, radius 10, isian `appFill` (di sheet gelap pakai 363636). Dipakai sheet pilih Dompet/Kategori dan halaman Kategori |
 | Ubin kategori | `CategoriesView.tile` | Ubin 3 kolom seperti sheet kategori: ikon berwarna kategori, nama maksimal 2 baris, "Budget …" 11 sekunder bila ada. Tinggi 96, radius 16, `appFill` |
 | `SectionDivider`, `rowSeparator()` | `QuietUI.swift` | Pemisah; pakai hemat |
@@ -81,7 +86,7 @@ Semua di `App/Shared/Components/` kecuali dicatat. Kolom "Kapan" adalah aturan p
 
 ## Data
 
-`HeroAmount`, `FlowSplitBar`, `CountingText`, `OdometerText` (angka bergerak) di `QuietUI.swift`. Angka memakai digit lebar tetap.
+`HeroAmount` (`isShort` untuk "50 jt"), `CountingText`, `OdometerText` (angka bergerak) di `QuietUI.swift`. Angka memakai digit lebar tetap.
 
 ## Navigasi dan kerangka
 

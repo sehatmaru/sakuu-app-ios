@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// "Cicilan berjalan" above the transaction list (design "Cicilan Revamp v2"): one line with the monthly total.
-/// Informative only: it adds to no total, Net or budget. Filters never hide it; a text search does.
+/// "Cicilan Rp616 rb/bln" at the end of the Selisih line on Transaksi. Informative only: it adds to no total, Net or budget.
 /// Tapping opens the sheet with every running installment.
-struct RunningInstallmentsBanner: View {
+struct RunningInstallmentsLink: View {
     let items: [RunningInstallment]
     let isBalanceVisible: Bool
     /// Opens the purchase transaction of a tapped installment (the sheet closes first).
@@ -22,23 +21,17 @@ struct RunningInstallmentsBanner: View {
     private var monthly: Double { items.reduce(0) { $0 + $1.monthly } }
     var body: some View {
         Button { showsSheet = true } label: {
-            HStack(spacing: 10) {
-                Image(systemName: "calendar.badge.clock")
-                    .font(.system(size: 22))
-                    .foregroundStyle(Color.appPrimary)
-                (Text(L("Cicilan berjalan") + " ").foregroundStyle(Color.appTextSecondary)
-                 + Text("Rp" + (isBalanceVisible ? monthly.formattedAsDigits() : hiddenAmount) + "/" + L("bulan"))
-                    .fontWeight(.semibold).foregroundStyle(Color.appText))
-                    .font(.app(16)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.85)
-                Spacer(minLength: 0)
+            HStack(spacing: 6) {
+                LeadText(L("Cicilan %@/bln", BudgetFigures.short(monthly, isVisible: isBalanceVisible)))
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color.appTextTertiary)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Color.appTextSecondary)
             }
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .padding(.horizontal, 24).padding(.top, 0).padding(.bottom, 20)
+        .buttonStyle(RowPressStyle())
+        .accessibilityLabel(L("Cicilan %@/bln", "Rp" + (isBalanceVisible ? monthly.formattedAsDigits() : hiddenAmount)))
         .sheet(isPresented: $showsSheet, onDismiss: {
             if let id = pendingOpen { pendingOpen = nil; onOpen(id) }
             if let item = pendingPayoff { pendingPayoff = nil; onPayoff(item) }

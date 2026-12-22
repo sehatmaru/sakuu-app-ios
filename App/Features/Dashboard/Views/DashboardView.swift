@@ -24,6 +24,8 @@ struct DashboardView: View {
     @State private var showAllBudgets = false
     @State private var showAllBills = false
     @State private var selectedTab: AppTab = .home
+    /// Taps on the Transaksi tab while it is showing.
+    @State private var transactionsTodayRequests = 0
     /// Beranda's stack; Dompet is pushed here from the hero.
     @State private var homePath = NavigationPath()
     @State private var showsTransferNotice = false
@@ -246,7 +248,10 @@ struct DashboardView: View {
         TabView(selection: Binding(
             get: { selectedTab },
             set: { tab in
-                if tab == .add { if WorkspaceStore.shared.allowsWriting() { showAddSheet = true } } else { selectedTab = tab }
+                if tab == .add { if WorkspaceStore.shared.allowsWriting() { showAddSheet = true } } else {
+                    if tab == .transactions, selectedTab == .transactions { transactionsTodayRequests += 1 }
+                    selectedTab = tab
+                }
             }
         )) {
             mainTabs
@@ -279,7 +284,7 @@ struct DashboardView: View {
             .onChange(of: homePath.count) { _, count in if count == 0 { addsWalletOnOpen = false } }
         } label: { tabLabel(L("Beranda"), "house.fill") }
         Tab(value: AppTab.transactions) {
-            TransactionListView(isActive: selectedTab == .transactions) { if WorkspaceStore.shared.allowsWriting() { showAddSheet = true } }
+            TransactionListView(isActive: selectedTab == .transactions, todayRequests: transactionsTodayRequests) { if WorkspaceStore.shared.allowsWriting() { showAddSheet = true } }
         } label: { tabLabel(L("Transaksi"), "list.bullet") }
         Tab(value: AppTab.add) {
             Color.clear

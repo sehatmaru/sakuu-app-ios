@@ -9,6 +9,8 @@ struct DesignGalleryView: View {
     @State private var showsDialog = false
     @State private var picked = 0
     @State private var chip = true
+    @State private var range = TransactionFilter()
+    @State private var rangeIsOpen = false
 
     private let colors: [(String, Color)] = [
         ("appPrimary", .appPrimary), ("appPrimaryText", .appPrimaryText), ("appBrand", .appBrand), ("appSecondary", .appSecondary),
@@ -129,6 +131,20 @@ struct DesignGalleryView: View {
                         SpentBar(total: 88, spent: 50)
                         SpentBar(total: 10, spent: 12)
                         SpentBar(total: 0, spent: 0)
+                    }
+                }
+                section("Kalender dan rentang") {
+                    VStack(alignment: .leading, spacing: 16) {
+                        HStack(spacing: 4) {
+                            SpendingDayCell(day: 7, amount: " ", shade: .level(0))
+                            SpendingDayCell(day: 8, amount: "161k", shade: .level(1))
+                            SpendingDayCell(day: 9, amount: "250k", shade: .level(2))
+                            SpendingDayCell(day: 10, amount: "630k", shade: .level(3), isSelected: true)
+                            SpendingDayCell(day: 11, amount: "4,9jt", shade: .level(4))
+                            SpendingDayCell(day: 12, amount: "4,4jt", shade: .income)
+                            SpendingDayCell(day: 13, amount: nil, shade: .future(outlined: true))
+                        }
+                        RangeCalendar(from: range.dateFrom, to: range.dateTo) { rangeIsOpen = range.tapRange($0, isOpen: rangeIsOpen) }
                     }
                 }
                 section("Tombol") {

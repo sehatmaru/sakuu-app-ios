@@ -52,4 +52,55 @@ final class TransactionFilterTests: XCTestCase {
         filter.recorderId = "someone"
         XCTAssertFalse(filter.matches(txn(.expense)))
     }
+
+    // MARK: Dates and label
+
+    func testLastSevenAndThirtyDaysCountToday() {
+        var filter = TransactionFilter()
+        filter.setDates(.sevenDays, now: day(22), calendar: calendar)
+        XCTAssertEqual(filter.dateFrom, day(16, hour: 0))
+        XCTAssertTrue(filter.matches(txn(.expense, at: day(16, hour: 1)), calendar: calendar))
+        XCTAssertFalse(filter.matches(txn(.expense, at: day(15, hour: 23)), calendar: calendar))
+        filter.setDates(.thirtyDays, now: day(30), calendar: calendar)
+        XCTAssertEqual(filter.dateFrom, day(1, hour: 0))
+        filter.setDates(.period, cycle: PaydayCycle(day: 25), now: day(26), calendar: calendar)
+        XCTAssertEqual(filter.dateFrom, day(25, hour: 0))
+        filter.setDates(nil)
+        XCTAssertFalse(filter.hasActiveFilters)
+    }
+
+    func testRangeTaps() {
+        var filter = TransactionFilter()
+        var open = filter.tapRange(day(8, hour: 0), isOpen: false)
+        XCTAssertTrue(open)
+        open = filter.tapRange(day(5, hour: 0), isOpen: open)
+        XCTAssertTrue(open, "a day before the start starts again")
+        open = filter.tapRange(day(16, hour: 0), isOpen: open)
+        XCTAssertFalse(open)
+        XCTAssertEqual(filter.dateFrom, day(5, hour: 0))
+        XCTAssertEqual(filter.dateTo, day(16, hour: 0))
+        XCTAssertEqual(filter.rangeLabel(calendar: calendar), "5 – 16 Des")
+        open = filter.tapRange(day(20, hour: 0), isOpen: open)
+        XCTAssertEqual(filter.rangeLabel(calendar: calendar), "20 Des")
+    }
+
+    func testLabelNamesOneFilterAndCountsMore() {
+        func label(_ filter: TransactionFilter) -> String? {
+            filter.label(category: { ["food": "Jajan & Kopi"][$0] }, recorder: { _ in "Dicatat Sinta" }, calendar: calendar)
+        }
+        var filter = TransactionFilter()
+        XCTAssertNil(label(filter))
+        filter.expenseCategoryIds = ["food"]
+        XCTAssertEqual(label(filter), "Jajan & Kopi")
+        filter.incomeCategoryIds = ["salary"]
+        XCTAssertEqual(label(filter), "2 kategori")
+        filter.transactionTypes = [.expense]
+        XCTAssertEqual(label(filter), "2 filter")
+        filter.reset()
+        filter.recorderId = "x"
+        XCTAssertEqual(label(filter), "Dicatat Sinta")
+        filter.reset()
+        filter.setDates(.sevenDays)
+        XCTAssertEqual(label(filter), "7 hari terakhir")
+    }
 }

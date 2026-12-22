@@ -1,688 +1,273 @@
 import SwiftUI
 
+/// The Transaksi tab: what went out and came in this payday period, a week at a time, and the list from the picked day back.
+/// One day (`focus.selected`) decides all three: the hero shows its period, the calendar its week, the list starts at it.
 struct TransactionListView: View {
     @EnvironmentObject var authViewModel: AuthViewModel
     @StateObject private var viewModel: TransactionListViewModel
     @ObservedObject private var store = TransactionStore.shared
 
-    /// True while the Transaksi tab is showing; leaving it folds the list back (BUG-6).
+    /// True while the Transaksi tab is showing; leaving it starts over at today.
     private let isActive: Bool
+    /// Counts taps on the Transaksi tab while it is already showing: back to the top and to today.
+    private let todayRequests: Int
     /// Opens the add-transaction form from the empty state.
     private let onAdd: () -> Void
 
-    init(viewModel: TransactionListViewModel = TransactionListViewModel(), isActive: Bool = true,
+    init(viewModel: TransactionListViewModel = TransactionListViewModel(), isActive: Bool = true, todayRequests: Int = 0,
          onAdd: @escaping () -> Void = {}) {
         _viewModel = StateObject(wrappedValue: viewModel)
         self.isActive = isActive
+        self.todayRequests = todayRequests
         self.onAdd = onAdd
     }
+
     @AppStorage("isBalanceVisible") private var isBalanceVisibleStorage = true
     @State private var isBalanceVisible = true
-    @State private var filter = TransactionFilter()
-    @ObservedObject private var workspace = WorkspaceStore.shared
-    @State private var expandedMonths: Set<String> = []
-    /// Months where the user tapped "Tampilkan N lainnya".
-    @State private var fullyShownMonths: Set<String> = []
-    @State private var searchText = ""
-    @FocusState private var searchFocused: Bool
-    @State private var showAdvancedSearch = false
-    @State private var showBackToTop = false
-    @State private var hasInitialExpanded = false
+    @State private var focus = DayFocus(Calendar.current.startOfDay(for: Date()))
+    /// The first day of the list. Scrolling moves `focus.selected` on, not this.
+    @State private var start = Calendar.current.startOfDay(for: Date())
+    /// Keluar or Masuk, when one of them is picked.
+    @State private var flow: TransactionDays.Flow?
+    /// The day selected before Keluar or Masuk was picked.
+    @State private var dayBeforeFlow: Date?
+    @State private var listTop: CGFloat = 0
+    @State private var showsSearch = false
+    @State private var showsPeriods = false
     /// The purchase behind a tapped running installment.
     @State private var openedInstallment: Transaction?
     @State private var payoffItem: RunningInstallment?
-    /// Swiped away and waiting out the Urungkan window; the delete runs when it ends.
-    @State private var hiddenIds: Set<String> = []
-    @State private var deleteTasks: [String: Task<Void, Never>] = [:]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
-    /// Rows shown per month before "Tampilkan N lainnya".
-    private let previewCount = 7
+    private static let topId = "top"
+    /// Scrolled to the top of the screen, the calendar right under it is pinned and the list starts below that.
+    private static let pinId = "pin"
 
     var body: some View {
         NavigationStack {
-            ScrollViewReader { proxy in
-                // A List, so rows get the native swipe-to-delete; every other block is a full-width, unstyled row.
-                List {
-                    Color.clear
-                        .frame(height: 0)
-                        .id("scrollTop")
-                        .flatRow()
-
-                    ScreenHeader(title: L("Transaksi")) {
-                        Button {
-                            withAnimation(.smooth) { isBalanceVisible.toggle() }
-                            isBalanceVisibleStorage = isBalanceVisible
-                        } label: {
-                            Image(systemName: isBalanceVisible ? "eye" : "eye.slash")
-                        }
-                        .accessibilityLabel(isBalanceVisible ? L("Sembunyikan saldo") : L("Tampilkan saldo"))
-                    }
-                    .flatRow()
-
-                    searchField
-                        .padding(.horizontal, 24)
-                        .padding(.top, 14)
-                        .flatRow()
-
-                    if let error = viewModel.errorMessage, !viewModel.hasLoadedOnce {
-                        errorStateView(message: error)
-                            .padding(24)
-                            .flatRow()
-                    } else if !viewModel.hasLoadedOnce {
-                        transactionSkeleton.flatRow()
-                    } else {
-                        if let error = viewModel.errorMessage {
-                            ErrorBanner(message: error).padding(.horizontal, 24).padding(.top, 16).flatRow()
-                        }
-                        // The month hero gives way while searching, so results start higher.
-                        if !isSearching {
-                            summary.flatRow()
-                        }
-
-                        Color.clear
-                            .frame(height: 1)
-                            .onAppear { showBackToTop = false }
-                            .onDisappear { showBackToTop = true }
-                            .flatRow()
-
-                        // 0% installments still billing this period; filters never hide it, a text search does
-                        let running = viewModel.runningInstallments
-                        if !running.isEmpty, !isSearching {
-                            RunningInstallmentsBanner(items: running, isBalanceVisible: isBalanceVisible, onOpen: { id in
-                                openedInstallment = viewModel.allTransactions.first { $0.id == id }
-                            }, onChange: { id, months in await viewModel.changeInstallment(id: id, months: months) },
-                            onPayoff: { payoffItem = $0 },
-                            onUndoPayoff: { await viewModel.undoPayoff(id: $0.id) })
-                            .flatRow()
-                        }
-
-                        if !hasNoTransactions {
-                            filterChips
-                                .padding(.top, isSearching ? 16 : 0)
-                                .flatRow()
-                        }
-
-                        if filteredTransactions.isEmpty {
-                            emptyState.flatRow()
-                        } else {
-                            groupedTransactionList
-                        }
-                    }
-
-                    Color.clear.frame(height: 96).flatRow() // room for the capture bar
+            ZStack {
+                page
+                    .opacity(showsSearch ? 0 : 1)
+                    .allowsHitTesting(!showsSearch)
+                    .accessibilityHidden(showsSearch)
+                if showsSearch {
+                    TransactionSearchView(viewModel: viewModel, isBalanceVisible: isBalanceVisible) { setSearch(false) }
+                        .transition(.opacity)
                 }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
-                .environment(\.defaultMinListRowHeight, 0)
-                .listRowSpacing(0)
-                .animation(.smooth(duration: 0.4), value: isSearching)
-                .animation(.smooth(duration: 0.38), value: hiddenIds)
-                .animation(.easeInOut(duration: 0.3), value: viewModel.hasLoadedOnce)
-                .background(Color.appBackground)
-                .fadesUnderBars()
-                .toolbar(.hidden, for: .navigationBar)
-                .navigationDestination(for: TransactionRoute.self) { route in
-                    if let transaction = viewModel.allTransactions.first(where: { $0.id == route.id }) {
-                        TransactionDetailView(transaction: transaction, categories: viewModel.categories, accounts: viewModel.accounts).detailPage()
-                    }
+            }
+            .background(Color.appBackground)
+            .fadesUnderBars()
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: TransactionRoute.self) { route in
+                if let transaction = viewModel.allTransactions.first(where: { $0.id == route.id }) {
+                    TransactionDetailView(transaction: transaction, categories: viewModel.categories, accounts: viewModel.accounts).detailPage()
                 }
-                .navigationDestination(isPresented: Binding(get: { openedInstallment != nil }, set: { if !$0 { openedInstallment = nil } })) {
-                    if let transaction = openedInstallment {
-                        TransactionDetailView(transaction: transaction, categories: viewModel.categories, accounts: viewModel.accounts).detailPage()
-                    }
+            }
+            .navigationDestination(isPresented: Binding(get: { openedInstallment != nil }, set: { if !$0 { openedInstallment = nil } })) {
+                if let transaction = openedInstallment {
+                    TransactionDetailView(transaction: transaction, categories: viewModel.categories, accounts: viewModel.accounts).detailPage()
                 }
-                .scrollDismissesKeyboard(.immediately)
-                .refreshable {
-                    guard let userId = authViewModel.currentUser?.id else { return }
-                    await runRefresh { await viewModel.loadTransactions(userId: userId, forceRefresh: true) }
-                }
-                .onAppear { expandInitialMonths(); isBalanceVisible = isBalanceVisibleStorage }
-                .onChange(of: isBalanceVisibleStorage) { _, newValue in isBalanceVisible = newValue }
-                .onChange(of: viewModel.allTransactions.count) { _, _ in expandInitialMonths() }
-                .onChange(of: isActive) { _, active in if !active { collapseExpandedList() } }
-                .task {
-                    guard let userId = authViewModel.currentUser?.id, !viewModel.hasLoadedOnce else { return }
-                    await viewModel.loadTransactions(userId: userId)
-                }
-                .onReceive(NotificationCenter.default.publisher(for: .dataDidChange)) { _ in
-                    guard let userId = authViewModel.currentUser?.id else { return }
-                    // the transactions reload once through the store; wallets, categories and installments here
-                    Task { await viewModel.refreshSupportData(userId: userId) }
-                }
-                .onChange(of: needsFullHistory) { _, needs in
-                    if needs { Task { await store.loadAll() } }
-                }
-                .overlay(alignment: .bottomTrailing) {
-                    if showBackToTop {
-                        Button {
-                            withAnimation(.spring(response: 0.4)) {
-                                proxy.scrollTo("scrollTop", anchor: .top)
-                            }
-                        } label: {
-                            Image(systemName: "chevron.up")
-                                .font(.app(16, weight: .semibold))
-                                .foregroundStyle(Color.appText)
-                                .frame(width: 44, height: 44)
-                                .background(.regularMaterial, in: Circle())
-                                .shadow(color: .black.opacity(0.12), radius: 8, y: 4)
-                        }
-                        .accessibilityLabel(L("Kembali ke atas"))
-                        .padding(.trailing, 24)
-                        .padding(.bottom, 16)
-                        .transition(.scale.combined(with: .opacity))
-                    }
-                }
-                .animation(.easeInOut(duration: 0.2), value: showBackToTop)
-                .sheet(item: $payoffItem) { item in
-                    if let card = viewModel.accounts.first(where: { $0.id == item.accountId }), let userId = authViewModel.currentUser?.id {
-                        InstallmentPayoffSheet(item: item, card: card,
-                                               wallets: viewModel.accounts.filter { $0.isActive && !$0.isCreditCard && !$0.isInvestment },
-                                               categories: viewModel.categories, userId: userId,
-                                               onDone: { Task { await viewModel.refreshInstallments() } })
-                    }
-                }
-                .sheet(isPresented: $showAdvancedSearch) {
-                    AdvancedSearchView(filter: $filter, categories: viewModel.categories)
-                        .adaptiveSheet()
+            }
+            .onAppear { isBalanceVisible = isBalanceVisibleStorage }
+            .onChange(of: isBalanceVisibleStorage) { _, newValue in isBalanceVisible = newValue }
+            .onChange(of: scenePhase) { _, phase in if phase == .active { viewModel.refreshDays() } }
+            .task {
+                guard let userId = authViewModel.currentUser?.id, !viewModel.hasLoadedOnce else { return }
+                await viewModel.loadTransactions(userId: userId)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .dataDidChange)) { _ in
+                guard let userId = authViewModel.currentUser?.id else { return }
+                // the transactions reload once through the store; wallets, categories and installments here
+                Task { await viewModel.refreshSupportData(userId: userId) }
+            }
+            .sheet(item: $payoffItem) { item in
+                if let card = viewModel.accounts.first(where: { $0.id == item.accountId }), let userId = authViewModel.currentUser?.id {
+                    InstallmentPayoffSheet(item: item, card: card,
+                                           wallets: viewModel.accounts.filter { $0.isActive && !$0.isCreditCard && !$0.isInvestment },
+                                           categories: viewModel.categories, userId: userId,
+                                           onDone: { Task { await viewModel.refreshInstallments() } })
                 }
             }
         }
         .trackScreen("transactions")
     }
 
-    // MARK: Swipe to delete
+    // MARK: Page
 
-    /// Hides the row at once and offers Urungkan; the real delete runs when the toast ends.
-    private func delete(_ transaction: Transaction) {
-        let id = transaction.id
-        withAnimation(.smooth(duration: 0.38)) { _ = hiddenIds.insert(id) }
-        ToastCenter.shared.show(L("Transaksi dihapus"), icon: .trash, undo: .init(run: { undoDelete(id) }), duration: 3.8)
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
-        deleteTasks[id] = Task {
-            try? await Task.sleep(for: .seconds(3.8))
-            guard !Task.isCancelled else { return }
-            do {
-                try await SupabaseRepository.shared.softDeleteTransaction(id: id)
-                NotificationCenter.default.post(name: .dataDidChange, object: nil)
-            } catch {
-                withAnimation { _ = hiddenIds.remove(id) }
+    private var page: some View {
+        ScrollViewReader { proxy in
+            // A List, so rows get the native swipe-to-delete; every other block is a full-width, unstyled row.
+            List {
+                Color.clear.frame(height: 0).id(Self.topId).flatRow()
+                header.flatRow()
+
+                if let error = viewModel.errorMessage, !viewModel.hasLoadedOnce {
+                    errorStateView(message: error).padding(24).flatRow()
+                } else if !viewModel.hasLoadedOnce {
+                    TransactionSkeleton().flatRow()
+                } else {
+                    if let error = viewModel.errorMessage {
+                        ErrorBanner(message: error).padding(.horizontal, 24).padding(.top, 16).flatRow()
+                    }
+                    TransactionHero(days: viewModel.days, focus: focus, flow: flow, isVisible: isBalanceVisible,
+                                    onPeriod: { showsPeriods = true }, onFlow: { toggle($0, proxy) }) { installments }
+                        .flatRow()
+                    Color.clear.frame(height: 1).id(Self.pinId).flatRow()
+
+                    Section {
+                        rows
+                        Color.clear.frame(height: 96).flatRow() // room for the capture bar
+                    } header: {
+                        WeekCalendar(days: viewModel.days, focus: focus, flow: flow, isVisible: isBalanceVisible,
+                                     onPick: { pick($0, proxy) }, onSwipe: { swipe(to: $0, proxy) })
+                            .onGeometryChange(for: Bool.self) { [listTop] in $0.frame(in: .global).minY <= listTop + 2 } action: { pinned in
+                                focus.isPinned = pinned
+                                // back at the hero: the list's first day is the one on screen
+                                if !pinned { focus.scrolled(to: start) }
+                            }
+                            .textCase(nil)
+                            .listRowInsets(EdgeInsets())
+                    }
+                    .listSectionSeparator(.hidden)
+                }
             }
-            deleteTasks[id] = nil
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .environment(\.defaultMinListRowHeight, 0)
+            .environment(\.defaultMinListHeaderHeight, 0)
+            .listRowSpacing(0)
+            .listSectionSpacing(0)
+            .animation(.easeInOut(duration: 0.3), value: viewModel.hasLoadedOnce)
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { listTop = $0 }
+            // rows pass behind the pinned calendar, so they must not come out again behind the clock
+            .overlay(alignment: .top) { Color.appBackground.frame(height: 0).background(Color.appBackground.ignoresSafeArea(edges: .top)) }
+            .refreshable {
+                guard let userId = authViewModel.currentUser?.id else { return }
+                await runRefresh { await viewModel.loadTransactions(userId: userId, forceRefresh: true) }
+            }
+            .onChange(of: isActive) { _, active in if active { viewModel.refreshDays() } else { startOver(proxy) } }
+            .onChange(of: todayRequests) { startOver(proxy, animated: true) }
+            .onChange(of: viewModel.days.today) { startOver(proxy) }
+            .sheet(isPresented: $showsPeriods) {
+                PeriodPickerSheet(days: viewModel.days, selected: viewModel.days.period(containing: focus.selected).id, isVisible: isBalanceVisible,
+                                  onLoad: { await viewModel.ensureLoaded(since: $0) }) { period in
+                    showsPeriods = false
+                    show(viewModel.days.lastDay(of: period), proxy)
+                }
+            }
         }
     }
 
-    private func undoDelete(_ id: String) {
-        deleteTasks[id]?.cancel()
-        deleteTasks[id] = nil
-        withAnimation(.smooth(duration: 0.38)) { _ = hiddenIds.remove(id) }
+    private var header: some View {
+        ScreenHeader(title: L("Transaksi")) {
+            Button { setSearch(true) } label: { Image(systemName: "magnifyingglass").frame(width: 32, height: 44) }
+                .accessibilityLabel(L("Cari transaksi"))
+                .disabled(!viewModel.hasLoadedOnce)
+            Button {
+                withAnimation(.smooth) { isBalanceVisible.toggle() }
+                isBalanceVisibleStorage = isBalanceVisible
+            } label: {
+                Image(systemName: isBalanceVisible ? "eye" : "eye.slash").frame(width: 32, height: 44)
+            }
+            .accessibilityLabel(isBalanceVisible ? L("Sembunyikan saldo") : L("Tampilkan saldo"))
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// 0% installments still being billed this period.
+    @ViewBuilder private var installments: some View {
+        let running = viewModel.runningInstallments
+        if !running.isEmpty {
+            RunningInstallmentsLink(items: running, isBalanceVisible: isBalanceVisible, onOpen: { id in
+                openedInstallment = viewModel.allTransactions.first { $0.id == id }
+            }, onChange: { id, months in await viewModel.changeInstallment(id: id, months: months) },
+            onPayoff: { payoffItem = $0 },
+            onUndoPayoff: { await viewModel.undoPayoff(id: $0.id) })
+        }
     }
 
     private func errorStateView(message: String) -> some View {
         ErrorStateView(message: message) {
             guard let userId = authViewModel.currentUser?.id else { return }
-            Task {
-                await viewModel.loadTransactions(userId: userId, forceRefresh: true)
-            }
+            Task { await viewModel.loadTransactions(userId: userId, forceRefresh: true) }
         }
     }
 
-    private func expandInitialMonths() {
-        guard !hasInitialExpanded else { return }
-        let sections = viewModel.sections(for: filteredTransactions)
-        guard let first = sections.first else { return }
-        expandedMonths = [first.id]
-        hasInitialExpanded = true
+    // MARK: The selected day
+
+    /// Selects `day` and starts the list at it. The page stays where it is: with the calendar pinned, the list starts right under it.
+    private func show(_ day: Date, _ proxy: ScrollViewProxy) {
+        focus.hold()
+        start = day
+        focus.selected = day
+        if focus.isPinned { proxy.scrollTo(Self.pinId, anchor: .top) }
+        let period = viewModel.days.period(containing: day)
+        if !period.isComplete { Task { await viewModel.ensureLoaded(since: period.interval.start) } }
     }
 
-    /// BUG-6: switching tabs and coming back shows the list folded like a fresh visit —
-    /// only the newest month open, with the short preview — instead of every month and
-    /// "N lainnya" the user had opened before.
-    private func collapseExpandedList() {
-        guard !expandedMonths.isEmpty || !fullyShownMonths.isEmpty else { return }
-        fullyShownMonths.removeAll()
-        let first = viewModel.sections(for: filteredTransactions).first
-        withAnimation(.easeOut(duration: 0.2)) {
-            expandedMonths = first.map { [$0.id] } ?? []
+    private func pick(_ day: Date, _ proxy: ScrollViewProxy) {
+        guard day != start || day != focus.selected else { return }
+        UISelectionFeedbackGenerator().selectionChanged()
+        show(day, proxy)
+    }
+
+    /// The calendar was swiped to another week: its last day with transactions, once they are here.
+    private func swipe(to monday: Date, _ proxy: ScrollViewProxy) {
+        UISelectionFeedbackGenerator().selectionChanged()
+        let day = viewModel.days.lastDay(inWeek: monday, flow: flow)
+        show(day, proxy)
+        let period = viewModel.days.period(containing: monday)
+        guard !period.isComplete else { return }
+        Task {
+            await viewModel.ensureLoaded(since: period.interval.start)
+            guard focus.selected == day, start == day else { return }
+            show(viewModel.days.lastDay(inWeek: monday, flow: flow), proxy)
         }
     }
 
-    /// 13e: the summary label stays; the amount, chips and rows shimmer.
-    private var transactionSkeleton: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Net cashflow \(PaydayCycle.current.label())")
-                    .font(.app(15))
-                    .foregroundStyle(Color.appTextSecondary)
-                SkeletonBlock(width: 230, height: 48, radius: 10)
-                    .padding(.top, 8)
-                RoundedRectangle(cornerRadius: 3).fill(Color.appFill)
-                    .frame(height: 6)
-                    .padding(.top, 22)
-            }
-            .padding(.horizontal, 24)
-            .padding(.top, 32)
-            .padding(.bottom, 24)
-
-            HStack(spacing: 8) {
-                ForEach([40, 76, 92, 84], id: \.self) { width in
-                    Capsule().fill(Color.appFill).frame(width: CGFloat(width), height: 34)
-                }
-            }
-            .padding(.horizontal, 24)
-
-            VStack(alignment: .leading, spacing: 0) {
-                SkeletonBlock(width: 150, height: 20, radius: 6)
-                GeometryReader { geo in
-                    VStack(spacing: 0) {
-                        ForEach(Self.skeletonRows, id: \.a) { row in
-                            HStack(spacing: 14) {
-                                Circle().fill(Color.appFill).frame(width: 24, height: 24)
-                                VStack(alignment: .leading, spacing: 7) {
-                                    SkeletonBlock(width: geo.size.width * row.a, height: 14)
-                                    RoundedRectangle(cornerRadius: 4).fill(Color.appFill)
-                                        .frame(width: geo.size.width * row.b, height: 11)
-                                }
-                                Spacer(minLength: 0)
-                                SkeletonBlock(width: row.c, height: 14)
-                            }
-                            .padding(.vertical, 12)
-                        }
-                    }
-                }
-                .frame(height: CGFloat(Self.skeletonRows.count) * 48)
-                .padding(.top, 14)
-            }
-            .padding(.horizontal, 24)
-            .padding(.top, 24)
+    /// Keluar or Masuk was tapped; tapping the picked one lets go of it and returns to the day before.
+    private func toggle(_ new: TransactionDays.Flow, _ proxy: ScrollViewProxy) {
+        UISelectionFeedbackGenerator().selectionChanged()
+        let before = dayBeforeFlow ?? focus.selected
+        if flow == new {
+            flow = nil
+            dayBeforeFlow = nil
+            show(before, proxy)
+            return
         }
-        .accessibilityLabel(L("Memuat"))
-    }
-
-    /// Widths of the skeleton rows: title and subtitle as shares of the row, amount in points.
-    private static let skeletonRows: [(a: CGFloat, b: CGFloat, c: CGFloat)] = [
-        (0.56, 0.32, 72), (0.44, 0.26, 64), (0.62, 0.36, 80), (0.48, 0.28, 60),
-        (0.58, 0.34, 76), (0.40, 0.24, 68), (0.52, 0.30, 70),
-    ]
-
-    /// Nothing recorded yet, as opposed to a search or filter that matches nothing.
-    private var hasNoTransactions: Bool { viewModel.allTransactions.isEmpty }
-
-    // MARK: Search
-
-    /// A search or a category or date filter has to look at the whole history, not only the months loaded so far.
-    private var needsFullHistory: Bool {
-        !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            || !filter.expenseCategoryIds.isEmpty || !filter.incomeCategoryIds.isEmpty
-            || filter.dateFrom != nil || filter.dateTo != nil
-    }
-
-    /// The field has focus or a query: the month summary steps aside.
-    private var isSearching: Bool {
-        searchFocused || !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-
-    private var searchField: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 16))
-                .foregroundStyle(Color.appTextSecondary)
-            TextField("Cari catatan atau kategori", text: $searchText)
-                .font(.app(16))
-                .submitLabel(.search)
-                .autocorrectionDisabled()
-                .focused($searchFocused)
-            if !searchText.isEmpty {
-                Button { searchText = "" } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(Color.appTextTertiary)
-                }
-                .accessibilityLabel(L("Hapus pencarian"))
-            }
-        }
-        .padding(.horizontal, 12)
-        .frame(height: 38)
-        .background(Color.appFill, in: RoundedRectangle(cornerRadius: 12))
-    }
-
-    // MARK: Summary
-
-    /// Net cashflow in green or red, the money-in vs money-out bar, then Masuk and Keluar.
-    private var summary: some View {
-        let net = viewModel.thisMonthBalance
-        let tone: Color = net > 0 ? .appIncome : net < 0 ? .appError : .appText
-        return VStack(alignment: .leading, spacing: 0) {
-            Text("Net cashflow \(PaydayCycle.current.label())")
-                .font(.app(15))
-                .foregroundStyle(Color.appTextSecondary)
-
-            HeroAmount(
-                value: net,
-                size: .hero,
-                prefix: net > 0 ? "+Rp" : net < 0 ? "−Rp" : "Rp",
-                color: hasNoTransactions ? .appTextTertiary : tone,
-                prefixColor: hasNoTransactions ? .appTextTertiary : net == 0 ? .appTextSecondary : tone,
-                isVisible: isBalanceVisible,
-                weight: .ultraLight
-            )
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, 8)
-
-            if hasNoTransactions {
-                RoundedRectangle(cornerRadius: 3).fill(Color.appDivider)
-                    .frame(height: 6)
-                    .padding(.top, 22)
-            } else {
-                FlowSplitBar(income: viewModel.thisMonthIncome, expense: viewModel.thisMonthExpense)
-                    .padding(.top, 22)
-
-                HStack {
-                    flowTotal(Lx("Masuk", en: "In"), viewModel.thisMonthIncome)
-                    Spacer()
-                    flowTotal(Lx("Keluar", en: "Out"), viewModel.thisMonthExpense)
-                }
-                .padding(.top, 12)
-            }
-        }
-        .padding(.horizontal, 24)
-        .padding(.top, 32)
-        .padding(.bottom, 28)
-    }
-
-    private func flowTotal(_ label: String, _ amount: Double) -> some View {
-        (Text(label + " ").foregroundStyle(Color.appTextSecondary)
-            + Text(isBalanceVisible ? amount.abbreviatedRupiah() : hiddenAmount)
-                .fontWeight(.medium)
-                .foregroundStyle(Color.appText))
-            .font(.app(15))
-            .monospacedDigit()
-    }
-
-    // MARK: Filter Chips
-
-    private var filterChips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                filterButton
-                if hasAdvancedFilters {
-                    activeFilterChips
-                }
-                FilterChip(title: L("Semua"), isSelected: filter.transactionTypes.isEmpty) {
-                    filter.transactionTypes = []
-                }
-                ForEach([Transaction.TransactionType.income, .expense, .transfer], id: \.self) { type in
-                    // the sheet can pick several types: each picked one shows as selected, a tap leaves just that one (or none)
-                    FilterChip(title: typeLabel(type), isSelected: filter.transactionTypes.contains(type)) {
-                        filter.transactionTypes = filter.transactionTypes == [type] ? [] : [type]
-                    }
-                }
-                FilterChip(title: L("Berulang"), isSelected: filter.recurringOnly) {
-                    filter.recurringOnly.toggle()
-                }
-                if workspace.showsAttribution {
-                    MemberFilterMenu(members: workspace.activeMembers, selection: $filter.recorderId)
-                }
-            }
-            .padding(.horizontal, 24)
-            .padding(.vertical, 2)
-        }
-        .padding(.bottom, 8)
-    }
-
-    private var hasAdvancedFilters: Bool {
-        !filter.expenseCategoryIds.isEmpty
-        || !filter.incomeCategoryIds.isEmpty
-        || filter.dateFrom != nil
-        || filter.dateTo != nil
-    }
-
-    private var activeFilterChips: some View {
-        Group {
-            if !filter.expenseCategoryIds.isEmpty || !filter.incomeCategoryIds.isEmpty {
-                let count = filter.expenseCategoryIds.count + filter.incomeCategoryIds.count
-                ActiveFilterChip(
-                    title: L("Kategori (%lld)", count),
-                    onRemove: {
-                        filter.expenseCategoryIds = []
-                        filter.incomeCategoryIds = []
-                    }
-                )
-            }
-
-            if let from = filter.dateFrom, let to = filter.dateTo {
-                ActiveFilterChip(
-                    title: "\(from.formatted(Date.FormatStyle(date: .numeric, time: .omitted).locale(AppLanguage.locale))) - \(to.formatted(Date.FormatStyle(date: .numeric, time: .omitted).locale(AppLanguage.locale)))",
-                    onRemove: {
-                        filter.dateFrom = nil
-                        filter.dateTo = nil
-                    }
-                )
-            } else if let from = filter.dateFrom {
-                ActiveFilterChip(
-                    title: L("Dari %@", from.formatted(Date.FormatStyle(date: .numeric, time: .omitted).locale(AppLanguage.locale))),
-                    onRemove: { filter.dateFrom = nil }
-                )
-            } else if let to = filter.dateTo {
-                ActiveFilterChip(
-                    title: L("Sampai %@", to.formatted(Date.FormatStyle(date: .numeric, time: .omitted).locale(AppLanguage.locale))),
-                    onRemove: { filter.dateTo = nil }
-                )
-            }
+        dayBeforeFlow = before
+        flow = new
+        guard new == .income else { return show(before, proxy) }
+        if let day = viewModel.days.lastIncomeDay(upTo: focus.selected) { return show(day, proxy) }
+        show(focus.selected, proxy)
+        guard !store.isComplete else { return }
+        // none in the months here: look through the older ones
+        let from = focus.selected
+        Task {
+            await store.loadAll()
+            guard flow == .income, focus.selected == from, let day = viewModel.days.lastIncomeDay(upTo: from) else { return }
+            show(day, proxy)
         }
     }
 
-    private var filterButton: some View {
-        let count = filter.activeFilterCount - (filter.transactionTypes.isEmpty ? 0 : 1) - (filter.recurringOnly ? 1 : 0) - (filter.recorderId == nil ? 0 : 1)
-        return Button {
-            showAdvancedSearch = true
-        } label: {
-            Image(systemName: "slider.horizontal.3")
-                .font(.system(size: 15))
-                .foregroundStyle(count > 0 ? Color.appPrimary : Color.appText)
-                .frame(width: 40, height: 34)
-                .overlay(Capsule().strokeBorder(count > 0 ? Color.appPrimary : Color.appBorder))
-                .overlay(alignment: .topTrailing) {
-                    if count > 0 {
-                        Text("\(count)")
-                            .font(.app(9, weight: .bold))
-                            .foregroundStyle(.white)
-                            .frame(width: 14, height: 14)
-                            .background(Color.appPrimary, in: Circle())
-                            .offset(x: 4, y: -4)
-                    }
-                }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(L("Filter lanjutan"))
+    /// The top of the page at today, without filter or search.
+    private func startOver(_ proxy: ScrollViewProxy, animated: Bool = false) {
+        if showsSearch { setSearch(false) }
+        flow = nil
+        dayBeforeFlow = nil
+        show(viewModel.days.today, proxy)
+        withAnimation(animated && !reduceMotion ? .smooth(duration: 0.35) : nil) { proxy.scrollTo(Self.topId, anchor: .top) }
     }
 
-    private func typeLabel(_ type: Transaction.TransactionType) -> String {
-        switch type {
-        case .income: L("Pemasukan")
-        case .expense: L("Pengeluaran")
-        case .transfer: L("Transfer")
-        case .adjustment: L("Penyesuaian saldo")
-        case .cardPayment: L("Bayar tagihan")
-        }
+    private func setSearch(_ shows: Bool) {
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { showsSearch = shows }
     }
 
-    // MARK: Filtered Transactions
+    // MARK: List
 
-    private var filteredTransactions: [Transaction] {
-        var result = viewModel.allTransactions.filter { !hiddenIds.contains($0.id) }
-
-        result = result.filter { filter.matches($0) }
-
-        let trimmedSearchText = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !trimmedSearchText.isEmpty {
-            // Search matches what the row shows: the note or the category name.
-            let categoryNames = Dictionary(uniqueKeysWithValues: viewModel.categories.map { ($0.id, $0.name) })
-            result = result.filter { transaction in
-                transaction.matches(search: trimmedSearchText, categoryName: transaction.categoryId.flatMap { categoryNames[$0] })
-            }
-        }
-
-        return result
-    }
-
-    // MARK: Grouped List
-
-    @ViewBuilder
-    private var groupedTransactionList: some View {
-        let sections = viewModel.sections(for: filteredTransactions)
-        ForEach(Array(sections.enumerated()), id: \.element.id) { index, section in
-            let expanded = expandedMonths.contains(section.id)
-            Button {
-                withAnimation {
-                    if expanded {
-                        expandedMonths.remove(section.id)
-                    } else {
-                        expandedMonths.insert(section.id)
-                    }
-                }
-            } label: {
-                monthHeader(section, expanded: expanded)
-            }
-            .buttonStyle(.plain)
-            .overlay(alignment: .top) {
-                if index > 0 {
-                    Rectangle().fill(Color.appDivider).frame(height: 1)
-                }
-            }
-            .padding(.top, index > 0 && expandedMonths.contains(sections[index - 1].id) ? 14 : (index == 0 ? 12 : 0))
-            .padding(.horizontal, 24)
-            .flatRow()
-
-            if expanded {
-                monthRows(section)
-            }
-        }
-        if !store.isComplete { olderMonthsFooter.flatRow() }
-    }
-
-    /// Reaching the end loads the next months; while a search or filter needs everything, `loadAll` runs instead.
-    private var olderMonthsFooter: some View {
-        ProgressView()
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 28)
-            .task(id: store.loadedSince) {
-                if !needsFullHistory { await store.loadOlder() }
-            }
-            .accessibilityLabel(L("Memuat"))
-    }
-
-    private func monthHeader(_ section: TransactionSection, expanded: Bool) -> some View {
-        let net = section.transactions.reduce(0) { $0 + signedAmount($1) }
-        return HStack {
-            HStack(spacing: 8) {
-                Text(section.label)
-                    .font(.app(20, weight: .semibold))
-                    .tracking(-0.2)
-                    .foregroundStyle(Color.appText)
-                Image(systemName: expanded ? "chevron.down" : "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Color.appTextSecondary)
-            }
-            Spacer()
-            HStack(spacing: 0) {
-                Text("\(section.transactions.count) transaksi")
-                if !expanded, isBalanceVisible, net != 0 {
-                    Text(" · ")
-                    Text((net > 0 ? "+Rp" : "−Rp") + net.abbreviatedRupiah())
-                        .foregroundStyle(net > 0 ? Color.appIncome : Color.appError)
-                }
-            }
-            .font(.app(13))
-            .foregroundStyle(Color.appTextSecondary)
-            .monospacedDigit()
-        }
-        .padding(.vertical, expanded ? 14 : 18)
-        .contentShape(Rectangle())
-    }
-
-    @ViewBuilder
-    private func monthRows(_ section: TransactionSection) -> some View {
-        let showAll = fullyShownMonths.contains(section.id)
-        let rows = showAll ? section.transactions : Array(section.transactions.prefix(previewCount))
-        let running = viewModel.runningByTransaction
-        ForEach(Array(rows.enumerated()), id: \.element.id) { index, transaction in
-            if index == 0 || !Calendar.current.isDate(transaction.date, inSameDayAs: rows[index - 1].date) {
-                dayHeader(for: transaction.date, in: section.transactions)
-                    .padding(.horizontal, 24)
-                    .flatRow()
-            }
-            // The link sits behind the row so the List draws no disclosure chevron.
-            ZStack {
-                NavigationLink(value: TransactionRoute(id: transaction.id)) { EmptyView() }.opacity(0)
-                TransactionRowView(
-                    transaction: transaction,
-                    categories: viewModel.categories,
-                    accounts: viewModel.accounts,
-                    showBalance: isBalanceVisible,
-                    showDate: false,
-                    showWalletChip: true,
-                    installment: running[transaction.id].map { ($0.billedNow, $0.months) }
-                )
-            }
-            .padding(.horizontal, 24)
-            .transition(.asymmetric(insertion: .opacity.combined(with: .move(edge: .leading)),
-                                    removal: .opacity.combined(with: .move(edge: .trailing))))
-            .flatRow()
-            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                Button(role: .destructive) { delete(transaction) } label: {
-                    Image(systemName: "trash")
-                }
-                .accessibilityLabel(L("Hapus"))
-                .tint(Color(hex: "D93636"))
-            }
-        }
-        if !showAll, section.transactions.count > previewCount {
-            Button("Tampilkan \(section.transactions.count - previewCount) lainnya") {
-                withAnimation { _ = fullyShownMonths.insert(section.id) }
-            }
-            .font(.app(15))
-            .foregroundStyle(Color.appPrimary)
-            .frame(maxWidth: .infinity)
-            .padding(.top, 18)
-            .padding(.bottom, 6)
-            .flatRow()
-        }
-    }
-
-    private func dayHeader(for date: Date, in transactions: [Transaction]) -> some View {
-        let total = transactions
-            .filter { Calendar.current.isDate($0.date, inSameDayAs: date) }
-            .reduce(0) { $0 + signedAmount($1) }
-        return HStack {
-            Text(DashboardView.dayHeader(for: date))
-            Spacer()
-            if isBalanceVisible, total != 0 {
-                Text((total > 0 ? "+" : "−") + abs(total).formattedAsCurrency())
-                    .foregroundStyle(total > 0 ? Color.appIncome : Color.appError)
-            }
-        }
-        .font(.app(13))
-        .tracking(0.2)
-        .foregroundStyle(Color.appTextSecondary)
-        .monospacedDigit()
-        .padding(.top, 20)
-    }
-
-    /// Income positive, expense negative; transfers don't change the total.
-    private func signedAmount(_ transaction: Transaction) -> Double {
-        switch transaction.type {
-        case .income: transaction.amount
-        case .expense: -transaction.amount
-        case .transfer, .adjustment, .cardPayment: 0
-        }
-    }
-
-    // MARK: Empty State
-
-    /// 13f when nothing is recorded yet, 13g when a search or filter matches nothing.
-    @ViewBuilder
-    private var emptyState: some View {
-        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        if hasNoTransactions {
+    @ViewBuilder private var rows: some View {
+        if viewModel.hasNoTransactions {
             VStack(spacing: 22) {
                 EmptyMessage(
                     icon: "tray",
@@ -692,52 +277,205 @@ struct TransactionListView: View {
                 EmptyStateButton(title: L("Catat transaksi"), action: onAdd)
             }
             .padding(.horizontal, 40)
-            .padding(.top, 68)
+            .padding(.top, 40)
+            .flatRow()
+        } else if !viewModel.days.period(containing: start).isComplete {
+            // the day asked for is still being downloaded
+            TransactionSkeleton.Rows().padding(.horizontal, 24).flatRow()
         } else {
-            VStack(spacing: 22) {
-                EmptyMessage(
-                    icon: "magnifyingglass",
-                    title: L("Tidak ada hasil"),
-                    message: query.isEmpty
-                        ? L("Tidak ada transaksi dengan filter ini.")
-                        : L("Tidak ada transaksi \"%@\" dengan filter ini.", query)
-                )
-                EmptyStateButton(title: L("Hapus filter"), icon: nil, isSecondary: true) {
-                    withAnimation(.smooth) {
-                        searchText = ""
-                        filter = TransactionFilter()
-                    }
+            let running = viewModel.runningByTransaction
+            let line = listTop + WeekCalendar.height + 16
+            ForEach(viewModel.days.items(from: start, flow: flow)) { item in
+                switch item {
+                case .period(let period):
+                    periodHeader(period).flatRow()
+                case .header(let date, let total):
+                    TransactionDayHeader(date: date, total: total, isIncome: flow == .income, isVisible: isBalanceVisible)
+                        .reports(date, at: line, to: focus)
+                        .flatRow()
+                case .row(let transaction, let date):
+                    TransactionListRow(transaction: transaction, categories: viewModel.categories, accounts: viewModel.accounts,
+                                       installment: running[transaction.id], isBalanceVisible: isBalanceVisible, onDelete: viewModel.delete)
+                        .reports(date, at: line, to: focus)
+                        .flatRow() // again: the row's own is lost behind `reports`
+                case .emptyDay(let date):
+                    emptyText(flow == .income ? L("Tidak ada pemasukan.") : flow == .expense ? L("Tidak ada pengeluaran.") : L("Tidak ada transaksi."))
+                        .reports(date, at: line, to: focus)
+                        .flatRow()
+                case .emptyWeek(let date):
+                    emptyText(L("Tidak ada uang masuk di minggu ini."))
+                        .padding(.top, 8)
+                        .reports(date, at: line, to: focus)
+                        .flatRow()
                 }
             }
-            .padding(.horizontal, 40)
-            .padding(.top, 96)
+            if !store.isComplete {
+                ProgressView()
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 28)
+                    .task(id: store.loadedSince) { await store.loadOlder() }
+                    .accessibilityLabel(L("Memuat"))
+                    .flatRow()
+            }
         }
+    }
+
+    private func emptyText(_ text: String) -> some View {
+        Text(text)
+            .font(.app(15))
+            .foregroundStyle(Color.appTextSecondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 12)
+    }
+
+    /// The list goes on in an older period.
+    private func periodHeader(_ period: TransactionDays.Period) -> some View {
+        let word = flow == .income ? Lx("Masuk", en: "In") : Lx("Keluar", en: "Out")
+        return HStack(alignment: .firstTextBaseline) {
+            Text(PaydayCycle.current.label(for: period.interval.start))
+                .font(.app(17, weight: .semibold))
+                .foregroundStyle(Color.appText)
+            Spacer(minLength: 12)
+            if period.isComplete {
+                Text(word + " " + BudgetFigures.short(flow == .income ? period.income : period.expense, isVisible: isBalanceVisible))
+                    .font(.app(13))
+                    .foregroundStyle(Color.appTextSecondary)
+                    .monospacedDigit()
+            } else {
+                SkeletonBlock(width: 90, height: 13, radius: 5)
+            }
+        }
+        .padding(.top, 20)
+        .overlay(alignment: .top) { Rectangle().fill(Color.appDivider).frame(height: 1) }
+        .padding(.horizontal, 24)
+        .padding(.top, 20)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+        .task { if !period.isComplete { await viewModel.ensureLoaded(since: period.interval.start) } }
     }
 }
 
 /// A row's push route: the id only, so the detail view is built when it is opened, not once per row.
 struct TransactionRoute: Hashable { let id: String }
 
-struct ActiveFilterChip: View {
-    let title: String
-    let onRemove: () -> Void
+/// "Hari ini", "Kemarin" or "Min, 13 Des", and what the day adds up to.
+struct TransactionDayHeader: View {
+    let date: Date
+    let total: Double?
+    let isIncome: Bool
+    let isVisible: Bool
 
     var body: some View {
-        Button(action: onRemove) {
-            HStack(spacing: 6) {
-                Text(title)
-                    .lineLimit(1)
-                Image(systemName: "xmark")
-                    .font(.system(size: 10, weight: .bold))
+        HStack {
+            Text(TransactionDates.dayName(date))
+            Spacer()
+            if let total {
+                Text(isVisible ? (isIncome ? "+" : "") + total.formattedAsCurrency() : "Rp" + hiddenAmount)
             }
-            .font(.app(14, weight: .medium))
-            .padding(.horizontal, 14)
-            .frame(height: 34)
-            .foregroundStyle(Color.appPrimary)
-            .background(Color.appPrimary.opacity(0.12), in: Capsule())
         }
-        .buttonStyle(.plain)
-        .accessibilityHint("Hapus filter")
+        .font(.app(13))
+        .foregroundStyle(Color.appTextSecondary)
+        .monospacedDigit()
+        .padding(.top, 16)
+        .padding(.bottom, 3)
+        .padding(.horizontal, 24)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// One transaction in the lists of Transaksi: opens its detail, swipes away to delete.
+struct TransactionListRow: View {
+    let transaction: Transaction
+    let categories: [Category]
+    let accounts: [Account]
+    let installment: RunningInstallment?
+    let isBalanceVisible: Bool
+    let onDelete: (Transaction) -> Void
+
+    var body: some View {
+        // The link sits behind the row so the List draws no disclosure chevron.
+        ZStack {
+            NavigationLink(value: TransactionRoute(id: transaction.id)) { EmptyView() }.opacity(0)
+            TransactionRowView(
+                transaction: transaction,
+                categories: categories,
+                accounts: accounts,
+                showBalance: isBalanceVisible,
+                showDate: false,
+                showWalletChip: true,
+                installment: installment.map { ($0.billedNow, $0.months) },
+                isDense: true
+            )
+        }
+        .padding(.horizontal, 24)
+        .flatRow()
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+            Button(role: .destructive) { onDelete(transaction) } label: {
+                Image(systemName: "trash")
+            }
+            .accessibilityLabel(L("Hapus"))
+            .tint(Color.appError)
+        }
+    }
+}
+
+/// The page's shape while the first months load.
+struct TransactionSkeleton: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SkeletonBlock(width: 120, height: 15, radius: 5).padding(.vertical, 14.5)
+            HStack(spacing: 12) {
+                ForEach(0..<2, id: \.self) { _ in
+                    VStack(alignment: .leading, spacing: 11) {
+                        SkeletonBlock(width: 52, height: 15, radius: 5)
+                        SkeletonBlock(width: 110, height: 34, radius: 8)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .padding(.top, 8)
+            SkeletonBlock(width: 150, height: 15, radius: 5).padding(.top, 23)
+            HStack(spacing: 4) {
+                ForEach(0..<7, id: \.self) { _ in
+                    RoundedRectangle(cornerRadius: 10).fill(Color.appFill).frame(height: SpendingDayCell.height())
+                }
+            }
+            .shimmer()
+            .padding(.top, 44)
+            Rows().padding(.top, 12)
+        }
+        .padding(.horizontal, 24)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L("Memuat"))
+    }
+
+    struct Rows: View {
+        /// Widths: title, subtitle, amount.
+        private static let widths: [(CGFloat, CGFloat, CGFloat)] = [
+            (180, 104, 72), (142, 84, 64), (200, 116, 80), (154, 90, 60), (186, 110, 76), (128, 78, 68), (168, 96, 70),
+        ]
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: 0) {
+                SkeletonBlock(width: 60, height: 13, radius: 5).padding(.vertical, 8)
+                ForEach(Self.widths, id: \.0) { row in
+                    HStack(spacing: 14) {
+                        Circle().fill(Color.appFill).frame(width: 24, height: 24)
+                        VStack(alignment: .leading, spacing: 7) {
+                            SkeletonBlock(width: row.0, height: 14)
+                            SkeletonBlock(width: row.1, height: 11, radius: 4)
+                        }
+                        Spacer(minLength: 0)
+                        SkeletonBlock(width: row.2, height: 14)
+                    }
+                    .padding(.vertical, 10)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(L("Memuat"))
+        }
     }
 }
 
@@ -749,11 +487,23 @@ struct RowPressStyle: ButtonStyle {
     }
 }
 
-private extension View {
+extension View {
     /// A List row with no insets, separator or background: the page lays itself out, only the swipe is native.
     func flatRow() -> some View {
         listRowInsets(EdgeInsets())
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
+    }
+}
+
+private extension View {
+    /// Tells `focus` when this row is the one just under the pinned calendar.
+    func reports(_ day: Date, at line: CGFloat, to focus: DayFocus) -> some View {
+        onGeometryChange(for: Bool.self) { proxy in
+            let frame = proxy.frame(in: .global)
+            return frame.minY <= line && frame.maxY > line
+        } action: { isTop in
+            if isTop { focus.scrolled(to: day) }
+        }
     }
 }

@@ -2481,6 +2481,16 @@
         }
       }
     },
+    "30 hari terakhir": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last 30 days"
+          }
+        }
+      }
+    },
     "5 jam dan 1 hari setelah draf masuk": {
       "localizations": {
         "en": {
@@ -2537,6 +2547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "7 days"
+          }
+        }
+      }
+    },
+    "7 hari terakhir": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last 7 days"
           }
         }
       }
@@ -7183,6 +7203,16 @@
         }
       }
     },
+    "Cari": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search"
+          }
+        }
+      }
+    },
     "Cari catatan atau kategori": {
       "localizations": {
         "en": {
@@ -7219,6 +7249,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Search deposits, withdrawals, or value updates"
+          }
+        }
+      }
+    },
+    "Cari transaksi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search transactions"
           }
         }
       }
@@ -7723,6 +7763,16 @@
         }
       }
     },
+    "Cicilan %@/bln": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installments %@/mo"
+          }
+        }
+      }
+    },
     "Cicilan %lld bulan": {
       "localizations": {
         "en": {
@@ -7909,6 +7959,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Try free for 7 days"
+          }
+        }
+      }
+    },
+    "Coba kata lain atau lepas filternya.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try another word or clear the filters."
           }
         }
       }
@@ -9023,12 +9083,32 @@
         }
       }
     },
+    "Dicatat %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded by %@"
+          }
+        }
+      }
+    },
     "Dicatat Smart Tracker · periksa dulu": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Recorded by Smart Tracker · check first"
+          }
+        }
+      }
+    },
+    "Dicatat kamu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded by you"
           }
         }
       }
@@ -11743,6 +11823,16 @@
         }
       }
     },
+    "Hanya yang berulang": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recurring only"
+          }
+        }
+      }
+    },
     "Hapus": {
       "localizations": {
         "en": {
@@ -13589,6 +13679,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "When do I spend most?"
+          }
+        }
+      }
+    },
+    "Kapan saja": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Any time"
           }
         }
       }
@@ -17523,6 +17623,26 @@
         }
       }
     },
+    "Minggu berikutnya": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next week"
+          }
+        }
+      }
+    },
+    "Minggu sebelumnya": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous week"
+          }
+        }
+      }
+    },
     "Mingguan": {
       "localizations": {
         "en": {
@@ -20803,6 +20923,16 @@
         }
       }
     },
+    "Pilih rentang": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose range"
+          }
+        }
+      }
+    },
     "Pilih satu periode. Daftar bisa digulir.": {
       "localizations": {
         "en": {
@@ -21489,6 +21619,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Transaction range"
+          }
+        }
+      }
+    },
+    "Reset": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset"
           }
         }
       }
@@ -22849,6 +22989,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Difference"
+          }
+        }
+      }
+    },
+    "Selisih %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Net %@"
           }
         }
       }
@@ -27143,6 +27293,16 @@
         }
       }
     },
+    "Tidak ada pemasukan.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No income."
+          }
+        }
+      }
+    },
     "Tidak ada pengeluaran kategori ini di periode itu.": {
       "localizations": {
         "en": {
@@ -27253,6 +27413,26 @@
         }
       }
     },
+    "Tidak ada transaksi.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No transactions."
+          }
+        }
+      }
+    },
+    "Tidak ada uang masuk di minggu ini.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No income this week."
+          }
+        }
+      }
+    },
     "Tidak ada utang kartu kredit.": {
       "localizations": {
         "en": {
@@ -27269,6 +27449,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nobody can join with this code any more. Members who are already in stay in the Workspace."
+          }
+        }
+      }
+    },
+    "Tidak ada yang cocok.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing matches."
           }
         }
       }
@@ -30723,6 +30913,72 @@
           "stringUnit": {
             "state": "translated",
             "value": "≈Rp%@/day"
+          }
+        }
+      }
+    },
+    "Tampilkan %lld transaksi": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Show %lld transaction"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Show %lld transactions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld kategori": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld category"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld categories"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld filter": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld filter"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld filters"
+                }
+              }
+            }
           }
         }
       }

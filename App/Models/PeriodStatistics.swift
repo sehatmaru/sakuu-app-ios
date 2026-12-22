@@ -188,7 +188,7 @@ enum PeriodStatistics {
     /// The calendar heat of a day among the days that had spending: quartiles of those days, so one huge day does not
     /// flatten all the others into the palest shade. Level 4 is the top quarter, 1 the bottom quarter; a day without
     /// spending is 0. When every spending day is the same, they all get the middle shade.
-    private static func heatLevels(for amounts: [Double]) -> (Double) -> Int {
+    static func heatLevels(for amounts: [Double]) -> (Double) -> Int {
         let sorted = amounts.filter { $0 > 0 }.sorted()
         guard let low = sorted.first, let high = sorted.last else { return { _ in 0 } }
         if low == high { return { $0 > 0 ? 3 : 0 } }

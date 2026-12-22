@@ -147,6 +147,8 @@ struct SmartSheetFooter: View {
     /// Looks off but still takes a tap (to show what is missing).
     var dimmed = false
     var secondary: String?
+    /// Plain words left of the pill, for what the action covers ("8 – 16 Des"). Not together with `secondary`.
+    var note: String?
     var onPrimary: () -> Void = {}
     var onSecondary: () -> Void = {}
 
@@ -179,17 +181,22 @@ struct SmartSheetFooter: View {
                 }
                 .frame(height: 50)
             } else if let primary {
-                Button(action: onPrimary) {
-                    ZStack {
-                        primaryLabel(primary).opacity(isBusy ? 0 : 1)
-                        if isBusy { ProgressView().tint(.white) }
+                HStack(spacing: 16) {
+                    if let note {
+                        Text(note).font(.app(15)).foregroundStyle(Color.appTextSecondary).monospacedDigit().lineLimit(1).fixedSize()
                     }
-                    .font(.app(17, weight: .semibold)).foregroundStyle(ink ? Color.appBackground : .white)
-                    .frame(maxWidth: .infinity).frame(height: 50)
-                    .background(destructive ? Color(hex: "D93636") : ink ? Color.appText : Color.appPrimary, in: Capsule())
-                    .opacity(isEnabled && !dimmed ? 1 : 0.4)
+                    Button(action: onPrimary) {
+                        ZStack {
+                            primaryLabel(primary).opacity(isBusy ? 0 : 1)
+                            if isBusy { ProgressView().tint(.white) }
+                        }
+                        .font(.app(17, weight: .semibold)).foregroundStyle(ink ? Color.appBackground : .white)
+                        .frame(maxWidth: .infinity).frame(height: 50)
+                        .background(destructive ? Color(hex: "D93636") : ink ? Color.appText : Color.appPrimary, in: Capsule())
+                        .opacity(isEnabled && !dimmed ? 1 : 0.4)
+                    }
+                    .disabled(!isEnabled)
                 }
-                .disabled(!isEnabled)
             } else if let secondary {
                 Button(action: onSecondary) {
                     Text(secondary).font(.app(16, weight: .medium)).foregroundStyle(Color.appTextSecondary)

@@ -73,7 +73,8 @@ final class TransactionStore: ObservableObject {
             let rows = try await repo.fetchTransactions(userId: userId, from: since, before: loaded)
             guard self.userId == userId else { return }
             append(rows)
-            if !isComplete { loadedSince = since }
+            // another request may have reached further back in the meantime
+            if !isComplete { loadedSince = min(loadedSince ?? since, since) }
         } catch {}
     }
 

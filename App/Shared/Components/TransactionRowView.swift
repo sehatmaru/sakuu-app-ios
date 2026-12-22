@@ -19,13 +19,15 @@ struct TransactionRowView: View {
 
     /// In a list of one category: under the name only the day ("Kemarin", "14 Des"), and an avatar only for what someone else recorded.
     var showsDayOnly: Bool = false
+    /// The Transaksi page: less room above and below, and an avatar only for what someone else recorded.
+    var isDense: Bool = false
 
     @ObservedObject private var workspace = WorkspaceStore.shared
 
     /// Who recorded it, shown only inside a shared Workspace (K17).
     private var recorder: WorkspaceMember? {
         guard workspace.showsAttribution, let member = workspace.member(transaction.recorderId) else { return nil }
-        return showsDayOnly && member.isMe ? nil : member
+        return (showsDayOnly || isDense) && member.isMe ? nil : member
     }
 
     private var category: Category? {
@@ -97,7 +99,7 @@ struct TransactionRowView: View {
     @ViewBuilder
     private var walletChip: some View {
         if !chipWallets.isEmpty {
-            HStack(spacing: 5) {
+            AtMost(width: 190) { HStack(spacing: 5) {
                 ForEach(Array(chipWallets.enumerated()), id: \.offset) { index, wallet in
                     if index > 0 {
                         Image(systemName: "arrow.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(Color.appTextSecondary)
@@ -109,8 +111,7 @@ struct TransactionRowView: View {
                         .lineLimit(1)
                         .truncationMode(.tail)
                 }
-            }
-            .frame(maxWidth: 190, alignment: .trailing)
+            } }
         }
     }
 
@@ -193,7 +194,7 @@ struct TransactionRowView: View {
                 }
             }
             // the wallet name gives way before the transaction's own name does
-            .layoutPriority(showsDayOnly ? 1 : 0)
+            .layoutPriority(1)
 
             Spacer(minLength: 8)
 
@@ -213,8 +214,21 @@ struct TransactionRowView: View {
                 }
             }
         }
-        .padding(.vertical, 14)
+        .padding(.vertical, isDense ? 9 : 14)
         .contentShape(Rectangle())
+    }
+}
+
+/// As wide as its content, up to `width`. (`.frame(maxWidth:)` takes the whole width even around a short text.)
+private struct AtMost: Layout {
+    let width: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        subviews.first?.sizeThatFits(ProposedViewSize(width: min(proposal.width ?? width, width), height: proposal.height)) ?? .zero
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }
 
