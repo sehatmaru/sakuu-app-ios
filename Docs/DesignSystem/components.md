@@ -42,7 +42,7 @@ Semua di `App/Shared/Components/` kecuali dicatat. Kolom "Kapan" adalah aturan p
 | Komponen | File | Catatan |
 |---|---|---|
 | `row(icon:title:subtitle:)` | `Features/Profile/Views/ProfileView.swift` | Baris menu: ikon 20, judul 16, nilai di kanan 15 sekunder, chevron |
-| `TransactionRowView` | `TransactionRowView.swift` | Baris transaksi. `showsDayOnly` untuk daftar satu kategori: di bawah nama hanya tanggal, avatar hanya untuk catatan orang lain. `isDense` untuk halaman Transaksi: jarak atas bawah 9 (biasa 14), avatar hanya untuk catatan orang lain. Kolom kanan selebar isinya, paling lebar 190; nama transaksi dipotong paling akhir |
+| `TransactionRowView` | `TransactionRowView.swift` | Baris transaksi. `showsDayOnly` untuk daftar satu kategori: di bawah nama hanya tanggal, avatar hanya untuk catatan orang lain. `isDense` untuk halaman Transaksi: jarak atas bawah 11 (biasa 14), avatar hanya untuk catatan orang lain. Kolom kanan selebar isinya, paling lebar 190 (transfer dan bayar tagihan paling sempit 150); nama transaksi dipotong paling akhir |
 | `NoticeCard` | `NoticeCard.swift` | Kartu notice Beranda: lencana bulat, judul, pesan, maksimal dua aksi, tutup. Radius 24, tanpa garis dan bayangan, nada = tint 9% (`critical` merah, `warning` oranye, `neutral` hijau) |
 | `SectionHeader` | `QuietUI.swift` | Judul seksi |
 | Kolom catat (`SmartTrackerHomeOverlay`) | `SmartTrackerHome.swift` | Kapsul Liquid Glass tinggi 56 di atas tab bar, di semua tab; tombol dan gambar kecil lingkaran 40 (`captureCircle`). Naik ke atas keyboard saat menulis, sembunyi saat kolom lain memakai keyboard dan di halaman yang didorong |

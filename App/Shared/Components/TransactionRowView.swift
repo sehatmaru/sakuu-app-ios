@@ -99,7 +99,9 @@ struct TransactionRowView: View {
     @ViewBuilder
     private var walletChip: some View {
         if !chipWallets.isEmpty {
-            AtMost(width: 190) { HStack(spacing: 5) {
+            // Paying a bill or moving money is about the wallets, so they stay readable next to a long name.
+            let isBetweenWallets = transaction.type == .transfer || transaction.type == .cardPayment
+            AtMost(width: 190, least: isBetweenWallets ? 150 : 0) { HStack(spacing: 5) {
                 ForEach(Array(chipWallets.enumerated()), id: \.offset) { index, wallet in
                     if index > 0 {
                         Image(systemName: "arrow.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(Color.appTextSecondary)
@@ -214,17 +216,19 @@ struct TransactionRowView: View {
                 }
             }
         }
-        .padding(.vertical, isDense ? 9 : 14)
+        .padding(.vertical, isDense ? 11 : 14)
         .contentShape(Rectangle())
     }
 }
 
-/// As wide as its content, up to `width`. (`.frame(maxWidth:)` takes the whole width even around a short text.)
+/// As wide as its content, up to `width`, and never squeezed below `least` of it. (`.frame(maxWidth:)` takes the whole width even around a short text.)
 private struct AtMost: Layout {
     let width: CGFloat
+    let least: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        subviews.first?.sizeThatFits(ProposedViewSize(width: min(proposal.width ?? width, width), height: proposal.height)) ?? .zero
+        let offered = max(least, min(proposal.width ?? width, width))
+        return subviews.first?.sizeThatFits(ProposedViewSize(width: offered, height: proposal.height)) ?? .zero
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {

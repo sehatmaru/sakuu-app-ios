@@ -470,7 +470,7 @@ struct TransactionSkeleton: View {
                         Spacer(minLength: 0)
                         SkeletonBlock(width: row.2, height: 14)
                     }
-                    .padding(.vertical, 10)
+                    .padding(.vertical, 12)
                 }
             }
             .accessibilityElement(children: .ignore)
