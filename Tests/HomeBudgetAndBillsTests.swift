@@ -17,6 +17,16 @@ final class HomeBudgetAndBillsTests: XCTestCase {
         XCTAssertEqual(sorted.map(\.id), ["far over", "little over", "almost", "half"])
     }
 
+    @MainActor func testTheBudgetPageUsesTheSameOrderAndPutsUnsetCategoriesLast() {
+        let model = BudgetListViewModel()
+        model.categories = ["unset", "half", "little over", "far over"].map {
+            Sakuu.Category(id: $0, name: $0, icon: nil, color: nil, type: .expense, systemKey: nil)
+        }
+        // "little over" is further past its limit in percent, "far over" in rupiah
+        model.budgets = [budget("half", 500, of: 1_000), budget("little over", 200, of: 100), budget("far over", 6_500, of: 5_000)]
+        XCTAssertEqual(model.budgetItems.map(\.id), ["far over", "little over", "half", "unset"])
+    }
+
     func testBillsSplitAtThePeriodEndAndTheTotalCountsHiddenOnes() {
         let end = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 25))!
         let bills = UpcomingBills([bill("after", "2026-12-25"), bill("d", "2026-12-24"), bill("a", "2026-12-20"), bill("none", nil),

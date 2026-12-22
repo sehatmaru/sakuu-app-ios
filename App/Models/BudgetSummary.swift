@@ -7,6 +7,11 @@ struct BudgetSummary: Equatable {
     /// Day of the period, 1 on payday, today counted.
     let dayNumber: Int
     let totalDays: Int
+    /// Budgets past their own limit, and by how much together (not set off against what the others have left).
+    let overCount: Int
+    let overAmount: Double
+    /// Budgets that still have something left.
+    let roomCount: Int
 
     /// Projection needs this many days of spending, or one big purchase makes it wild.
     static let projectionAfterDays = 7
@@ -20,6 +25,20 @@ struct BudgetSummary: Equatable {
         /// Spending is behind the calendar by this much.
         case slow(Double)
         case over(Double)
+    }
+
+    /// The one sentence under the total.
+    enum News: Equatable {
+        case onTrack(perDay: Double)
+        /// Some are over, and what the others have left still makes up for it.
+        case covered(over: Int, by: Double, others: Int)
+        case overTotal(by: Double, over: Int)
+    }
+
+    var news: News {
+        if spent > total { return .overTotal(by: spent - total, over: overCount) }
+        if overCount > 0 { return .covered(over: overCount, by: overAmount, others: roomCount) }
+        return .onTrack(perDay: perDayLeft)
     }
 
     var remaining: Double { total - spent }
@@ -51,6 +70,10 @@ struct BudgetSummary: Equatable {
         self.spent = budgets.reduce(0) { $0 + $1.spent }
         self.dayNumber = dayNumber
         self.totalDays = totalDays
+        let over = budgets.filter { $0.remaining < 0 }
+        self.overCount = over.count
+        self.overAmount = over.reduce(0) { $0 - $1.remaining }
+        self.roomCount = budgets.filter { $0.remaining > 0 }.count
     }
 
     /// Budgets at 80% or more, fullest first.

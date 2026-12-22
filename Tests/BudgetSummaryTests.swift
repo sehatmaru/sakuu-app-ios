@@ -38,6 +38,25 @@ final class BudgetSummaryTests: XCTestCase {
         XCTAssertEqual(summary(spent: 3_500_000, day: 21).perDayLeft, 0)
     }
 
+    private func news(_ budgets: [Budget], day: Int = 28) -> BudgetSummary.News {
+        BudgetSummary(budgets: budgets, dayNumber: day, totalDays: 30)!.news
+    }
+
+    func testNewsWhenNothingIsOver() {
+        XCTAssertEqual(news([budget(1_000, spent: 400), budget(500, spent: 500)]), .onTrack(perDay: 200), "used up is not over; 3 days left")
+        XCTAssertEqual(news([budget(1_000, spent: 700)], day: 30), .onTrack(perDay: 300), "last day")
+    }
+
+    func testNewsWhenTheOthersStillCoverIt() {
+        let list = [budget(1_000, spent: 1_300), budget(500, spent: 600), budget(500, spent: 500), budget(2_000, spent: 1_000)]
+        XCTAssertEqual(news(list), .covered(over: 2, by: 400, others: 1), "all overruns added up; a used-up budget covers nothing")
+    }
+
+    func testNewsWhenTheTotalIsOver() {
+        XCTAssertEqual(news([budget(1_000, spent: 1_500), budget(500, spent: 300)]), .overTotal(by: 300, over: 1))
+        XCTAssertEqual(news([budget(1_000, spent: 1_200), budget(500, spent: 300)]), .covered(over: 1, by: 200, others: 1), "exactly at the total")
+    }
+
     func testProjectionWaitsSevenDays() {
         XCTAssertNil(summary(spent: 500_000, day: 6).projected)
         XCTAssertEqual(summary(spent: 700_000, day: 7).projected!, 3_000_000, accuracy: 1)

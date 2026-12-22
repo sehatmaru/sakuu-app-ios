@@ -26,14 +26,13 @@ final class BudgetListViewModel: ObservableObject {
     var totalRemaining: Double { totalBudget - totalSpent }
 
     var budgetItems: [BudgetListItem] {
-        let setItems = expenseCategories
-            .compactMap { category -> BudgetListItem? in
-                guard let budget = budgets.first(where: { $0.categoryId == category.id }) else { return nil }
-                return BudgetListItem(id: category.id, category: category, budget: budget)
-            }
-            .sorted { $0.budget!.progress > $1.budget!.progress }
+        let categories = expenseCategories
+        let set = categories.compactMap { category in budgets.first { $0.categoryId == category.id } }
+        let setItems = Budget.mostUrgentFirst(set).compactMap { budget in
+            categories.first { $0.id == budget.categoryId }.map { BudgetListItem(id: $0.id, category: $0, budget: budget) }
+        }
 
-        let unsetItems = expenseCategories
+        let unsetItems = categories
             .filter { category in !budgets.contains(where: { $0.categoryId == category.id }) }
             .map { BudgetListItem(id: $0.id, category: $0, budget: nil) }
 
