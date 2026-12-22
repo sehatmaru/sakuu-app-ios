@@ -363,6 +363,16 @@ extension FinancialHealth {
         let first = counted.map(\.date).min()
         var periods = [3, 2, 1].map { cycle.period(offset: -$0, from: now, calendar: calendar) }
             .filter { period in first.map { $0 < period.end } ?? false }
+        // someone who started halfway through a cycle has it only partly recorded, which would pull every average down:
+        // the oldest one is left out while it has fewer than half the recorded days of the cycle after it
+        func recordedDays(in period: DateInterval) -> Int {
+            Set(counted.filter { $0.date >= period.start && $0.date < period.end }.map { calendar.startOfDay(for: $0.date) }).count
+        }
+        while let oldest = periods.first {
+            let next = periods.count > 1 ? periods[1] : cycle.period(containing: now, calendar: calendar)
+            guard recordedDays(in: oldest) * 2 < recordedDays(in: next) else { break }
+            periods.removeFirst()
+        }
         let isRunning = periods.isEmpty
         if isRunning { periods = [cycle.period(containing: now, calendar: calendar)] }
         func total(_ type: Transaction.TransactionType, in period: DateInterval) -> Double {

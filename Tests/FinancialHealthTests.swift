@@ -235,4 +235,14 @@ final class FinancialHealthTests: XCTestCase {
                                                    now: date(2026, 10, 5), calendar: calendar)
         XCTAssertEqual(fresh.income, [7])
     }
+
+    func testAPartlyRecordedFirstCycleIsLeftOut() {
+        func days(_ month: Int, _ range: ClosedRange<Int>) -> [Transaction] { range.map { tx(.expense, 100, on: date(2026, month, $0)) } }
+        let october = date(2026, 10, 2)
+        let started = FinancialHealth.cashflowCycles(days(8, 20...31) + days(9, 1...27), cycle: PaydayCycle(day: 1), now: october, calendar: calendar)
+        XCTAssertEqual(started.expense, [2_700])
+        // someone who rarely records keeps every cycle
+        let sparse = FinancialHealth.cashflowCycles(days(8, 1...4) + days(9, 1...5), cycle: PaydayCycle(day: 1), now: october, calendar: calendar)
+        XCTAssertEqual(sparse.expense, [400, 500])
+    }
 }
