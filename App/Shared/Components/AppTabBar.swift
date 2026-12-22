@@ -100,11 +100,19 @@ extension View {
 extension View {
     /// On the root page of a tab: what scrolls under the capture bar and the tab bar fades into the page, so their icons
     /// and words stay clear. It belongs to the page, below the tab bar.
-    func fadesUnderBars() -> some View {
-        overlay(alignment: .bottom) {
+    func fadesUnderBars() -> some View { modifier(BarFade()) }
+}
+
+private struct BarFade: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        // white hides more than black at the same strength, so light mode uses less of it
+        let isDark = colorScheme == .dark
+        content.overlay(alignment: .bottom) {
             LinearGradient(stops: [.init(color: .appBackground.opacity(0), location: 0),
-                                   .init(color: .appBackground.opacity(0.8), location: 0.4),
-                                   .init(color: .appBackground.opacity(0.92), location: 1)],
+                                   .init(color: .appBackground.opacity(isDark ? 0.8 : 0.5), location: 0.4),
+                                   .init(color: .appBackground.opacity(isDark ? 0.92 : 0.7), location: 1)],
                            startPoint: .top, endPoint: .bottom)
                 .frame(height: 180)
                 .ignoresSafeArea(edges: .bottom)

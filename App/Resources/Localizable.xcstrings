@@ -7803,6 +7803,16 @@
         }
       }
     },
+    "Coba lagi, lebih dekat ke mikrofon": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again, closer to the microphone"
+          }
+        }
+      }
+    },
     "Coba lagi.": {
       "localizations": {
         "en": {

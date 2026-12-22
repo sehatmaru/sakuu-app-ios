@@ -17,7 +17,14 @@ struct SmartTrackerHomeOverlay: View {
     /// Another field owns the keyboard (Transaksi's search): the capsule would ride up on top of it, so it steps aside.
     @State private var keyboardIsUp = false
     @State private var text = ""
-    @State private var showsVoice = false
+    /// Recording happens in the capsule itself; the words go straight to a draft.
+    @StateObject private var voice = SpeechDictation()
+    /// Six seconds went by without a word: listening stopped and the microphone offers another try.
+    @State private var heardNothing = false
+    @State private var listening: Task<Void, Never>?
+    /// False once the person stopped the recording with X or the arrow.
+    @State private var endedByItself = true
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showsCamera = false
     @State private var showsLibrary = false
     @State private var plusReason: PlusReason?
@@ -36,7 +43,7 @@ struct SmartTrackerHomeOverlay: View {
     @FocusState private var focused: Bool
 
     /// A tap outside puts the keyboard and a picture notice away.
-    private var catchesTaps: Bool { focused || notice != nil }
+    private var catchesTaps: Bool { focused || notice != nil || heardNothing || voice.message != nil }
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -54,7 +61,21 @@ struct SmartTrackerHomeOverlay: View {
                     .transition(.opacity)
             }
             VStack(spacing: 10) {
-                if let notice {
+                if voice.isListening, !voice.transcript.isEmpty {
+                    // the words as they are heard, so a wrong one is seen before it is sent
+                    Text(voice.transcript).font(.app(16, weight: .medium)).foregroundStyle(Color.appText).lineSpacing(2)
+                        .lineLimit(3).truncationMode(.head)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 16).padding(.vertical, 12)
+                        .background(Color.stBar, in: RoundedRectangle(cornerRadius: 20))
+                        .transition(.opacity)
+                } else if let message = voice.message {
+                    Text(message).font(.app(15)).foregroundStyle(Color.appText).lineSpacing(2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 16).padding(.vertical, 14)
+                        .background(Color.stBar, in: RoundedRectangle(cornerRadius: 24))
+                        .transition(.opacity)
+                } else if let notice {
                     noticeCard(notice).transition(.opacity.combined(with: .offset(y: 8)))
                 } else if isFresh, !tipSeen, !isThinking {
                     tip.transition(.opacity)
@@ -75,6 +96,9 @@ struct SmartTrackerHomeOverlay: View {
         .animation(.settle(0.35), value: focused)
         .animation(.settle(0.3), value: notice)
         .animation(.settle(0.3), value: isThinking)
+        .animation(.settle(0.3), value: voice.isListening)
+        .animation(.settle(0.3), value: voice.transcript.isEmpty)
+        .animation(.settle(0.3), value: heardNothing)
         .animation(.settle(0.3), value: text.isEmpty)
         .animation(.settle(0.3), value: store.drafts.isEmpty)
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardIsUp = true }
@@ -104,10 +128,12 @@ struct SmartTrackerHomeOverlay: View {
             pickedPhoto = nil
             Task { if let data = try? await item.loadTransferable(type: Data.self) { read(imageData: data) } }
         }
-        .sheet(isPresented: $showsVoice) {
-            VoiceCaptureView(onFinish: { spoken in submit(spoken, source: .voice) },
-                             onKeyboard: { showsVoice = false; focused = true })
+        .onChange(of: voice.isListening) { _, isListening in
+            // the system ends a long dictation by itself: what it caught waits in the field
+            if !isListening, !isThinking, !heardNothing, !voice.transcript.isEmpty, text.isEmpty, endedByItself { text = voice.transcript }
         }
+        .onChange(of: scenePhase) { _, phase in if phase == .background { stopVoice() } }
+        .onDisappear { stopVoice() }
         .sheet(item: $result, onDismiss: { store.pruneImages(after: 65) }) { input in
             QuickResultSheet(sentence: input.sentence, source: input.source, drafts: input.drafts, userId: userId,
                              onSaved: { ToastCenter.shared.show($0) }, onSaveLater: { store.add($0) },
@@ -177,7 +203,10 @@ struct SmartTrackerHomeOverlay: View {
 
     /// The picture menu; while something is read or went wrong, what it is about.
     @ViewBuilder private var leading: some View {
-        if let thumbnail {
+        if voice.isListening || heardNothing {
+            Button { stopVoice() } label: { Image(systemName: "xmark").captureCircle() }
+                .accessibilityLabel(L("Batalkan"))
+        } else if let thumbnail {
             Image(uiImage: thumbnail).resizable().scaledToFill()
                 .frame(width: 40, height: 40)
                 .clipShape(Circle())
@@ -203,7 +232,21 @@ struct SmartTrackerHomeOverlay: View {
     }
 
     @ViewBuilder private var middle: some View {
-        if isThinking {
+        if voice.isListening {
+            HStack(spacing: 10) {
+                TimelineView(.periodic(from: voice.startedAt, by: 1)) { context in
+                    let seconds = max(0, Int(context.date.timeIntervalSince(voice.startedAt)))
+                    Text(String(format: "%d:%02d", seconds / 60, seconds % 60))
+                        .font(.app(15, weight: .medium)).monospacedDigit().foregroundStyle(Color.appText)
+                }
+                VoiceWave(levels: voice.levels)
+            }
+            .padding(.leading, 2)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(L("Mendengarkan"))
+        } else if heardNothing {
+            status(L("Belum terdengar apa-apa"), L("Coba lagi, lebih dekat ke mikrofon"))
+        } else if isThinking {
             if thumbnail != nil {
                 status(L("Membaca gambar…"), L("Gambar tidak disimpan"), isActive: true)
             } else {
@@ -236,26 +279,31 @@ struct SmartTrackerHomeOverlay: View {
     }
 
     @ViewBuilder private var trailing: some View {
-        if isThinking || isTooLong {
+        if voice.isListening {
+            Button { sendVoice() } label: { Self.sendMark }
+                .accessibilityLabel(L("Buat draf"))
+        } else if isThinking || isTooLong {
             Button { cancel() } label: { Image(systemName: "xmark").captureCircle() }
                 .accessibilityLabel(L("Batalkan"))
         } else if notice == .unreadable {
             EmptyView()
         } else if notice == nil, !text.trimmingCharacters(in: .whitespaces).isEmpty {
-            Button { submit(text, source: .typed) } label: {
-                Image(systemName: "arrow.up").font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
-                    .frame(width: 40, height: 40).background(Color.stGreen, in: Circle())
-            }
+            Button { submit(text, source: .typed) } label: { Self.sendMark }
             .accessibilityLabel(L("Buat draf"))
         } else {
             // with the camera off, voice is still a way to record (design 4)
             Button { startVoice() } label: { Image(systemName: "mic").captureCircle() }
                 .accessibilityLabel(L("Catat dengan suara"))
-            if notice == nil, !store.drafts.isEmpty {
+            if notice == nil, !heardNothing, !store.drafts.isEmpty {
                 DraftFab(count: store.drafts.count, action: onOpenQueue)
                     .transition(.scale(scale: 0.45).combined(with: .opacity))
             }
         }
+    }
+
+    private static var sendMark: some View {
+        Image(systemName: "arrow.up").font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
+            .frame(width: 40, height: 40).background(Color.stGreen, in: Circle())
     }
 
     private var isTooLong: Bool { if case .tooLong = notice { true } else { false } }
@@ -340,6 +388,8 @@ struct SmartTrackerHomeOverlay: View {
         notice = nil
         thumbnail = nil
         retryHint = false
+        heardNothing = false
+        voice.message = nil
         focused = false
         // BUG-32: reopening starts on an empty form, never with the last sentence still in it.
         text = ""
@@ -359,7 +409,33 @@ struct SmartTrackerHomeOverlay: View {
         Analytics.track(.smartInputStarted, ["way": "voice"])
         tipSeen = true
         focused = false
-        showsVoice = true
+        notice = nil
+        thumbnail = nil
+        heardNothing = false
+        endedByItself = true
+        Haptics.add()
+        listening?.cancel()
+        listening = Task {
+            await voice.start()
+            try? await Task.sleep(for: .seconds(6))
+            guard !Task.isCancelled, voice.isListening, voice.transcript.isEmpty else { return }
+            voice.stop()
+            heardNothing = true
+        }
+    }
+
+    private func stopVoice() {
+        listening?.cancel()
+        endedByItself = false
+        heardNothing = false
+        if voice.isListening { voice.stop() }
+    }
+
+    /// The arrow while recording: the words are read like a typed sentence.
+    private func sendVoice() {
+        let spoken = voice.transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+        stopVoice()
+        if spoken.isEmpty { heardNothing = true } else { submit(spoken, source: .voice) }
     }
 
     /// Camera or gallery; the picture is read on the device.
@@ -515,6 +591,28 @@ struct QuickInput: Identifiable {
     let sentence: String
     let source: Draft.Source
     let drafts: [Draft]
+}
+
+/// The last seconds of sound as thin bars, the newest at the right; quiet moments are dots.
+private struct VoiceWave: View {
+    let levels: [Double]
+
+    var body: some View {
+        GeometryReader { geo in
+            let count = max(Int(geo.size.width / 5), 1)
+            let shown = Array(repeating: 0.0, count: max(count - levels.count, 0)) + levels.suffix(count)
+            HStack(spacing: 2.5) {
+                ForEach(shown.indices, id: \.self) { i in
+                    Capsule().fill(shown[i] > 0.05 ? Color.appText : Color.appTextTertiary)
+                        .frame(width: 2.5, height: 3 + 25 * shown[i])
+                }
+            }
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .trailing)
+            .animation(.linear(duration: 0.1), value: levels)
+        }
+        .frame(height: 30)
+        .clipped()
+    }
 }
 
 private extension Image {

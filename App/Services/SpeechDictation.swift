@@ -9,6 +9,10 @@ final class SpeechDictation: ObservableObject {
     @Published private(set) var transcript = ""
     @Published private(set) var isListening = false
     @Published var message: String?
+    /// How loud the last moments were, 0...1, oldest first; drives the waveform.
+    @Published private(set) var levels: [Double] = []
+    private(set) var startedAt = Date()
+    private static let levelCount = 60
 
     private let engine = AVAudioEngine()
     private var request: SFSpeechAudioBufferRecognitionRequest?
@@ -24,6 +28,8 @@ final class SpeechDictation: ObservableObject {
             message = L("Izin mikrofon atau pengenalan suara belum diberikan. Aktifkan di Pengaturan, atau ketik saja.")
             return
         }
+        // called off while the permission question was up
+        guard !Task.isCancelled else { return }
         let locale = Locale(identifier: AppLanguage.code == "en" ? "en-US" : "id-ID")
         guard let recognizer = SFSpeechRecognizer(locale: locale), recognizer.isAvailable else {
             message = L("Pengenalan suara untuk bahasa ini belum tersedia di perangkat. Ketik saja.")
@@ -36,10 +42,17 @@ final class SpeechDictation: ObservableObject {
             let request = SFSpeechAudioBufferRecognitionRequest()
             request.shouldReportPartialResults = true
             self.request = request
-            Self.installTap(on: engine.inputNode, request: request)
+            levels = []
+            Self.installTap(on: engine.inputNode, request: request) { [weak self] level in
+                Task { @MainActor in
+                    guard let self, self.isListening else { return }
+                    self.levels = Array((self.levels + [level]).suffix(Self.levelCount))
+                }
+            }
             engine.prepare()
             try engine.start()
             transcript = ""
+            startedAt = Date()
             isListening = true
             task = Self.recognize(with: recognizer, request: request) { [weak self] text, finished in
                 Task { @MainActor in
@@ -61,16 +74,29 @@ final class SpeechDictation: ObservableObject {
         task?.cancel()
         request = nil
         task = nil
+        // music that was turned down or paused for the recording comes back
+        if isListening { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
         isListening = false
     }
 
     // These callbacks arrive on audio and system queues. They are built in nonisolated functions on
     // purpose: a closure made inside this @MainActor class would assert main-queue isolation and crash.
-    private nonisolated static func installTap(on input: AVAudioInputNode, request: SFSpeechAudioBufferRecognitionRequest) {
+    private nonisolated static func installTap(on input: AVAudioInputNode, request: SFSpeechAudioBufferRecognitionRequest,
+                                               level: @escaping @Sendable (Double) -> Void) {
         input.removeTap(onBus: 0)
         input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0)) { buffer, _ in
             request.append(buffer)
+            level(loudness(of: buffer))
         }
+    }
+
+    /// A quiet room is around -60 dB, close speech around -15.
+    private nonisolated static func loudness(of buffer: AVAudioPCMBuffer) -> Double {
+        guard let samples = buffer.floatChannelData?[0], buffer.frameLength > 0 else { return 0 }
+        var sum: Float = 0
+        for i in 0..<Int(buffer.frameLength) { sum += samples[i] * samples[i] }
+        let decibels = 10 * log10(Double(sum / Float(buffer.frameLength)) + 1e-9)
+        return min(max((decibels + 60) / 45, 0), 1)
     }
 
     private nonisolated static func recognize(with recognizer: SFSpeechRecognizer, request: SFSpeechAudioBufferRecognitionRequest,
