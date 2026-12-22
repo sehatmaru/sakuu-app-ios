@@ -62,6 +62,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Sakuu memakai kamera agar kamu bisa memotret bukti bayar atau struk dan mencatatnya.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Sakuu memakai Face ID agar hanya kamu yang bisa membuka catatanmu.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Sakuu memakai mikrofon agar kamu bisa mencatat transaksi dengan suara.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

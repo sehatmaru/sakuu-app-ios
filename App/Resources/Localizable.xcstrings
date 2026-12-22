@@ -2183,6 +2183,16 @@
         }
       }
     },
+    "1 menit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 minute"
+          }
+        }
+      }
+    },
     "1 tahun": {
       "localizations": {
         "en": {
@@ -2379,6 +2389,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "5 hours and 1 day after a draft arrives"
+          }
+        }
+      }
+    },
+    "5 menit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 minutes"
           }
         }
       }
@@ -6463,6 +6483,16 @@
         }
       }
     },
+    "Buka Sakuu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Sakuu"
+          }
+        }
+      }
+    },
     "Buka Sakuu dan setujui Catat cepat dulu, lalu coba lagi.": {
       "localizations": {
         "en": {
@@ -8969,6 +8999,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Confirmed"
+          }
+        }
+      }
+    },
+    "Diminta saat kamu membuka Sakuu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asked when you open Sakuu"
           }
         }
       }
@@ -12763,6 +12803,16 @@
         }
       }
     },
+    "Kalau %@ tidak berhasil, kamu bisa memakai kode sandi iPhone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If %@ doesn't work, you can use your iPhone passcode."
+          }
+        }
+      }
+    },
     "Kalau Nanti saja, AI mati. Smart Tracker tetap jalan dengan aturan di perangkat.": {
       "localizations": {
         "en": {
@@ -14533,6 +14583,16 @@
         }
       }
     },
+    "Ketuk untuk membuka": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to open"
+          }
+        }
+      }
+    },
     "Ketuk untuk memeriksanya.": {
       "localizations": {
         "en": {
@@ -14983,6 +15043,36 @@
         }
       }
     },
+    "Kunci aplikasi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App lock"
+          }
+        }
+      }
+    },
+    "Kunci dengan %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock with %@"
+          }
+        }
+      }
+    },
+    "Kunci setelah": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock after"
+          }
+        }
+      }
+    },
     "Kuota Workspace gratis terpakai": {
       "localizations": {
         "en": {
@@ -15259,6 +15349,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Steps for the next period"
+          }
+        }
+      }
+    },
+    "Langsung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Immediately"
           }
         }
       }
@@ -18403,6 +18503,16 @@
         }
       }
     },
+    "Pakai kode sandi iPhone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use iPhone passcode"
+          }
+        }
+      }
+    },
     "Pakai uang aset? Catat Tarik dari aset": {
       "localizations": {
         "en": {
@@ -18499,6 +18609,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add the **%@** Shortcut."
+          }
+        }
+      }
+    },
+    "Pasang kode sandi di Pengaturan iPhone, lalu nyalakan kunci ini.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set a passcode in iPhone Settings, then turn this lock on."
           }
         }
       }
@@ -23469,6 +23589,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "What's your name?"
+          }
+        }
+      }
+    },
+    "Sidik jari tidak dikenali. Ketuk untuk coba lagi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fingerprint not recognized. Tap to try again"
           }
         }
       }
@@ -28655,6 +28785,16 @@
         }
       }
     },
+    "Wajah tidak dikenali. Ketuk untuk coba lagi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face not recognized. Tap to try again"
+          }
+        }
+      }
+    },
     "Warna": {
       "localizations": {
         "en": {
@@ -29495,6 +29635,16 @@
         }
       }
     },
+    "iPhone ini belum punya kode sandi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This iPhone has no passcode"
+          }
+        }
+      }
+    },
     "item tetap aktif": {
       "localizations": {
         "en": {
@@ -29591,6 +29741,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "yesterday"
+          }
+        }
+      }
+    },
+    "kode sandi iPhone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone passcode"
           }
         }
       }

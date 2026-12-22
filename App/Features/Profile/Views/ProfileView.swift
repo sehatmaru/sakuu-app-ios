@@ -4,6 +4,7 @@ import PhotosUI
 /// Profil tab: account, appearance and notification settings, and sign-out.
 struct ProfileView: View {
     @EnvironmentObject var authViewModel: AuthViewModel
+    @ObservedObject private var appLock = AppLock.shared
     @StateObject private var viewModel: ProfileViewModel
     @ObservedObject private var plus = PlusStore.shared
 
@@ -527,6 +528,17 @@ struct ProfileView: View {
             NavigationLink(destination: NotificationSettingsView().detailPage()) {
                 row(icon: "bell", title: L("Notifikasi")) { chevron }
                     .contentShape(Rectangle())
+            }
+            .buttonStyle(RowPressStyle())
+
+            NavigationLink(destination: AppLockSettingsView().detailPage()) {
+                row(icon: AppLock.method.icon, title: L("Kunci aplikasi")) {
+                    Text(appLock.isOn ? L("Nyala") : L("Mati"))
+                        .font(.app(15))
+                        .foregroundStyle(Color.appTextSecondary)
+                    chevron
+                }
+                .contentShape(Rectangle())
             }
             .buttonStyle(RowPressStyle())
         }

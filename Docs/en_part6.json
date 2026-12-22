@@ -2361,5 +2361,21 @@
   "Hanya kalau hari itu belum ada catatan": "Only when nothing is recorded that day",
   "Jam": "Time",
   "Belum ada catatan hari ini": "Nothing recorded today",
-  "Ada pengeluaran? Catat selagi masih ingat.": "Spent anything? Note it while you still remember."
+  "Ada pengeluaran? Catat selagi masih ingat.": "Spent anything? Note it while you still remember.",
+  "Kunci aplikasi": "App lock",
+  "Kunci dengan %@": "Lock with %@",
+  "Diminta saat kamu membuka Sakuu": "Asked when you open Sakuu",
+  "Kunci setelah": "Lock after",
+  "Langsung": "Immediately",
+  "1 menit": "1 minute",
+  "kode sandi iPhone": "iPhone passcode",
+  "Kalau %@ tidak berhasil, kamu bisa memakai kode sandi iPhone.": "If %@ doesn't work, you can use your iPhone passcode.",
+  "iPhone ini belum punya kode sandi": "This iPhone has no passcode",
+  "Pasang kode sandi di Pengaturan iPhone, lalu nyalakan kunci ini.": "Set a passcode in iPhone Settings, then turn this lock on.",
+  "Buka Sakuu": "Open Sakuu",
+  "Ketuk untuk membuka": "Tap to open",
+  "Pakai kode sandi iPhone": "Use iPhone passcode",
+  "Wajah tidak dikenali. Ketuk untuk coba lagi": "Face not recognized. Tap to try again",
+  "Sidik jari tidak dikenali. Ketuk untuk coba lagi": "Fingerprint not recognized. Tap to try again",
+  "5 menit": "5 minutes"
 }

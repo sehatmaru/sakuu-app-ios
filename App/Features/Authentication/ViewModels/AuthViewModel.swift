@@ -597,6 +597,7 @@ final class AuthViewModel: ObservableObject {
         DraftStore.shared.reset()
         PlusStore.shared.reset()
         GuestCardPolicy.resetCounters()
+        AppLock.shared.turnOff()
         Task { await NotificationManager.shared.removeInvestmentReminders() }
     }
 

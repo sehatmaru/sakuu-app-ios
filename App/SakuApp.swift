@@ -66,8 +66,15 @@ struct RootView: View {
     var body: some View {
         ZStack {
             if authViewModel.showSplash {
-                SplashView { authViewModel.splashAnimationFinished() }
-                .transition(.opacity)
+                if AppLock.shared.lockedAtLaunch {
+                    // the lock screen is the splash then; a second pocket behind it would show while it fades
+                    Color.appBrand.ignoresSafeArea()
+                        .onAppear { authViewModel.splashAnimationFinished() }
+                        .transition(.opacity)
+                } else {
+                    SplashView { authViewModel.splashAnimationFinished() }
+                        .transition(.opacity)
+                }
             } else if let date = authViewModel.pendingDeletion {
                 PendingDeletionView(date: date, authViewModel: authViewModel)
                     .transition(.opacity)
