@@ -113,7 +113,7 @@ struct AddSubscriptionView: View {
                 .sensoryFeedback(.success, trigger: isDone) { _, done in done }
             }
         }
-        .background(Color.appBackground)
+        .fillsBehindKeyboard()
         .ignoresSafeArea(.keyboard)
         .onAppear { hasEntered = true; prefill() }
         .task { preferences = (try? await SupabaseRepository.shared.fetchCategoryPreferences()) ?? preferences }
@@ -499,10 +499,10 @@ struct AddSubscriptionView: View {
             }
             .sheetScrollSlack()
         }
-        .background(Color.appBackground)
+        .fillsBehindKeyboard()
         .adaptiveSheet()
         .environment(\.fixedSheetDetents, true)
-        .background(Color.appBackground)
+        .fillsBehindKeyboard()
     }
 
     private var daySheet: some View {
@@ -546,9 +546,9 @@ struct AddSubscriptionView: View {
             .padding(.horizontal, 24)
             Spacer(minLength: 0)
         }
-        .background(Color.appBackground)
+        .fillsBehindKeyboard()
         .filterSheet()
-        .background(Color.appBackground)
+        .fillsBehindKeyboard()
     }
 
     /// Closes a picker 200ms after the pick, then flashes the row it filled.

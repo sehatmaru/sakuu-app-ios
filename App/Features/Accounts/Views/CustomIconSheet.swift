@@ -123,13 +123,13 @@ struct CustomIconSheet: View {
                 .padding(.bottom, 24)
             }
         }
-        .background(Color.appBackground)
+        .fillsBehindKeyboard()
         .alert("Perhatian", isPresented: $showValidationAlert) {
             Button("OK", role: .cancel) {}
         } message: {
             Text("Masukkan teks untuk icon.")
         }
         .presentationDetents([.medium])
-        .background(Color.appBackground)
+        .fillsBehindKeyboard()
     }
 }

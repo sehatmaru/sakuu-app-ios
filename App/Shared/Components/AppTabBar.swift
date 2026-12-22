@@ -102,7 +102,10 @@ extension View {
 extension View {
     /// On the root page of a tab: what scrolls under the capture bar and the tab bar fades into the page, so their icons
     /// and words stay clear. It belongs to the page, below the tab bar.
-    func fadesUnderBars() -> some View { modifier(BarFade()) }
+    func fadesUnderBars() -> some View { modifier(BarFade()).fillsBehindKeyboard() }
+
+    /// `.background(Color)` stops where the keyboard starts, and the system's black shows at the keyboard's round corners.
+    func fillsBehindKeyboard() -> some View { background { Color.appBackground.ignoresSafeArea() } }
 }
 
 private struct BarFade: ViewModifier {
@@ -137,6 +140,7 @@ private struct HidesTabBarWhilePushed: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .fillsBehindKeyboard()
             .toolbar(isPopping ? .visible : .hidden, for: .tabBar)
             .background(PopWatcher(onPopBegins: { isPopping = true }, onPopCancelled: { isPopping = false }))
     }

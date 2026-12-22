@@ -43,7 +43,7 @@ struct DeleteAccountView: View {
             .scrollDismissesKeyboard(.interactively)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { footer }
-        .background(Color.appBackground)
+        .fillsBehindKeyboard()
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
         .animation(.spring(duration: 0.42, bounce: 0.1), value: step)

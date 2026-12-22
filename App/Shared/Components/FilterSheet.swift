@@ -15,7 +15,7 @@ extension View {
     /// `detent` is for sheets that also open or jump to full height from code: `.large` is full, anything else means "fits the content".
     func filterSheet(detent: Binding<PresentationDetent>? = nil) -> some View {
         ScrollView { self.reportHeight(SheetContentHeight.self) }
-            .background(Color.appBackground)
+            .fillsBehindKeyboard()
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
             .modifier(AdaptiveDetents(selection: detent))
@@ -27,7 +27,7 @@ extension View {
     func filterSheet<Footer: View>(showsMoreCue: Bool = false, detent: Binding<PresentationDetent>? = nil, fullHeight: Bool = false, atLeastMedium: Bool = false, @ViewBuilder footer: () -> Footer) -> some View {
         let bar = footer()
         return ScrollView { self.reportHeight(SheetContentHeight.self) }
-            .background(Color.appBackground)
+            .fillsBehindKeyboard()
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
             .modifier(MoreCue(enabled: showsMoreCue))

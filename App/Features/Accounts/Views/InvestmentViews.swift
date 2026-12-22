@@ -359,7 +359,7 @@ struct UpdateValueView: View {
                     .padding(.bottom, 8)
             }
         }
-        .background(Color.appBackground)
+        .fillsBehindKeyboard()
         .foregroundStyle(Color.appText)
         .sheet(isPresented: $showsDate) {
             PickerSheet(title: L("Tanggal"), actionTitle: nil, onDone: { showsDate = false }) {
@@ -680,7 +680,7 @@ struct InvestmentHistoryView: View {
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.immediately)
-        .background(Color.appBackground)
+        .fillsBehindKeyboard()
         .navigationTitle("Riwayat")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {

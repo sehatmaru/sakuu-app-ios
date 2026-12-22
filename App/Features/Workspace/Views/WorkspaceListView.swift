@@ -37,7 +37,7 @@ struct WorkspaceListView: View {
             }
             .padding(.bottom, 24)
         }
-        .background(Color.appBackground)
+        .fillsBehindKeyboard()
         .safeAreaInset(edge: .bottom) {
             SmartSheetFooter(primary: L("Tambah workspace"), onPrimary: { store.requestCreate() })
                 .padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 12)
@@ -202,7 +202,7 @@ struct WorkspaceSettingsView: View {
                 .padding(.bottom, 24)
             }
         }
-        .background(Color.appBackground)
+        .fillsBehindKeyboard()
         .navigationTitle(L("Pengaturan Workspace"))
         .navigationBarTitleDisplayMode(.inline)
         .confirmDialog(isPresented: $confirmsDelete, icon: "trash", destructive: true, title: L("Hapus Workspace?"),

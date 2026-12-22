@@ -675,7 +675,7 @@ struct ProfileEditView: View {
                 .padding(.bottom, 48)
             }
         }
-        .background(Color.appBackground)
+        .fillsBehindKeyboard()
         .navigationTitle(L("Ubah profil"))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { viewModel.loadProfile(from: authViewModel.currentUser) }

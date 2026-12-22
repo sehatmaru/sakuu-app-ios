@@ -270,7 +270,7 @@ struct CardHistoryView: View {
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.immediately)
-        .background(Color.appBackground)
+        .fillsBehindKeyboard()
         .navigationTitle("Riwayat")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: transactions.count) { await loadInstallments() }

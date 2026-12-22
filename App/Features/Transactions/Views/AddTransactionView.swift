@@ -145,7 +145,7 @@ struct AddTransactionView: View {
                 form
             }
         }
-        .background(Color.appBackground)
+        .fillsBehindKeyboard()
         .onAppear(perform: setUp)
         .task { await loadBudgetData() }
         .task { await loadPreferences() }

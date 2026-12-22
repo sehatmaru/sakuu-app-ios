@@ -390,7 +390,7 @@ struct DraftQueueView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.appBackground)
+        .fillsBehindKeyboard()
         .animation(.settle(0.4), value: store.drafts.map(\.id))
         .navigationTitle(L("Draf Transaksi"))
         .navigationBarTitleDisplayMode(.inline)

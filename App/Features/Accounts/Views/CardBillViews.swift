@@ -224,7 +224,7 @@ struct PayCardBillSheet: View {
             .padding(.horizontal, 12)
             .padding(.bottom, 8)
         }
-        .background(Color.appBackground)
+        .fillsBehindKeyboard()
         .ignoresSafeArea(.keyboard)
         .onAppear {
             if sourceId == nil { sourceId = (sources.first(where: \.isDefault) ?? sources.first)?.id }
@@ -657,9 +657,9 @@ struct PayCardBillSheet: View {
             }
             .sheetScrollSlack()
         }
-        .background(Color.appBackground)
+        .fillsBehindKeyboard()
         .adaptiveSheet()
-        .background(Color.appBackground)
+        .fillsBehindKeyboard()
     }
 
     /// Paid from an account outside Saku, or before the user started using it: no wallet moves.

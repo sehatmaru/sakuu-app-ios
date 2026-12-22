@@ -193,7 +193,7 @@ struct CategoryFormView: View {
         .animation(.settle(0.35), value: isDirty)
         .animation(.settle(0.3), value: nameFocused)
         .foregroundStyle(Color.appText)
-        .background(Color.appBackground)
+        .fillsBehindKeyboard()
         .modifier(PageOrSheet(asPage: asPage, detent: $detent))
         .task {
             try? await Task.sleep(for: .milliseconds(150))
@@ -697,7 +697,7 @@ private struct BudgetAmountSheet: View {
         }
         .foregroundStyle(Color.appText)
         .filterSheet(detent: $detent)
-        .background(Color.appBackground)
+        .fillsBehindKeyboard()
     }
 
     private var info: String {

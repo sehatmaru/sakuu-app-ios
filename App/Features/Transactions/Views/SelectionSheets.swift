@@ -34,7 +34,7 @@ struct SelectionSheet<Content: View>: View {
         .foregroundStyle(Color.appText)
         .adaptiveSheet()
 
-        .background(Color.appBackground)
+        .fillsBehindKeyboard()
     }
 }
 

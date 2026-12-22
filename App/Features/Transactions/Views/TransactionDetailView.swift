@@ -133,7 +133,7 @@ struct TransactionDetailView: View {
         }
         .animation(.settle(0.35), value: isDirty)
         .animation(.settle(0.3), value: noteFocused)
-        .background(Color.appBackground)
+        .fillsBehindKeyboard()
         .confirmDialog(isPresented: $isConfirmingDiscard, icon: "arrow.uturn.backward", destructive: true,
                        title: L("Buang perubahan?"), message: L("Perubahan yang belum disimpan akan hilang."),
                        confirmTitle: L("Buang")) { isConfirmingDiscard = false; dismiss() }

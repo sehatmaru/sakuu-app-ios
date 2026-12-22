@@ -48,7 +48,7 @@ struct SmartSheet<Extra: View, Footer: View>: View {
         .foregroundStyle(Color.appText)
         .padding(.horizontal, 24).padding(.top, 18).padding(.bottom, 12)
         .filterSheet(showsMoreCue: !promises.isEmpty) { footer() }
-        .background(Color.appBackground)
+        .fillsBehindKeyboard()
     }
 
     private var hero: some View {
