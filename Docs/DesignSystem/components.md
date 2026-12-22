@@ -49,9 +49,10 @@ Semua di `App/Shared/Components/` kecuali dicatat. Kolom "Kapan" adalah aturan p
 | `glassCapsule()`, `fadesUnderBars()` | `AppTabBar.swift` | Kaca iOS 26 dengan warna abu di mode gelap (`regularMaterial` di iOS 18-25); isi halaman tab memudar di belakang kolom catat dan tab bar. Ruang bawah halaman tab: 96 |
 | `ExpandButton` | `QuietUI.swift` | Kapsul `appFill` tinggi 44: "Lihat semua (N)" / "Tampilkan lebih sedikit", membuka daftar di tempat |
 | `SpendingCalendarGrid(home:)` | `SpendingCalendarGrid.swift` | Tanpa `home` = Statistik. Dengan `home` = Beranda: hari bisa dipilih, seminggu atau seperiode, tinggi sel 50 (Statistik 42), tanggal 12, nominal 11, radius 10, tanpa legenda |
+| `HomeHero`, `WalletsPocket` | `Features/Dashboard/Views/HomeHero.swift` | Total Beranda dengan kantong samping mengintip 36 pt di tepi kanan (tinggi 54, area ketuk 44x60). Ketuk saldo atau kantong, atau tarik kantong ke kiri 84 pt, membuka Dompet. Petunjuk sekali per peluncuran sampai tarikan pertama berhasil, mati saat Reduce Motion |
 | `PocketFace(level:size:)` | `PocketFace.swift` | Wajah kantong yang mengikuti `FinancialHealth.Level`: 80 ke atas tertawa (hijau), 60 senyum (oranye), 40 datar, di bawahnya cemberut (merah), nil terpejam (abu). 36 di Beranda, 40 di sheet. Bangun sekali per peluncuran (0,5 dtk), langsung diam dengan Reduce Motion |
 | `SpentOfIncomeBar` | `QuietUI.swift` | Arus kas Beranda, tinggi 6: lebar penuh = pemasukan, `appExpense` terpakai, `appPrimary` sisa. `FlowSplitBar` (masuk : keluar) tetap untuk Transaksi |
-| `SearchField` | `SearchField.swift` | Kolom cari abu: kaca pembesar, teks 16, tombol hapus saat ada isi. Tinggi 38, radius 10, isian `appFill` (di sheet gelap pakai 2C2C2E). Dipakai sheet pilih Dompet/Kategori dan halaman Kategori |
+| `SearchField` | `SearchField.swift` | Kolom cari abu: kaca pembesar, teks 16, tombol hapus saat ada isi. Tinggi 38, radius 10, isian `appFill` (di sheet gelap pakai 363636). Dipakai sheet pilih Dompet/Kategori dan halaman Kategori |
 | Ubin kategori | `CategoriesView.tile` | Ubin 3 kolom seperti sheet kategori: ikon berwarna kategori, nama maksimal 2 baris, "Budget …" 11 sekunder bila ada. Tinggi 96, radius 16, `appFill` |
 | `SectionDivider`, `rowSeparator()` | `QuietUI.swift` | Pemisah; pakai hemat |
 | Kartu isian | (pola) | `appFill`, radius 16-20, tanpa garis tepi |

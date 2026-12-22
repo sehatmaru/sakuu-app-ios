@@ -6513,6 +6513,28 @@
         }
       }
     },
+    "Buka Dompet, %lld dompet": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Open Wallets, %lld wallet"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Open Wallets, %lld wallets"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Buka Ketuk Bagian Belakang": {
       "localizations": {
         "en": {
@@ -15859,6 +15881,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Complete it first"
+          }
+        }
+      }
+    },
+    "Lepas untuk buka": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release to open"
           }
         }
       }
@@ -25959,6 +25991,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cash advance: fee and interest apply"
+          }
+        }
+      }
+    },
+    "Tarik untuk buka Dompet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pull to open Wallets"
           }
         }
       }

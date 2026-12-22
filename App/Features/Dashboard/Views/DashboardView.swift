@@ -24,7 +24,7 @@ struct DashboardView: View {
     @State private var showAllBudgets = false
     @State private var showAllBills = false
     @State private var selectedTab: AppTab = .home
-    /// Beranda's stack; Dompet is pushed here from the hero's pill.
+    /// Beranda's stack; Dompet is pushed here from the hero.
     @State private var homePath = NavigationPath()
     @State private var showsTransferNotice = false
     @State private var didWelcome = false
@@ -444,7 +444,6 @@ struct DashboardView: View {
                     .frame(width: 28, height: 25)
             }
             .accessibilityLabel(isBalanceVisible ? L("Sembunyikan saldo") : L("Tampilkan saldo"))
-            if !hasNoWallets { walletsPill.padding(.leading, 6) }
         }
         .padding(.horizontal, 24)
         .padding(.top, 10)
@@ -463,36 +462,9 @@ struct DashboardView: View {
         viewModel.accounts.filter { $0.isActive && !$0.isCreditCard && (showsWealth || !$0.isInvestment) }
     }
 
-    /// Up to three wallets as small overlapping cards and how many there are, the default one in front; opens Dompet.
-    private var walletsPill: some View {
-        // someone with only credit cards still needs the way in
-        let wallets = countedWallets.isEmpty ? viewModel.accounts.filter(\.isActive) : countedWallets
-        let shown = Array((wallets.filter(\.isDefault) + wallets.filter { !$0.isDefault }).prefix(3))
-        return Button { homePath.append(HomeRoute.wallets) } label: {
-            HStack(spacing: 7) {
-                HStack(spacing: -13) {
-                    ForEach(Array(shown.enumerated()), id: \.element.id) { index, wallet in
-                        WalletSwatch(account: wallet, width: 24, height: 17)
-                            .padding(1.5)
-                            .background(Color.appFill, in: RoundedRectangle(cornerRadius: 5.5))
-                            .zIndex(Double(shown.count - index))
-                    }
-                }
-                Text("\(wallets.count)")
-                    .font(.app(15, weight: .semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(Color.appText)
-            }
-            .padding(.leading, 9)
-            .padding(.trailing, 12)
-            .frame(height: 36)
-            .background(Color.appFill, in: Capsule())
-            .contentShape(Capsule())
-        }
-        .buttonStyle(PressScaleStyle())
-        .fixedSize()
-        .accessibilityLabel(L("%lld dompet", wallets.count))
-        .accessibilityHint(L("Buka Dompet"))
+    /// Someone with only credit cards still needs the way in, so then every active wallet counts.
+    private var pocketCount: Int {
+        countedWallets.isEmpty ? viewModel.accounts.filter(\.isActive).count : countedWallets.count
     }
 
     /// Same order and sizes as the loaded Beranda: labels stay real text, only the numbers and bars shimmer.
@@ -503,7 +475,11 @@ struct DashboardView: View {
                 Text("Total saldo")
                     .font(.app(15))
                     .foregroundStyle(Color.appTextSecondary)
-                SkeletonBlock(width: 240, height: 52, radius: 10)
+                // as tall as the hero amount, the pocket already in place at the screen's edge
+                Text("0").font(.app(58, weight: .ultraLight)).hidden()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .overlay(alignment: .leading) { SkeletonBlock(width: 240, height: 52, radius: 10) }
+                    .overlay(alignment: .trailing) { WalletsPocket().padding(.trailing, -24) }
                     .padding(.top, 2)
                 HStack(alignment: .top, spacing: 12) {
                     SkeletonBlock(width: 36, height: 36, radius: 12)
@@ -611,30 +587,14 @@ struct DashboardView: View {
 
     // MARK: Summary
 
-    /// Big total: kas by default, kas + aset when Profil says so; tapping it opens Dompet, like the pill in the header.
+    /// Big total: kas by default, kas + aset when Profil says so; tapping it or pulling the pocket opens Dompet.
     /// Under it the pocket block.
     private var summarySection: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Button { homePath.append(HomeRoute.wallets) } label: {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L("Total saldo"))
-                        .font(.app(15))
-                        .foregroundStyle(Color.appTextSecondary)
-                    HeroAmount(value: showsWealth ? viewModel.wealth : viewModel.balance, size: .hero,
-                               color: hasNoWallets ? .appTextTertiary : .appText,
-                               prefixColor: hasNoWallets ? .appTextTertiary : .appTextSecondary,
-                               isVisible: isBalanceVisible, weight: .ultraLight)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            // without a wallet the card below is the way in
-            .allowsHitTesting(!hasNoWallets)
-            .accessibilityHint(L("Buka Dompet"))
-            if !hasNoWallets { outlookBlock.padding(.top, 18) }
+            HomeHero(value: showsWealth ? viewModel.wealth : viewModel.balance, walletCount: pocketCount,
+                     isBalanceVisible: isBalanceVisible) { homePath.append(HomeRoute.wallets) }
+            if !hasNoWallets { outlookBlock.padding(.top, 18).padding(.horizontal, 24) }
         }
-        .padding(.horizontal, 24)
         .padding(.top, 28)
         .padding(.bottom, hasNoWallets ? 24 : 4)
     }

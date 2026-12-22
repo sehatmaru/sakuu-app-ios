@@ -220,7 +220,7 @@ private struct DayBars: View {
             }
             .contentShape(Rectangle())
             .onTapGesture { onPick(index(at: $0.x, width: geo.size.width)) }
-            .gesture(SidewaysPan { onPick(index(at: $0, width: geo.size.width)) })
+            .gesture(SidewaysPan { x, _ in onPick(index(at: x, width: geo.size.width)) })
         }
         .frame(height: Self.plot + Self.gap + Self.tip)
     }
@@ -255,18 +255,26 @@ private struct DashedRule: View {
 }
 
 /// A drag that only starts when the finger moves sideways, so scrolling the page up and down stays untouched.
-private struct SidewaysPan: UIGestureRecognizerRepresentable {
-    let onMove: (CGFloat) -> Void
+struct SidewaysPan: UIGestureRecognizerRepresentable {
+    /// Ignores a drag that starts to the right.
+    var leftOnly = false
+    /// Where the finger is in the view, and how far it has moved sideways.
+    let onMove: (_ x: CGFloat, _ translation: CGFloat) -> Void
+    /// False when the system took the drag away.
+    var onEnd: (_ finished: Bool) -> Void = { _ in }
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        let leftOnly: Bool
+        init(leftOnly: Bool) { self.leftOnly = leftOnly }
+
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
             guard let pan = recognizer as? UIPanGestureRecognizer else { return true }
             let speed = pan.velocity(in: pan.view)
-            return abs(speed.x) > abs(speed.y)
+            return abs(speed.x) > abs(speed.y) && !(leftOnly && speed.x > 0)
         }
     }
 
-    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator(leftOnly: leftOnly) }
 
     func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
         let pan = UIPanGestureRecognizer()
@@ -276,7 +284,11 @@ private struct SidewaysPan: UIGestureRecognizerRepresentable {
     }
 
     func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
-        guard recognizer.state == .began || recognizer.state == .changed else { return }
-        onMove(context.converter.localLocation.x)
+        switch recognizer.state {
+        case .began, .changed: onMove(context.converter.localLocation.x, recognizer.translation(in: recognizer.view).x)
+        case .ended: onEnd(true)
+        case .cancelled, .failed: onEnd(false)
+        default: break
+        }
     }
 }

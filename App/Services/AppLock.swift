@@ -36,7 +36,7 @@ final class AppLock: NSObject, ObservableObject {
     private var leftAt: ContinuousClock.Instant?
     /// Face ID starts by itself once per return, not again after a cancel (its own prompt also makes the app inactive).
     @Published private(set) var asksByItself = true
-    private var isLocked: Bool { if case .locked = phase { true } else { false } }
+    var isLocked: Bool { if case .locked = phase { true } else { false } }
 
     private override init() {
         isOn = defaults.bool(forKey: Self.onKey)

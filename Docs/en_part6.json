@@ -2401,5 +2401,8 @@
   "%lld lewat batas": "%lld over the limit",
   "Catat, kopi 25rb gopay": "Record, coffee 25k gopay",
   "Tulis “kopi 25rb gopay”. Sakuu yang menyusun transaksinya.": "Write “coffee 25k gopay”. Sakuu builds the transaction.",
-  "Coba lagi, lebih dekat ke mikrofon": "Try again, closer to the microphone"
+  "Coba lagi, lebih dekat ke mikrofon": "Try again, closer to the microphone",
+  "Tarik untuk buka Dompet": "Pull to open Wallets",
+  "Lepas untuk buka": "Release to open",
+  "Buka Dompet, %lld dompet": "Open Wallets, %lld wallets"
 }
