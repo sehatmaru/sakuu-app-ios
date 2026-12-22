@@ -2408,5 +2408,7 @@
   "Coba lagi, lebih dekat ke mikrofon": "Try again, closer to the microphone",
   "Tarik untuk buka Dompet": "Pull to open Wallets",
   "Lepas untuk buka": "Release to open",
-  "Buka Dompet, %lld dompet": "Open Wallets, %lld wallets"
+  "Buka Dompet, %lld dompet": "Open Wallets, %lld wallets",
+  "Biasa %@": "Usually %@",
+  "Tiap periode mulai dari nol. Sisa tidak terbawa ke periode berikutnya.": "Each period starts from zero. What is left does not carry over to the next one."
 }

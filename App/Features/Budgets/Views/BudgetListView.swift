@@ -31,6 +31,12 @@ struct BudgetListView: View {
     @State private var isBalanceVisible = true
     @AppStorage("budgetShowsList") private var budgetShowsList = false
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// False until the pockets have dropped from full to what is left, once per launch.
+    @State private var pocketsSettled = false
+    @ScaledMetric(relativeTo: .footnote) private var unsetWidth: CGFloat = 110
+
+    private static let columns = Array(repeating: GridItem(.flexible(), spacing: 4, alignment: .top), count: 3)
 
     /// Text at the accessibility sizes does not fit under a pocket.
     private var showsList: Bool { budgetShowsList || typeSize.isAccessibilitySize }
@@ -283,16 +289,9 @@ struct BudgetListView: View {
                 SectionHeader(title: L("Belum diatur"), trailing: "\(unsetItems.count)")
                     .padding(.horizontal, 24)
                     .padding(.top, setItems.isEmpty ? 14 : 22)
-                    .padding(.bottom, 4)
-                ForEach(unsetItems) { item in
-                    Button { requestAdd(item.category) } label: {
-                        unsetRow(item.category)
-                            .padding(.horizontal, 24)
-                    }
-                    .buttonStyle(RowPressStyle())
-                }
+                unsetPockets
             }
-            Text("Budget dihitung per kategori. Tiap periode mulai dari nol, sisa tidak terbawa ke periode berikutnya.")
+            Text("Tiap periode mulai dari nol. Sisa tidak terbawa ke periode berikutnya.")
                 .font(.app(13))
                 .lineSpacing(2)
                 .foregroundStyle(Color.appTextTertiary)
@@ -321,10 +320,11 @@ struct BudgetListView: View {
     }
 
     private var pockets: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4, alignment: .top), count: 3), spacing: 22) {
+        LazyVGrid(columns: Self.columns, spacing: 22) {
             ForEach(setItems) { item in
                 NavigationLink(destination: budgetDetailDestination(for: item).detailPage()) {
-                    BudgetTile(budget: item.budget!, category: item.category, isBalanceVisible: isBalanceVisible)
+                    BudgetTile(budget: item.budget!, category: item.category, isBalanceVisible: isBalanceVisible,
+                               startsFull: !pocketsSettled && !reduceMotion)
                         .background { RoundedRectangle(cornerRadius: 16).fill(flash(item)).padding(-6) }
                         .animation(.easeInOut(duration: 0.7), value: flashId)
                 }
@@ -334,6 +334,12 @@ struct BudgetListView: View {
         .padding(.horizontal, 20)
         .padding(.top, 12)
         .padding(.bottom, 8)
+        .task {
+            // the page fades in with full pockets, then they all drop to what is left
+            guard !pocketsSettled else { return }
+            try? await Task.sleep(for: .milliseconds(320))
+            pocketsSettled = true
+        }
     }
 
     /// The tint on a budget that was just added.
@@ -341,36 +347,43 @@ struct BudgetListView: View {
         (flashId == item.category.id ? Color.appPrimary.opacity(0.1) : .clear)
     }
 
-    /// A category without a budget: tap to set one, starting on the amount.
-    private func unsetRow(_ category: Category) -> some View {
-        let average = viewModel.threeMonthAverage(categoryId: category.id)
-        return HStack(alignment: .top, spacing: 14) {
-            Image(systemName: category.icon ?? "tag")
-                .font(.system(size: 20))
-                .foregroundStyle(Color.appTextSecondary)
-                .frame(width: 24)
-            VStack(alignment: .leading, spacing: 9) {
-                Text(category.name)
-                    .font(.app(16, weight: .medium))
-                    .foregroundStyle(Color.appText)
-                    .lineLimit(1)
-                // the same bar as a budget row, still empty
-                SegmentBar(value: 0, replays: false)
-                Text(average > 0
-                     ? L("Rata-rata 3 bulan %@", isBalanceVisible ? average.formattedAsCurrency() : "Rp" + hiddenAmount)
-                     : L("Belum dipakai"))
-                    .font(.app(13))
-                    .foregroundStyle(Color.appTextSecondary)
-                    .monospacedDigit()
-                    .lineLimit(1)
+    /// The categories without a budget, the ones used most first: tap to set one, starting on the amount.
+    private var unsetPockets: some View {
+        let usual = unsetItems.map { (category: $0.category, average: viewModel.threeMonthAverage(categoryId: $0.category.id)) }
+            .sorted { $0.average > $1.average }
+        return ScrollView(.horizontal) {
+            HStack(alignment: .top, spacing: 0) {
+                ForEach(usual, id: \.category.id) { category, average in
+                    Button { requestAdd(category) } label: { unsetTile(category, average: average) }
+                        .buttonStyle(PressScaleStyle())
+                }
             }
-            Spacer(minLength: 8)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color.appTextTertiary)
-                .padding(.top, 4)
+            .padding(.vertical, 12)
         }
-        .padding(.vertical, 13)
+        .contentMargins(.horizontal, 20, for: .scrollContent)
+        .scrollIndicators(.hidden)
+    }
+
+    private func unsetTile(_ category: Category, average: Double) -> some View {
+        VStack(spacing: 2) {
+            PocketOutline()
+                .stroke(Color.appBorder, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, dash: [5, 4]))
+                .overlay { Image(systemName: category.icon ?? "tag").font(.system(size: 21)).foregroundStyle(Color.appTextTertiary).offset(y: 2) }
+                .frame(width: 66, height: 62)
+                .padding(.bottom, 6)
+                .accessibilityHidden(true)
+            Text(category.name)
+                .scaledFont(13, weight: .medium)
+                .foregroundStyle(Color.appText)
+            Text(average > 0 ? L("Biasa %@", isBalanceVisible ? average.abbreviatedRupiah() : hiddenAmount) : L("Belum dipakai"))
+                .scaledFont(13)
+                .foregroundStyle(Color.appTextSecondary)
+        }
+        .monospacedDigit()
+        .lineLimit(1)
+        .minimumScaleFactor(0.85)
+        .padding(.horizontal, 2)
+        .frame(width: unsetWidth)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityHint("Atur budget")
@@ -400,31 +413,60 @@ struct BudgetListView: View {
         }
     }
 
-    /// Placeholder rows while budgets load.
+    /// Placeholder in the shape of the page while budgets load: the total, then pockets or rows.
     private var budgetSkeleton: some View {
-        VStack(spacing: 0) {
-            ForEach([0.46, 0.58, 0.40, 0.62, 0.50], id: \.self) { share in
-                HStack(spacing: 14) {
-                    Circle().fill(Color.appFill).frame(width: 40, height: 40)
-                    GeometryReader { geo in
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack {
-                                SkeletonBlock(width: geo.size.width * share, height: 14, radius: 7)
-                                Spacer()
-                                SkeletonBlock(width: geo.size.width * 0.22, height: 14, radius: 7)
-                            }
-                            SkeletonBlock(height: 4, radius: 2)
-                            SkeletonBlock(width: geo.size.width * 0.55, height: 11, radius: 6)
-                        }
-                        .frame(maxHeight: .infinity)
-                    }
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                SkeletonBlock(width: 170, height: 14, radius: 7)
+                SkeletonBlock(width: 230, height: 44, radius: 12).padding(.top, 14)
+                SkeletonBlock(height: 6, radius: 3).padding(.top, 24)
+                SkeletonBlock(width: 280, height: 14, radius: 7).padding(.top, 18)
+                SkeletonBlock(width: 120, height: 14, radius: 7).padding(.top, 9)
+                SkeletonBlock(width: 130, height: 18, radius: 9).padding(.top, 44)
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 24)
+            if showsList { skeletonRows } else { skeletonPockets }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Memuat")
+    }
+
+    private var skeletonPockets: some View {
+        LazyVGrid(columns: Self.columns, spacing: 22) {
+            ForEach(0..<9, id: \.self) { _ in
+                VStack(spacing: 7) {
+                    PocketOutline().fill(Color.appFill).shimmer().clipShape(PocketOutline())
+                        .frame(width: 66, height: 62)
+                    SkeletonBlock(width: 76, height: 12, radius: 6)
+                    SkeletonBlock(width: 58, height: 12, radius: 6)
                 }
-                .frame(height: 80)
-                .padding(.horizontal, 24)
             }
         }
-        .padding(.top, 14)
-        .accessibilityLabel("Memuat")
+        .padding(.horizontal, 20)
+        .padding(.top, 24)
+    }
+
+    private var skeletonRows: some View {
+        VStack(spacing: 0) {
+            ForEach(0..<5, id: \.self) { _ in
+                HStack(alignment: .top, spacing: 14) {
+                    SkeletonBlock(width: 24, height: 24, radius: 8)
+                    VStack(alignment: .leading, spacing: 9) {
+                        HStack {
+                            SkeletonBlock(width: 120, height: 14, radius: 7)
+                            Spacer()
+                            SkeletonBlock(width: 64, height: 14, radius: 7)
+                        }
+                        SkeletonBlock(height: 8, radius: 2)
+                        SkeletonBlock(width: 150, height: 11, radius: 6)
+                    }
+                }
+                .padding(.vertical, 13)
+            }
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 12)
     }
 
     private func budgetDetailDestination(for item: BudgetListItem) -> BudgetDetailView {
@@ -469,11 +511,12 @@ private struct BudgetTile: View {
     let budget: Budget
     let category: Category
     let isBalanceVisible: Bool
+    let startsFull: Bool
 
     var body: some View {
         let figures = BudgetFigures(budget: budget, isVisible: isBalanceVisible)
         VStack(spacing: 2) {
-            BudgetPocket(icon: category.icon ?? "tag", left: 1 - budget.progress, color: figures.color)
+            BudgetPocket(icon: category.icon ?? "tag", left: startsFull ? 1 : 1 - budget.progress, color: figures.color)
                 .padding(.bottom, 6)
             Text(category.name)
                 .scaledFont(13, weight: .medium)

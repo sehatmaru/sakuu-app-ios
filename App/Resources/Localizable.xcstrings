@@ -5849,6 +5849,16 @@
         }
       }
     },
+    "Biasa %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usually %@"
+          }
+        }
+      }
+    },
     "Biaya pelunasan": {
       "localizations": {
         "en": {
@@ -6385,16 +6395,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your budget and summary start when your pay arrives, not on the 1st. You can skip this."
-          }
-        }
-      }
-    },
-    "Budget dihitung per kategori. Tiap periode mulai dari nol, sisa tidak terbawa ke periode berikutnya.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Budgets are counted per category. Each period starts from zero; leftovers don't carry over."
           }
         }
       }
@@ -26927,6 +26927,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Each payday period is compared with your earlier average, with short findings that are easy to read."
+          }
+        }
+      }
+    },
+    "Tiap periode mulai dari nol. Sisa tidak terbawa ke periode berikutnya.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each period starts from zero. What is left does not carry over to the next one."
           }
         }
       }
