@@ -335,7 +335,7 @@ struct SmartTrackerHomeOverlay: View {
                 Button { secondary(n) } label: {
                     Text(L(n.secondaryTitle)).font(.app(15, weight: .medium)).foregroundStyle(Color.appText)
                         .padding(.horizontal, 16).frame(height: 36)
-                        .overlay(Capsule().strokeBorder(Color(light: 0xD2D2D7, dark: 0x48484A), lineWidth: 1))
+                        .overlay(Capsule().strokeBorder(Color(light: 0xD2D2D7, dark: 0x505050), lineWidth: 1))
                 }
             }
             .padding(.leading, 34)

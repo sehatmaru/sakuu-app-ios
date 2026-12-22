@@ -665,7 +665,7 @@ private struct StatChip: View {
             Text(title).font(.app(14)).lineLimit(1)
                 .foregroundStyle(isOn ? Color.appBackground : Color.appText)
                 .padding(.horizontal, 14).frame(height: 36)
-                .background(isOn ? Color.appText : Color(light: 0xF2F2F4, dark: 0x2C2C2E), in: Capsule())
+                .background(isOn ? Color.appText : Color(light: 0xF2F2F4, dark: 0x363636), in: Capsule())
         }
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }

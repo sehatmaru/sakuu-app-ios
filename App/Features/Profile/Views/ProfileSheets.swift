@@ -111,11 +111,11 @@ struct ThemeSheet: View {
 
     private func mock(dark: Bool) -> some View {
         VStack(alignment: .leading, spacing: 7) {
-            RoundedRectangle(cornerRadius: 3).fill(dark ? Color(light: 0x3A3A3C, dark: 0x3A3A3C) : Color(light: 0xE5E5EA, dark: 0x3A3A3C))
+            RoundedRectangle(cornerRadius: 3).fill(dark ? Color(light: 0x404040, dark: 0x404040) : Color(light: 0xE5E5EA, dark: 0x404040))
                 .frame(width: 40, height: 5)
-            RoundedRectangle(cornerRadius: 4).fill(dark ? .white : Color(light: 0x111111, dark: 0xF5F5F7))
+            RoundedRectangle(cornerRadius: 4).fill(dark ? .white : Color(light: 0x111111, dark: 0xEFEFEF))
                 .frame(width: 78, height: 14)
-            RoundedRectangle(cornerRadius: 3).fill(dark ? Color(light: 0x3A3A3C, dark: 0x3A3A3C) : Color(light: 0xE5E5EA, dark: 0x3A3A3C))
+            RoundedRectangle(cornerRadius: 3).fill(dark ? Color(light: 0x404040, dark: 0x404040) : Color(light: 0xE5E5EA, dark: 0x404040))
                 .frame(width: 54, height: 5)
             Spacer(minLength: 0)
             Capsule().fill(dark ? Color(light: 0x2FB57C, dark: 0x2FB57C) : Color(light: 0x16875A, dark: 0x16875A))
@@ -123,7 +123,7 @@ struct ThemeSheet: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(dark ? Color(light: 0x000000, dark: 0x000000) : Color(light: 0xFFFFFF, dark: 0xFFFFFF))
+        .background(dark ? Color(light: 0x191919, dark: 0x191919) : Color(light: 0xFFFFFF, dark: 0xFFFFFF))
     }
 
     /// The triangle that reveals the dark mockup at the bottom-right.
@@ -408,7 +408,7 @@ struct ExportSheet: View {
     @AppStorage("memberSince") private var memberSince: Double = Date().timeIntervalSince1970
 
     /// The sheet is dark grey in dark mode, so the usual fill would vanish into it: a lighter grey there.
-    private static let fill = Color(light: 0xF2F2F4, dark: 0x2C2C2E)
+    private static let fill = Color(light: 0xF2F2F4, dark: 0x363636)
 
     enum Format: Identifiable { case csv, pdf; var id: Self { self } }
 

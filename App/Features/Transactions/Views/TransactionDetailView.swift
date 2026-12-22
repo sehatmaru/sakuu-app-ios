@@ -660,7 +660,7 @@ struct TransactionDetailView: View {
             }
             Image(systemName: "chevron.right")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color(light: 0xC7C7CC, dark: 0x48484A))
+                .foregroundStyle(Color(light: 0xC7C7CC, dark: 0x505050))
                 .opacity(canChange ? 1 : 0)
         }
         .frame(height: 50)
@@ -723,7 +723,7 @@ struct TransactionDetailView: View {
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.right")
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Color(light: 0xC7C7CC, dark: 0x48484A))
+                            .foregroundStyle(Color(light: 0xC7C7CC, dark: 0x505050))
                     }
                     .foregroundStyle(Color.appError)
                     .frame(height: 50)

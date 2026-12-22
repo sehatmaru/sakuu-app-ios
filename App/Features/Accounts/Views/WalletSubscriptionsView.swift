@@ -130,7 +130,7 @@ struct WalletSubscriptionsView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
-        .background(Color(light: 0xF7F7F8, dark: 0x1C1C1E), in: RoundedRectangle(cornerRadius: 16))
+        .background(Color(light: 0xF7F7F8, dark: 0x2A2A2A), in: RoundedRectangle(cornerRadius: 16))
         .padding(.horizontal, 24)
         .padding(.top, 8)
         .animation(.settle(0.4), value: monthlyTotal)
@@ -212,7 +212,7 @@ struct WalletSubscriptionsView: View {
         let isToday = monthOffset == 0 && day == today
         let isPast = monthOffset == 0 && day < today
         let dots: [Color] = ((isDueDay(day) ? [Self.dueColor] : []) + subscriptions(on: day).map { _ in Color.appPrimary })
-        let text: Color = isOn ? .appBackground : isToday ? .appPrimary : isPast ? Color(light: 0xA1A1A6, dark: 0x636366) : .appText
+        let text: Color = isOn ? .appBackground : isToday ? .appPrimary : isPast ? Color(light: 0xA1A1A6, dark: 0x787878) : .appText
         return Button {
             withAnimation(.settle(0.35)) { selectedDay = day }
         } label: {

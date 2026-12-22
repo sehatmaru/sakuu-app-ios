@@ -507,7 +507,7 @@ struct AddWalletView: View {
                     .fill(fill)
                     .frame(width: 62, height: 62)
                     .overlay(logo())
-                    .overlay(Circle().strokeBorder(Color(light: 0xE5E5EA, dark: 0x3A3A3C), lineWidth: selected ? 0 : 1))
+                    .overlay(Circle().strokeBorder(Color(light: 0xE5E5EA, dark: 0x404040), lineWidth: selected ? 0 : 1))
                     .background(Circle().stroke(ring, lineWidth: selected ? 2 : 0).padding(-3))
                     .scaleEffect(selected ? 1.06 : 1)
                     .animation(.spring(duration: 0.42, bounce: 0.5), value: selected)
@@ -561,7 +561,7 @@ struct AddWalletView: View {
             .padding(.trailing, 12)
             .frame(height: 44)
             .background(Color.appBackground, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(on ? Color.appPrimary : Color(light: 0xE5E5EA, dark: 0x3A3A3C), lineWidth: on ? 2 : 1))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(on ? Color.appPrimary : Color(light: 0xE5E5EA, dark: 0x404040), lineWidth: on ? 2 : 1))
             .scaleEffect(on ? 1.04 : 1)
             .animation(.spring(duration: 0.38, bounce: 0.5), value: on)
         }
@@ -581,7 +581,7 @@ struct AddWalletView: View {
                             .padding(.horizontal, 16)
                             .frame(height: 38)
                             .background(on ? Color.appPrimary : Color.appBackground, in: Capsule())
-                            .overlay(Capsule().strokeBorder(on ? Color.appPrimary : Color(light: 0xE5E5EA, dark: 0x3A3A3C)))
+                            .overlay(Capsule().strokeBorder(on ? Color.appPrimary : Color(light: 0xE5E5EA, dark: 0x404040)))
                     }
                     .buttonStyle(.plain)
                     .animation(.easeInOut(duration: 0.22), value: on)
@@ -689,7 +689,7 @@ struct AddWalletView: View {
                         }
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(isValid ? Color.appPrimary : Color(light: 0xC7C7CC, dark: 0x48484A), in: RoundedRectangle(cornerRadius: 14))
+                        .background(isValid ? Color.appPrimary : Color(light: 0xC7C7CC, dark: 0x505050), in: RoundedRectangle(cornerRadius: 14))
                         .animation(.easeInOut(duration: 0.3), value: isValid)
                     }
                     .buttonStyle(PressScaleStyle())
@@ -798,7 +798,7 @@ struct AddWalletView: View {
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity)
             .frame(height: 52)
-            .background(enabled ? Color.appPrimary : Color(light: 0xC7C7CC, dark: 0x48484A), in: Capsule())
+            .background(enabled ? Color.appPrimary : Color(light: 0xC7C7CC, dark: 0x505050), in: Capsule())
             .animation(.easeInOut(duration: 0.26), value: enabled)
         }
         .buttonStyle(PressScaleStyle())

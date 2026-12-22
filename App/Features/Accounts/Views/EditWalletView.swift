@@ -121,7 +121,7 @@ struct EditWalletView: View {
     @State private var failMessage: String?
     @FocusState private var nameFocused: Bool
 
-    private static let faint = Color(light: 0xC7C7CC, dark: 0x48484A)
+    private static let faint = Color(light: 0xC7C7CC, dark: 0x505050)
 
     private var isCredit: Bool { account.type == .credit }
     private var isCash: Bool { account.type == .cash }
@@ -512,7 +512,7 @@ struct EditWalletView: View {
             .fill(.white)
             .frame(width: 32, height: 22)
             .overlay(content())
-            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Color(light: 0xE5E5EA, dark: 0x3A3A3C)))
+            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Color(light: 0xE5E5EA, dark: 0x404040)))
     }
 
     @ViewBuilder
@@ -575,7 +575,7 @@ struct EditWalletView: View {
                             .fill(.white)
                             .frame(width: 62, height: 62)
                             .overlay(Image(p.id).resizable().scaledToFit().frame(width: 42, height: 24))
-                            .overlay(Circle().strokeBorder(Color(light: 0xE5E5EA, dark: 0x3A3A3C), lineWidth: on ? 0 : 1))
+                            .overlay(Circle().strokeBorder(Color(light: 0xE5E5EA, dark: 0x404040), lineWidth: on ? 0 : 1))
                             .background(Circle().stroke(ring, lineWidth: on ? 2 : 0).padding(-3))
                             .scaleEffect(on ? 1.06 : 1)
                             .animation(.spring(duration: 0.42, bounce: 0.5), value: on)
@@ -600,7 +600,7 @@ struct EditWalletView: View {
                 Button { pickNetwork(net.id) } label: {
                     HStack(spacing: 14) {
                         RoundedRectangle(cornerRadius: 6)
-                            .fill(Color(light: 0xF7F7F8, dark: 0x2C2C2E))
+                            .fill(Color(light: 0xF7F7F8, dark: 0x363636))
                             .frame(width: 48, height: 32)
                             .overlay(networkLogo(net.id, width: 36, height: 20, gpnSize: 12))
                         Text(net.label).font(.app(16, weight: on ? .semibold : .regular))
@@ -984,7 +984,7 @@ struct EditWalletView: View {
 
 /// Full-width row that greys in while pressed (the design's :active fill).
 private struct RowHighlightStyle: ButtonStyle {
-    var tint = Color(light: 0xF7F7F8, dark: 0x1C1C1E)
+    var tint = Color(light: 0xF7F7F8, dark: 0x2A2A2A)
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label

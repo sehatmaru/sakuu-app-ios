@@ -444,7 +444,7 @@ struct TypePill: View {
             let width = (geo.size.width - 8) / CGFloat(max(options.count, 1))
             ZStack(alignment: .leading) {
                 // same segment as Ekspor data: a grey track, the chosen side in the sheet's own colour
-                Capsule().fill(Color(light: 0xF2F2F4, dark: 0x2C2C2E))
+                Capsule().fill(Color(light: 0xF2F2F4, dark: 0x363636))
                 Capsule()
                     .fill(Color.appBackground)
                     .frame(width: width, height: geo.size.height - 8)

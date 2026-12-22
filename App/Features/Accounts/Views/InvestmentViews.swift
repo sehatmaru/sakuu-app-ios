@@ -2,8 +2,8 @@ import SwiftUI
 import Charts
 
 enum InvestmentUI {
-    static let box = Color(light: 0xF7F7F8, dark: 0x1C1C1E)
-    static let line = Color(light: 0xEDEDF0, dark: 0x2C2C2E)
+    static let box = Color(light: 0xF7F7F8, dark: 0x2A2A2A)
+    static let line = Color(light: 0xEDEDF0, dark: 0x363636)
     static let errFill = Color(light: 0xFDECEA, dark: 0x3A1C1A)
     static let warnFill = Color(light: 0xFFF1E8, dark: 0x3A2316)
     static let warnInk = Color(light: 0xC2410C, dark: 0xFFB340)

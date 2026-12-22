@@ -8,7 +8,8 @@ final class ShareViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemBackground
+        // the app's dark sheet grey (AppColor is not part of this target)
+        view.backgroundColor = UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 42 / 255, alpha: 1) : .white }
         label.text = "Mengirim ke Sakuu…"
         label.textAlignment = .center
         label.numberOfLines = 0

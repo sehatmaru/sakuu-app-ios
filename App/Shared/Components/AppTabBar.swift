@@ -7,6 +7,8 @@ enum Haptics {
     static func add() { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
     /// Landing on Beranda after the app opens.
     static func welcome() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+    /// A pull passes the point where letting go acts.
+    static func snap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
     /// Signing out.
     static func logout() { UINotificationFeedbackGenerator().notificationOccurred(.warning) }
 }
@@ -87,8 +89,8 @@ extension View {
     @ViewBuilder
     func glassCapsule() -> some View {
         if #available(iOS 26, *) {
-            // a lighter grey than the page, so the capsule stands off it in dark instead of sinking into the black
-            glassEffect(.regular.tint(Color(light: 0xFFFFFF, dark: 0x3A3A3C).opacity(0.6)).interactive(), in: Capsule())
+            // a lighter grey than the page, so the capsule stands off it in dark instead of sinking into it
+            glassEffect(.regular.tint(Color(light: 0xFFFFFF, dark: 0x404040).opacity(0.6)).interactive(), in: Capsule())
         } else {
             background(.regularMaterial, in: Capsule())
                 .overlay(Capsule().strokeBorder(Color.primary.opacity(0.08), lineWidth: 1))

@@ -438,7 +438,7 @@ struct CategoryFormView: View {
                             .foregroundStyle(budgetAmount > 0 ? Color.appText : Color.appPrimary)
                         Image(systemName: "chevron.right")
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Color(light: 0xC7C7CC, dark: 0x48484A))
+                            .foregroundStyle(Color(light: 0xC7C7CC, dark: 0x505050))
                     }
                     .monospacedDigit()
                     .frame(minHeight: 60)
@@ -658,7 +658,7 @@ private struct BudgetAmountSheet: View {
                     Text(Double(amount).formattedAsDigits())
                         .font(.app(48, weight: .light))
                         .tracking(-1.8)
-                        .foregroundStyle(amount > 0 ? Color.appText : Color(light: 0xC7C7CC, dark: 0x48484A))
+                        .foregroundStyle(amount > 0 ? Color.appText : Color(light: 0xC7C7CC, dark: 0x505050))
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                         .contentTransition(.numericText())

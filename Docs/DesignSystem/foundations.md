@@ -15,18 +15,17 @@ Semua lewat `Color.app...`. Pasangan (terang / gelap), kecuali dicatat lain.
 | `appSuccess` | = `appPrimary` | | Status berhasil |
 | `appWarning` | #C4610A | #F0913A | Peringatan |
 | `appError` | #D93636 | #FF5C5C | Galat, tindakan merusak, hitungan hapus |
-| `appText` | #111111 | #F5F5F7 | Teks utama |
-| `appBody` | #3A3A3C | #D1D1D6 | Teks isi panjang |
-| `appTextSecondary` | #6E6E73 | #98989D | Keterangan, subjudul |
-| `appTextTertiary` | #A1A1A6 | #636366 | Placeholder, chevron, penunjuk lemah |
-| `appBackground` | sistem | sistem | Latar halaman |
-| `appGroupedBackground` | sistem | sistem | Latar halaman berkelompok |
-| `appCardBackground` | sistem | sistem | Latar kartu berkelompok |
-| `appFill` | #F2F2F4 | #1C1C1E | Isian abu: kartu pilihan, kolom cari, tombol bulat |
-| `appSheetField` | #F2F2F4 | #2C2C2E | Kotak di dalam sheet (kode undangan, info) |
-| `appSeparator` | #F2F2F4 | #2C2C2E | Pemisah baris di daftar |
-| `appDivider` | #EDEDF0 | #38383A | Pemisah seksi, jalur progres |
-| `appBorder` | #D2D2D7 | #48484A | Garis tepi tipis (dipakai hemat) |
+| `appText` | #111111 | #EFEFEF | Teks utama |
+| `appBody` | #404040 | #D1D1D6 | Teks isi panjang |
+| `appTextSecondary` | #6E6E73 | #A3A3A3 | Keterangan, subjudul |
+| `appTextTertiary` | #A1A1A6 | #787878 | Placeholder, chevron, penunjuk lemah |
+| `appBackground` | #FFFFFF | #191919, di sheet #2A2A2A | Latar halaman dan sheet |
+| `appCardBackground` | #FFFFFF | #2A2A2A, di sheet #363636 | Latar kartu berkelompok |
+| `appFill` | #F2F2F4 | #2A2A2A | Isian abu: kartu pilihan, kolom cari, tombol bulat |
+| `appSheetField` | #F2F2F4 | #363636 | Kotak di dalam sheet (kode undangan, info) |
+| `appSeparator` | #F2F2F4 | #363636 | Pemisah baris di daftar |
+| `appDivider` | #EDEDF0 | #404040 | Pemisah seksi, jalur progres |
+| `appBorder` | #D2D2D7 | #505050 | Garis tepi tipis (dipakai hemat) |
 | `appInvestment` | #946200 | #E0A93B | Dompet investasi |
 | `appInvestmentTint` | #FBF3E2 | #2A2415 | Latar lembut investasi |
 | `appInvestmentPanel` | #946200 | #946200 | Panel emas di belakang teks putih |
@@ -34,6 +33,7 @@ Semua lewat `Color.app...`. Pasangan (terang / gelap), kecuali dicatat lain.
 | `appExpense` | = `appText` | | Nominal pengeluaran (netral, bukan merah) |
 
 Aturan:
+- Tangga abu gelap: halaman #191919, isian dan sheet #2A2A2A, kotak di dalam sheet #363636, pemisah #404040, garis tepi #505050. Jangan hitam pekat, jangan `systemBackground`.
 - Hanya pemasukan yang diwarnai. Pengeluaran tetap warna teks.
 - Teks di atas warna isian memakai warna teks, bukan hijau, kecuali chip hijau (`appPrimaryText`).
 - Tint status (notice, sheet): warna nada pada sekitar 9% opasitas; lihat `components.md` (NoticeCard, SmartSheetTone).

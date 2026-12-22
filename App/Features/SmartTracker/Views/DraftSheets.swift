@@ -198,7 +198,7 @@ struct DraftAmountSheet: View {
                 Text("Rp").font(.app(26)).foregroundStyle(Color.appTextSecondary).padding(.top, 10)
                 Text(Double(amount).formattedAsDigits())
                     .font(.app(72, weight: .light)).tracking(-2.5)
-                    .foregroundStyle(amount > 0 ? Color.appText : Color(light: 0xC7C7CC, dark: 0x48484A))
+                    .foregroundStyle(amount > 0 ? Color.appText : Color(light: 0xC7C7CC, dark: 0x505050))
                     .lineLimit(1).minimumScaleFactor(0.4).contentTransition(.numericText())
             }
             .monospacedDigit()

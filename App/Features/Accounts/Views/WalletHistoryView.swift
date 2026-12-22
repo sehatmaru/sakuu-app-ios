@@ -69,11 +69,11 @@ struct WalletHistoryView: View {
         let card = account.isCreditCard
         return HStack(spacing: 0) {
             flowLabel(card ? L("Terpakai bulan ini") : L("Keluar bulan ini"), flow.out, color: .appText)
-            Rectangle().fill(Color(light: 0xE5E5EA, dark: 0x3A3A3C)).frame(width: 1)
+            Rectangle().fill(Color(light: 0xE5E5EA, dark: 0x404040)).frame(width: 1)
             flowLabel(card ? L("Dibayar bulan ini") : L("Masuk bulan ini"), flow.in, color: .appPrimary)
         }
         .fixedSize(horizontal: false, vertical: true)
-        .background(Color(light: 0xF7F7F8, dark: 0x1C1C1E), in: RoundedRectangle(cornerRadius: 16))
+        .background(Color(light: 0xF7F7F8, dark: 0x2A2A2A), in: RoundedRectangle(cornerRadius: 16))
         .padding(.top, 8)
     }
 

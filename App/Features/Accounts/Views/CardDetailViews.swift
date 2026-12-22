@@ -1,7 +1,7 @@
 import SwiftUI
 
 private enum CardUI {
-    static let box = Color(light: 0xF7F7F8, dark: 0x1C1C1E)
+    static let box = Color(light: 0xF7F7F8, dark: 0x2A2A2A)
     static let warmFill = Color(light: 0xFFF1E8, dark: 0x3A2316)
     static let warmInk = Color(light: 0xC2410C, dark: 0xFFA05C)
 

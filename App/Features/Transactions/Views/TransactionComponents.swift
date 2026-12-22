@@ -152,7 +152,7 @@ struct DayPicker: View {
                 Text("\(calendar.component(.day, from: day))")
                     .font(.app(16, weight: isOn || isToday ? .semibold : .regular))
                     .monospacedDigit()
-                    .foregroundStyle(isOn ? Color.white : isFuture ? Color(light: 0xC7C7CC, dark: 0x48484A) : Color.appText)
+                    .foregroundStyle(isOn ? Color.white : isFuture ? Color(light: 0xC7C7CC, dark: 0x505050) : Color.appText)
                     .frame(width: 38, height: 38)
                     .background(isOn ? color : .clear, in: Circle())
                     .overlay {
@@ -246,7 +246,7 @@ struct SaveKey: View {
             }
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(isEnabled ? color : Color(light: 0xC7C7CC, dark: 0x48484A), in: RoundedRectangle(cornerRadius: 14))
+            .background(isEnabled ? color : Color(light: 0xC7C7CC, dark: 0x505050), in: RoundedRectangle(cornerRadius: 14))
             .animation(.easeInOut(duration: 0.4), value: isEnabled)
         }
         .buttonStyle(PressScaleStyle())
@@ -283,7 +283,7 @@ struct KeyStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             // Dark fill is a step lighter than sheets (#1C1C1E) so keys stay visible there too.
-            .background(configuration.isPressed ? Color(light: 0xE5E5EA, dark: 0x48484A) : Color(light: 0xF7F7F8, dark: 0x2C2C2E),
+            .background(configuration.isPressed ? Color(light: 0xE5E5EA, dark: 0x505050) : Color(light: 0xF7F7F8, dark: 0x363636),
                         in: RoundedRectangle(cornerRadius: 12))
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }

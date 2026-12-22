@@ -10,7 +10,7 @@ struct TrialEndedSheet: View {
     @State private var ticksShown = false
 
     /// Darker sheet in dark mode: the card must be lighter than the sheet to show.
-    private static let card = Color(light: 0xF2F2F4, dark: 0x2C2C2E)
+    private static let card = Color(light: 0xF2F2F4, dark: 0x363636)
     private static let tickShades: [Double] = [1, 0.6, 0.3]
     private static let tickCount = 30
 

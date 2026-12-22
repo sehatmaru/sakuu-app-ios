@@ -280,7 +280,7 @@ private struct IntroDots: View {
     let reduce: Bool
 
     private var dots: [(x: CGFloat, y: CGFloat, size: CGFloat, color: Color)] {
-        let tint = Color.appPrimary.opacity(0.12), grey = Color(light: 0xE5E5EA, dark: 0x38383A)
+        let tint = Color.appPrimary.opacity(0.12), grey = Color(light: 0xE5E5EA, dark: 0x404040)
         switch index {
         case 0: return [(208, 338, 18, tint), (302, 350, 10, grey), (-20, 70, 14, tint), (346, 196, 12, .appPrimary)]
         case 1: return [(-18, 150, 22, grey), (336, 96, 14, tint), (-14, 60, 10, .appPrimary)]
@@ -311,7 +311,7 @@ private struct IntroDots: View {
 
 private struct IntroDraftCard: View {
     let sample: IntroSample
-    private let soft = Color(light: 0xF7F7F8, dark: 0x1C1C1E)
+    private let soft = Color(light: 0xF7F7F8, dark: 0x2A2A2A)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -404,12 +404,12 @@ private struct IntroSmartScene: View {
     @State private var loop: Task<Void, Never>?
 
     private var sample: IntroSample { Self.samples[shown] }
-    private let soft = Color(light: 0xF7F7F8, dark: 0x1C1C1E)
+    private let soft = Color(light: 0xF7F7F8, dark: 0x2A2A2A)
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             RoundedRectangle(cornerRadius: 20)
-                .strokeBorder(Color(light: 0xA1A1A6, dark: 0x636366), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
+                .strokeBorder(Color(light: 0xA1A1A6, dark: 0x787878), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
                 .frame(width: 342, height: 150)
                 .overlay { Text("Draf muncul di sini").font(.app(14)).foregroundStyle(Color.appTextSecondary) }
                 .opacity(cardIn ? 0 : 1)
@@ -648,7 +648,7 @@ private struct IntroWalletsScene: View {
                 Spacer()
                 Text(L(r.label)).font(.app(13, weight: j == 0 ? .regular : .medium)).foregroundStyle(r.labelColor)
             }
-            SegmentTrack(count: 30, filled: barsOn ? r.filled : 0, color: r.color, track: Color(light: 0xE5E5EA, dark: 0x38383A),
+            SegmentTrack(count: 30, filled: barsOn ? r.filled : 0, color: r.color, track: Color(light: 0xE5E5EA, dark: 0x404040),
                          delay: reduce ? 0 : Double(j) * 0.14, step: reduce ? 0 : 0.016)
                 .frame(height: 8)
         }
@@ -955,7 +955,7 @@ private struct IntroInsightScene: View {
                 ForEach(values.indices, id: \.self) { i in
                     let last = i == values.count - 1
                     RoundedRectangle(cornerRadius: 8)
-                        .fill(last ? Color.appText : Color(light: 0xE5E5EA, dark: 0x38383A))
+                        .fill(last ? Color.appText : Color(light: 0xE5E5EA, dark: 0x404040))
                         .frame(height: grown ? chartHeight * values[i] / maxValue : 6)
                         .frame(width: 58)
                         .animation(reduce ? nil : .sp(120, 14).delay(Double(i) * 0.09), value: grown)

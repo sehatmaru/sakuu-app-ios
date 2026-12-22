@@ -63,7 +63,7 @@ struct RepeatChoiceSheet: View {
                         .accessibilityAddTraits(option == selected ? .isSelected : [])
                     }
                 }
-                .background(Color(light: 0xF7F7F8, dark: 0x1C1C1E), in: RoundedRectangle(cornerRadius: 14))
+                .background(Color(light: 0xF7F7F8, dark: 0x2A2A2A), in: RoundedRectangle(cornerRadius: 14))
                 .clipShape(RoundedRectangle(cornerRadius: 14))
 
                 if let frequency = selected {
@@ -79,7 +79,7 @@ struct RepeatChoiceSheet: View {
                         Spacer(minLength: 0)
                     }
                     .padding(.horizontal, 16).padding(.vertical, 14)
-                    .background(Color(light: 0xF7F7F8, dark: 0x1C1C1E), in: RoundedRectangle(cornerRadius: 16))
+                    .background(Color(light: 0xF7F7F8, dark: 0x2A2A2A), in: RoundedRectangle(cornerRadius: 16))
                     .padding(.top, 14)
                     .transition(.opacity)
                 }

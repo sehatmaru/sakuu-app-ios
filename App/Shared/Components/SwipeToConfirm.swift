@@ -20,7 +20,7 @@ struct SwipeToConfirm: View {
     private static let height: CGFloat = 60
     private static let knob: CGFloat = 52
     private static let inset: CGFloat = 4
-    private static let greyKnob = Color(light: 0xC7C7CC, dark: 0x48484A)
+    private static let greyKnob = Color(light: 0xC7C7CC, dark: 0x505050)
     private static let greyLabel = Color(light: 0xA1A1A6, dark: 0x8E8E93)
 
     private var knobColor: Color { isEnabled || isDone ? color : Self.greyKnob }

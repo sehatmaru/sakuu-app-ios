@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The dark sheet is itself 1C1C1E, so tiles and the search field need a lighter fill to show there.
-private let pickerFill = Color(light: 0xF2F2F4, dark: 0x2C2C2E)
+private let pickerFill = Color(light: 0xF2F2F4, dark: 0x363636)
 
 /// The sheet shell for picking a wallet or category (design "Pilih Dompet Kategori" 6): title,
 /// a search field, then scrolling content. Opens half-height; pull up for the full list.

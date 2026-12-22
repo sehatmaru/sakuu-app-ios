@@ -364,7 +364,7 @@ struct QuickResultSheet: View {
                     Button { ignore(d) } label: {
                         Text("Abaikan").font(.app(15, weight: .medium)).foregroundStyle(Color.appText)
                             .padding(.horizontal, 20).frame(height: 44)
-                            .overlay(Capsule().strokeBorder(Color(light: 0xD2D2D7, dark: 0x48484A), lineWidth: 1))
+                            .overlay(Capsule().strokeBorder(Color(light: 0xD2D2D7, dark: 0x505050), lineWidth: 1))
                     }
                     Button { saveCard(d) } label: {
                         Text(d.isComplete ? L("Simpan") : L("Lengkapi dulu")).font(.app(15, weight: .semibold)).foregroundStyle(.white)

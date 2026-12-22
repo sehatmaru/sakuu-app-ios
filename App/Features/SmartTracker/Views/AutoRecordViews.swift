@@ -647,8 +647,8 @@ private struct ShortcutSheet: View {
     }
 
     /// The grey card behind the drawing, the white cards and chips on it: all three must differ in both themes.
-    private static let previewCard = Color(light: 0xF2F2F4, dark: 0x2C2C2E)
-    private static let chipFill = Color(light: 0xE3E3E8, dark: 0x3F3F42)
+    private static let previewCard = Color(light: 0xF2F2F4, dark: 0x363636)
+    private static let chipFill = Color(light: 0xE3E3E8, dark: 0x484848)
     private static let shortcutBlue = Color(light: 0x2F7DF6, dark: 0x4C93FF)
 
     /// The notification shortcut as Shortcuts draws it: the automation trigger, then the Record from notification action.

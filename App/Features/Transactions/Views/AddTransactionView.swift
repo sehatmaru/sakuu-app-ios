@@ -1165,7 +1165,7 @@ struct DetailRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             Image(systemName: isLocked ? "lock" : "chevron.right")
                 .font(.system(size: isLocked ? 14 : 13, weight: .semibold))
-                .foregroundStyle(Color(light: 0xC7C7CC, dark: 0x48484A))
+                .foregroundStyle(Color(light: 0xC7C7CC, dark: 0x505050))
                 .opacity(showsChevron ? 1 : 0)
                 .animation(.easeInOut(duration: 0.25), value: showsChevron)
         }
