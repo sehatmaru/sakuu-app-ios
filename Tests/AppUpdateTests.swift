@@ -65,4 +65,59 @@ final class AppUpdateTests: XCTestCase {
         XCTAssertEqual(release.notes(.new), ["baru"])
         XCTAssertEqual(release.notes(.fixed), [])
     }
+
+    // MARK: - Cards
+
+    private func release(_ fields: [String: Any]) throws -> AppRelease {
+        let base: [String: Any] = ["build": 10, "version": "1.0.0", "notes_id": [String](), "notes_en": [String]()]
+        return try JSONDecoder().decode(AppRelease.self, from: JSONSerialization.data(withJSONObject: base.merging(fields) { $1 }))
+    }
+
+    private func inLanguage(_ code: String, _ body: () throws -> Void) rethrows {
+        let old = UserDefaults.standard.string(forKey: "appLanguage")
+        UserDefaults.standard.set(code, forKey: "appLanguage")
+        defer { UserDefaults.standard.set(old, forKey: "appLanguage") }
+        try body()
+    }
+
+    func testOldNotesSplitIntoTitleAndDetail() throws {
+        try inLanguage("id") {
+            let cards = try release(["notes_id": ["Halaman Langganan: lihat paket: semua.", "Siri bahasa Inggris."],
+                                     "improved_id": ["Laporan PDF"]]).cards
+            XCTAssertEqual(cards, [ReleaseCard(title: "Halaman Langganan", detail: "Lihat paket: semua."),
+                                   ReleaseCard(title: "Siri bahasa Inggris"), ReleaseCard(title: "Laporan PDF")])
+        }
+    }
+
+    func testServerCardsWinAndFallBackToIndonesian() throws {
+        let indonesian: [[String: Any]] = [["icon": "mic", "title": "Kolom catat", "detail": "Tulis."]]
+        try inLanguage("en") {
+            let both = try release(["notes_id": ["lama"], "cards_id": indonesian, "cards_en": [["title": "Quick entry"]]])
+            XCTAssertEqual(both.cards, [ReleaseCard(title: "Quick entry")])
+            XCTAssertEqual(try release(["notes_id": ["lama"], "cards_id": indonesian, "cards_en": [Any]()]).cards.first?.title, "Kolom catat")
+            XCTAssertEqual(try release(["notes_id": ["lama"], "cards_id": NSNull()]).cards.first?.title, "lama")
+        }
+    }
+
+    func testHeadlineFallsBackToAFixThenTheVersion() throws {
+        try inLanguage("id") {
+            XCTAssertEqual(try release(["notes_id": ["Beranda baru: rapi."], "fixed_id": ["warna"]]).headline, "Beranda baru")
+            XCTAssertEqual(try release(["fixed_id": ["warna dompet Cash"]]).headline, "Warna dompet Cash")
+            let empty = try release([:])
+            XCTAssertEqual(empty.headline, "Versi 1.0.0 (10)")
+            XCTAssertFalse(empty.hasNotes)
+        }
+    }
+
+    func testFixesJoinAsPhrasesAndKeepOldSentencesApart() throws {
+        try inLanguage("id") {
+            XCTAssertNil(try release([:]).fixesLine)
+            XCTAssertEqual(try release(["fixed_id": ["a"]]).fixesLine, "Juga diperbaiki: a.")
+            XCTAssertEqual(try release(["fixed_id": ["a", "b", "c"]]).fixesLine, "Juga diperbaiki: a, b, dan c.")
+            XCTAssertEqual(try release(["fixed_id": ["Satu.", "Dua."]]).fixesLine, "Juga diperbaiki:\nSatu.\nDua.")
+        }
+        try inLanguage("en") {
+            XCTAssertEqual(try release(["fixed_id": ["a"], "fixed_en": ["x", "y"]]).fixesLine, "Also fixed: x and y.")
+        }
+    }
 }

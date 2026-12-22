@@ -12875,6 +12875,26 @@
         }
       }
     },
+    "Juga diperbaiki:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Also fixed:"
+          }
+        }
+      }
+    },
+    "Juga diperbaiki: %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Also fixed: %@."
+          }
+        }
+      }
+    },
     "Juga saat Sakuu Pro berhenti": {
       "localizations": {
         "en": {
@@ -21315,16 +21335,6 @@
         }
       }
     },
-    "Rata-ratamu %@.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You average %@."
-          }
-        }
-      }
-    },
     "Rekam notifikasi": {
       "localizations": {
         "en": {
@@ -29007,16 +29017,6 @@
         }
       }
     },
-    "Versi %@ (%lld) sudah tersedia. Kamu memakai %@ (%lld).": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Version %@ (%lld) is out. You're on %@ (%lld)."
-          }
-        }
-      }
-    },
     "Versi yang kamu pakai": {
       "localizations": {
         "en": {
@@ -30483,6 +30483,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "for %lld days left."
+          }
+        }
+      }
+    },
+    "versi %@ (%lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "version %@ (%lld)"
           }
         }
       }

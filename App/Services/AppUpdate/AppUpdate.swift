@@ -2,6 +2,34 @@ import Foundation
 import SwiftUI
 import Supabase
 
+/// One new thing in a build, shown as a card.
+struct ReleaseCard: Codable, Equatable, Sendable {
+    /// An SF Symbol name; the card has no icon when it is missing or unknown.
+    var icon: String?
+    let title: String
+    var detail: String?
+
+    init(icon: String? = nil, title: String, detail: String? = nil) {
+        self.icon = icon
+        self.title = title
+        self.detail = detail
+    }
+
+    /// A note from before cards: "Judul: penjelasan" splits at the first ": ", anything else is all title.
+    init(note: String) {
+        if let colon = note.range(of: ": ") {
+            self.init(title: String(note[..<colon.lowerBound]), detail: note[colon.upperBound...].capitalizingFirst)
+        } else {
+            self.init(title: note.droppingPeriod)
+        }
+    }
+}
+
+private extension StringProtocol {
+    var capitalizingFirst: String { prefix(1).uppercased() + dropFirst() }
+    var droppingPeriod: String { hasSuffix(".") ? String(dropLast()) : String(self) }
+}
+
 /// One build as the server lists it (`latest_release`, `release_history`).
 struct AppRelease: Codable, Identifiable, Equatable, Sendable {
     let build: Int
@@ -14,6 +42,9 @@ struct AppRelease: Codable, Identifiable, Equatable, Sendable {
     let improvedEn: [String]?
     let fixedId: [String]?
     let fixedEn: [String]?
+    /// Missing until the server has the columns; `cards` then builds them from the notes.
+    let cardsId: [ReleaseCard]?
+    let cardsEn: [ReleaseCard]?
     /// Only on `latest_release`: the highest build marked required, 0 when none.
     let requiredBuild: Int?
 
@@ -32,7 +63,29 @@ struct AppRelease: Codable, Identifiable, Equatable, Sendable {
         return id ?? []
     }
 
-    var hasNotes: Bool { Kind.allCases.contains { !notes($0).isEmpty } }
+    /// What is new, one card each, in the app language; Indonesian when the English ones are empty.
+    var cards: [ReleaseCard] {
+        if AppLanguage.code == "en", let cardsEn, !cardsEn.isEmpty { return cardsEn }
+        if let cardsId, !cardsId.isEmpty { return cardsId }
+        return (notes(.new) + notes(.improved)).map(ReleaseCard.init(note:))
+    }
+
+    /// The most important thing in this build, or its number when it has no notes.
+    var headline: String {
+        cards.first?.title ?? notes(.fixed).first?.droppingPeriod.capitalizingFirst ?? L("Versi %@ (%lld)", version, build)
+    }
+
+    /// "Juga diperbaiki: a, b, dan c." Older notes are whole sentences, which keep a line each. nil without fixes.
+    var fixesLine: String? {
+        let fixes = notes(.fixed)
+        guard !fixes.isEmpty else { return nil }
+        if fixes.contains(where: { $0.hasSuffix(".") }) { return ([L("Juga diperbaiki:")] + fixes).joined(separator: "\n") }
+        let formatter = ListFormatter()
+        formatter.locale = AppLanguage.locale
+        return L("Juga diperbaiki: %@.", formatter.string(from: fixes) ?? fixes.joined(separator: ", "))
+    }
+
+    var hasNotes: Bool { !cards.isEmpty || !notes(.fixed).isEmpty }
 
     var date: Date? { releasedAt.flatMap(Self.parse) }
 
@@ -45,6 +98,8 @@ struct AppRelease: Codable, Identifiable, Equatable, Sendable {
         case improvedEn = "improved_en"
         case fixedId = "fixed_id"
         case fixedEn = "fixed_en"
+        case cardsId = "cards_id"
+        case cardsEn = "cards_en"
         case requiredBuild = "required_build"
     }
 
