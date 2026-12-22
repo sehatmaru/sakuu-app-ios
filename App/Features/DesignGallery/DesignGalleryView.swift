@@ -24,6 +24,18 @@ struct DesignGalleryView: View {
     ]
     private let radii: [(CGFloat, String)] = [(24, "24 notice"), (20, "20 kartu"), (16, "16 isian"), (14, "14 kolom"), (12, "12 kotak"), (10, "10 chip")]
 
+    /// Twenty days of a thirty-day period, with one expense of `amount` every other day, against Rp1 jt.
+    private static func course(_ amount: Double) -> BudgetCourse {
+        let calendar = Calendar.current
+        let start = calendar.date(byAdding: .day, value: -19, to: calendar.startOfDay(for: Date())) ?? Date()
+        let end = calendar.date(byAdding: .day, value: 30, to: start) ?? Date()
+        let transactions = amount == 0 ? [] : stride(from: 0, to: 20, by: 2).map { day in
+            Transaction(id: "\(day)", accountId: "", counterpartyAccountId: nil, categoryId: nil, amount: amount, type: .expense,
+                        description: nil, note: nil, date: calendar.date(byAdding: .day, value: day, to: start) ?? start, delta: nil)
+        }
+        return BudgetCourse(transactions: transactions, limit: 1_000_000, interval: DateInterval(start: start, end: end))
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
@@ -101,6 +113,14 @@ struct DesignGalleryView: View {
                         BudgetPocket(icon: "book", left: 0.45, color: .appPrimary)
                         BudgetPocket(icon: "car", left: 0.12, color: .appWarning)
                         BudgetPocket(icon: "bag", left: 0, color: .appError)
+                        BudgetPocket(left: 0.6, color: .appPrimary, width: 36)
+                    }
+                }
+                section("Grafik budget") {
+                    VStack(spacing: 24) {
+                        ForEach([200_000.0, 90_000, 0], id: \.self) { amount in
+                            BudgetCourseChart(course: Self.course(amount), isEstimate: amount == 0, isVisible: true, picked: .constant(nil))
+                        }
                     }
                 }
                 section("Arus kas") {

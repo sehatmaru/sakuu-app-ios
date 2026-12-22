@@ -211,6 +211,16 @@
         }
       }
     },
+    "%@ dan %lld lainnya": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ and %lld others"
+          }
+        }
+      }
+    },
     "%@ dan saldonya (%@) akan keluar dari total saldo.": {
       "localizations": {
         "en": {
@@ -1852,9 +1862,21 @@
     "%lld transaksi": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld transactions"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld transaction"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld transactions"
+                }
+              }
+            }
           }
         }
       }
@@ -5759,6 +5781,16 @@
         }
       }
     },
+    "Berlaku tiap periode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applies every period"
+          }
+        }
+      }
+    },
     "Berlaku untuk": {
       "localizations": {
         "en": {
@@ -5975,6 +6007,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "You can show it again any time from Manage categories."
+          }
+        }
+      }
+    },
+    "Bisa pakai %1$@ sampai %2$@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can spend %1$@ until %2$@."
           }
         }
       }
@@ -6315,6 +6357,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The %@ budget is stopped."
+          }
+        }
+      }
+    },
+    "Budget %@, perkiraan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget %@, estimate"
           }
         }
       }
@@ -12641,16 +12693,6 @@
         }
       }
     },
-    "Jatah": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allowance"
-          }
-        }
-      }
-    },
     "Jatah ": {
       "localizations": {
         "en": {
@@ -14017,6 +14059,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "To"
+          }
+        }
+      }
+    },
+    "Ke %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to %@"
           }
         }
       }
@@ -16041,6 +16093,16 @@
         }
       }
     },
+    "Lewat budget": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Over budget"
+          }
+        }
+      }
+    },
     "Lewat budget %@.": {
       "localizations": {
         "en": {
@@ -16057,6 +16119,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Over budget %@: Rp%@"
+          }
+        }
+      }
+    },
+    "Lewat budget, hari terakhir periode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Over budget, last day of the period"
+          }
+        }
+      }
+    },
+    "Lewat budget, periode tinggal %lld hari": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Over budget, %lld days left in the period"
           }
         }
       }
@@ -16087,6 +16169,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Which wallet pays?"
+          }
+        }
+      }
+    },
+    "Lewat sejak %1$@, setelah %2$@ %3$@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Over since %1$@, after %2$@ %3$@."
           }
         }
       }
@@ -16127,16 +16219,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "See Sakuu Pro"
-          }
-        }
-      }
-    },
-    "Lihat Semua (%lld)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "See all (%lld)"
           }
         }
       }
@@ -19341,6 +19423,16 @@
         }
       }
     },
+    "Pengeluaran %1$@ dari budget %2$@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spent %1$@ of a %2$@ budget"
+          }
+        }
+      }
+    },
     "Pengeluaran %@ naik %lld%% dibanding rata-rata 3 periode sebelumnya, dari %@ menjadi %@.": {
       "localizations": {
         "en": {
@@ -20107,6 +20199,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Last period"
+          }
+        }
+      }
+    },
+    "Periode lama belum bisa dimuat.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Older periods can't be loaded yet."
           }
         }
       }
@@ -22481,16 +22583,6 @@
         }
       }
     },
-    "Sampai %@, lalu kembali ke %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Until %@, then back to %@"
-          }
-        }
-      }
-    },
     "Sampai %@, lalu otomatis kembali ke %@.": {
       "localizations": {
         "en": {
@@ -23037,6 +23129,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Temporary %@ until %@, then back to %@"
+          }
+        }
+      }
+    },
+    "Sementara, biasanya %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temporary, usually %@"
           }
         }
       }
@@ -24257,6 +24359,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "See what's left in every budget."
+          }
+        }
+      }
+    },
+    "Sisa budget, hari terakhir periode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget left, last day of the period"
+          }
+        }
+      }
+    },
+    "Sisa budget, periode tinggal %lld hari": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget left, %lld days left in the period"
           }
         }
       }
@@ -26471,6 +26593,26 @@
         }
       }
     },
+    "Terbaru": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Newest"
+          }
+        }
+      }
+    },
+    "Terbesar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Largest"
+          }
+        }
+      }
+    },
     "Terbesar: ": {
       "localizations": {
         "en": {
@@ -26637,6 +26779,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Spent"
+          }
+        }
+      }
+    },
+    "Terpakai %1$@ dari %2$@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spent %1$@ of %2$@."
           }
         }
       }
@@ -29753,16 +29905,6 @@
         }
       }
     },
-    "dari budget periode ini.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "over this period's budget."
-          }
-        }
-      }
-    },
     "dari maks. +40": {
       "localizations": {
         "en": {
@@ -30561,16 +30703,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "for %lld days until %@"
-          }
-        }
-      }
-    },
-    "untuk %lld hari tersisa.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "for %lld days left."
           }
         }
       }

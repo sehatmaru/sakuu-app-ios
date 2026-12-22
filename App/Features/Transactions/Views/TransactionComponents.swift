@@ -301,11 +301,11 @@ struct PressScaleStyle: ButtonStyle {
 enum TransactionDates {
     private static var calendar: Calendar { .current }
 
-    /// "Hari ini", "Kemarin" or e.g. "Sel, 15 Sep".
-    static func dayName(_ date: Date) -> String {
+    /// "Hari ini", "Kemarin" or e.g. "Sel, 15 Sep"; "15 Sep" without the weekday.
+    static func dayName(_ date: Date, weekday: Bool = true) -> String {
         if calendar.isDateInToday(date) { return L("Hari ini") }
         if calendar.isDateInYesterday(date) { return L("Kemarin") }
-        return weekdayDayMonth.string(from: date)
+        return (weekday ? weekdayDayMonth : dayMonth).string(from: date)
     }
 
     /// "hari ini", "kemarin" or e.g. "15 Sep".

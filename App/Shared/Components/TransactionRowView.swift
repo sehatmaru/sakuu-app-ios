@@ -17,11 +17,15 @@ struct TransactionRowView: View {
     /// One installment part, shown under the amount where the row has no wallet chip (card history).
     var installmentMonthly: Double? = nil
 
+    /// In a list of one category: under the name only the day ("Kemarin", "14 Des"), and an avatar only for what someone else recorded.
+    var showsDayOnly: Bool = false
+
     @ObservedObject private var workspace = WorkspaceStore.shared
 
     /// Who recorded it, shown only inside a shared Workspace (K17).
     private var recorder: WorkspaceMember? {
-        workspace.showsAttribution ? workspace.member(transaction.recorderId) : nil
+        guard workspace.showsAttribution, let member = workspace.member(transaction.recorderId) else { return nil }
+        return showsDayOnly && member.isMe ? nil : member
     }
 
     private var category: Category? {
@@ -63,6 +67,7 @@ struct TransactionRowView: View {
     }
 
     private var subtitle: String {
+        if showsDayOnly { return TransactionDates.dayName(transaction.date, weekday: false) }
         var parts: [String] = []
         let kind = (transaction.type == .income || transaction.type == .expense) ? category?.name : typeLabel
         if let kind, kind != title { parts.append(kind) }
@@ -187,6 +192,8 @@ struct TransactionRowView: View {
                     .accessibilityLabel(L("Cicilan %lld dari %lld", installment.billed, installment.months))
                 }
             }
+            // the wallet name gives way before the transaction's own name does
+            .layoutPriority(showsDayOnly ? 1 : 0)
 
             Spacer(minLength: 8)
 

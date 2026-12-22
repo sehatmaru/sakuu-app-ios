@@ -473,20 +473,34 @@ struct BudgetListView: View {
         BudgetDetailView(
             budget: item.budget!,
             category: item.category,
-            allTransactions: viewModel.allExpenseTransactions.filter { $0.categoryId == item.category.id },
-            accounts: viewModel.accounts,
             viewModel: viewModel
         )
     }
 }
 
-/// The words, amounts and colour of one budget, the same for its pocket and its row.
+/// The words, amounts and colour of one budget in one period, the same for its pocket, its row and its page.
 struct BudgetFigures {
-    let budget: Budget
+    let amount: Double
+    let spent: Double
+    /// Days left to spend in, today included; nil for a finished period.
+    var daysLeft: Int?
     let isVisible: Bool
 
-    var isOver: Bool { budget.remaining < 0 }
-    var color: Color { budget.progress > 1 ? .appError : budget.progress >= 0.8 ? .appWarning : .appPrimary }
+    init(amount: Double, spent: Double, daysLeft: Int? = nil, isVisible: Bool) {
+        self.amount = amount; self.spent = spent; self.daysLeft = daysLeft; self.isVisible = isVisible
+    }
+
+    init(budget: Budget, isVisible: Bool) {
+        self.init(amount: budget.amount, spent: budget.spent, daysLeft: budget.daysRemaining + 1, isVisible: isVisible)
+    }
+
+    private var remaining: Double { amount - spent }
+    private var progress: Double { amount > 0 ? spent / amount : 0 }
+
+    var isOver: Bool { remaining < 0 }
+    /// How full its pocket is, 0...1.
+    var left: Double { min(max(1 - progress, 0), 1) }
+    var color: Color { progress > 1 ? .appError : progress >= 0.8 ? .appWarning : .appPrimary }
     /// "Lewat 1,5 jt", "Sisa 480 rb" or "Habis".
     var status: String { status { isVisible ? $0.abbreviatedRupiah() : hiddenAmount } }
     /// "160 rb/hari", today counted as a day to spend in; nil when nothing is left.
@@ -498,11 +512,12 @@ struct BudgetFigures {
     }
 
     private func status(_ money: (Double) -> String) -> String {
-        budget.remaining == 0 ? L("Habis") : L(isOver ? "Lewat %@" : "Sisa %@", money(abs(budget.remaining)))
+        remaining == 0 ? L("Habis") : L(isOver ? "Lewat %@" : "Sisa %@", money(abs(remaining)))
     }
 
     private func perDay(_ money: (Double) -> String) -> String? {
-        budget.remaining > 0 ? L("%@/hari", money((budget.remaining / Double(budget.daysRemaining + 1)).rounded())) : nil
+        guard remaining > 0, let daysLeft else { return nil }
+        return L("%@/hari", money((remaining / Double(max(daysLeft, 1))).rounded()))
     }
 }
 
@@ -516,7 +531,7 @@ private struct BudgetTile: View {
     var body: some View {
         let figures = BudgetFigures(budget: budget, isVisible: isBalanceVisible)
         VStack(spacing: 2) {
-            BudgetPocket(icon: category.icon ?? "tag", left: startsFull ? 1 : 1 - budget.progress, color: figures.color)
+            BudgetPocket(icon: category.icon ?? "tag", left: startsFull ? 1 : figures.left, color: figures.color)
                 .padding(.bottom, 6)
             Text(category.name)
                 .scaledFont(13, weight: .medium)

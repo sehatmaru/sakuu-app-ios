@@ -2,7 +2,8 @@ import SwiftUI
 
 /// One budget as a pocket: full while nothing is spent, empty once the limit is reached.
 struct BudgetPocket: View {
-    let icon: String
+    /// nil leaves the icon out, for small pockets.
+    var icon: String?
     /// What is left, 0...1.
     let left: Double
     let color: Color
@@ -32,9 +33,11 @@ struct BudgetPocket: View {
                 p.addLine(to: CGPoint(x: 55, y: 9.5))
             }
             .stroke(stitch, style: StrokeStyle(lineWidth: 1.9, lineCap: .round, dash: [5, 4]))
-            Image(systemName: icon).font(.system(size: 21)).foregroundStyle(ink)
-                .frame(width: 26, height: 26)
-                .position(x: 32, y: 32)
+            if let icon {
+                Image(systemName: icon).font(.system(size: 21)).foregroundStyle(ink)
+                    .frame(width: 26, height: 26)
+                    .position(x: 32, y: 32)
+            }
         }
     }
 }
