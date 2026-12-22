@@ -72,7 +72,7 @@ struct BudgetDetailView: View {
         .confirmDialog(isPresented: $showCancelTemporaryDialog, icon: "arrow.uturn.backward",
                        title: L("Kembali ke budget awal?"),
                        message: L("Mulai periode ini, budget %@ kembali ke %@. Periode yang sudah lewat tidak berubah.",
-                                  category.name, baseAmount.formattedAsCurrency()),
+                                  category.name, money(baseAmount)),
                        confirmTitle: L("Kembali ke budget awal"), cancelTitle: L("Tidak jadi"),
                        isBusy: isCancellingTemporary) { cancelTemporary() }
         .confirmDialog(isPresented: $showUnsetDialog, icon: "trash", destructive: true, title: L("Hapus budget ini?"),
@@ -123,7 +123,7 @@ struct BudgetDetailView: View {
             if let temporary = live.temporary {
                 HStack(spacing: 6) {
                     Image(systemName: "clock.arrow.circlepath").font(.system(size: 14))
-                    Text(L("Sampai %@, lalu kembali ke %@", lastDay(of: temporary), baseAmount.formattedAsCurrency()))
+                    Text(L("Sampai %@, lalu kembali ke %@", lastDay(of: temporary), money(baseAmount)))
                     Spacer(minLength: 8)
                     if isCancellingTemporary {
                         ProgressView()
@@ -240,7 +240,8 @@ struct BudgetDetailView: View {
             VStack(spacing: 0) {
                 ForEach(displayedTransactions) { transaction in
                     Button { detailTransaction = transaction } label: {
-                        TransactionRowView(transaction: transaction, categories: [category], accounts: accounts, showAccount: true)
+                        TransactionRowView(transaction: transaction, categories: [category], accounts: accounts,
+                                           showBalance: isBalanceVisible, showAccount: true)
                             .rowSeparator()
                     }
                     .buttonStyle(RowPressStyle())
