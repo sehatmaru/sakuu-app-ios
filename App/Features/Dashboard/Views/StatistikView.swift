@@ -837,12 +837,13 @@ struct StatistikMoney {
     }
 
     /// Monday first, like the calendar.
-    static let weekdays: [(short: String, full: String)] = [
+    /// Computed, not stored: a stored list would keep the language the app started in.
+    static var weekdays: [(short: String, full: String)] {[
         (Lx("Sen", en: "Mon"), Lx("Senin", en: "Monday")), (Lx("Sel", en: "Tue"), Lx("Selasa", en: "Tuesday")),
         (Lx("Rab", en: "Wed"), Lx("Rabu", en: "Wednesday")), (Lx("Kam", en: "Thu"), Lx("Kamis", en: "Thursday")),
         (Lx("Jum", en: "Fri"), Lx("Jumat", en: "Friday")), (Lx("Sab", en: "Sat"), Lx("Sabtu", en: "Saturday")),
         (Lx("Min", en: "Sun"), Lx("Minggu", en: "Sunday")),
-    ]
+    ]}
 
     /// "Jum, 2 Okt".
     static func dayLabel(_ date: Date) -> String {
