@@ -15,6 +15,7 @@ struct DesignGalleryView: View {
         ("appWarning", .appWarning), ("appError", .appError), ("appText", .appText), ("appBody", .appBody),
         ("appTextSecondary", .appTextSecondary), ("appTextTertiary", .appTextTertiary), ("appFill", .appFill), ("appSheetField", .appSheetField),
         ("appSeparator", .appSeparator), ("appDivider", .appDivider), ("appBorder", .appBorder), ("appInvestment", .appInvestment),
+        ("appStitch", .appStitch), ("appPaper", .appPaper), ("appPaperLine", .appPaperLine),
     ]
     private let sizes: [(CGFloat, Font.Weight, String)] = [
         (44, .bold, "Angka hero"), (34, .bold, "Judul layar"), (30, .bold, "Judul langkah"), (22, .bold, "Judul sheet"),
@@ -80,6 +81,18 @@ struct DesignGalleryView: View {
                     HStack(spacing: 16) {
                         ForEach(FinancialHealth.Level.allCases, id: \.self) { PocketFace(level: $0) }
                         PocketFace(level: nil)
+                    }
+                }
+                section("Yang baru") {
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack(alignment: .top, spacing: 16) {
+                            ReleasePocket()
+                            ReleasePocket(paper: 0)
+                            ReleasePocket(width: 60)
+                        }
+                        ReleaseCards(cards: [ReleaseCard(icon: "house", title: "Satu kartu", detail: "Selebar ruang yang ada.")])
+                        ReleaseCards(cards: [ReleaseCard(icon: "mic", title: "Kolom catat", detail: "Tulis, foto, atau ucapkan. Selalu ada di bawah."),
+                                             ReleaseCard(title: "Tanpa ikon"), ReleaseCard(icon: "creditcard", title: "Kartu ketiga", detail: "Penjelasan.")])
                     }
                 }
                 section("Arus kas") {

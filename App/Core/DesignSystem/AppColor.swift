@@ -16,6 +16,10 @@ extension Color {
     static let appPrimaryText = Color(light: 0x0F6B47, dark: 0x2FB57C)
     /// Fixed brand green behind the splash, login, and logo pockets.
     static let appBrand = Color(light: 0x16875A, dark: 0x16875A)
+    /// The pocket drawings: the seam, and the note that sticks out of it with its lines. The same in light and dark.
+    static let appStitch = Color(light: 0x9CCBB6, dark: 0x9CCBB6)
+    static let appPaper = Color(light: 0xF3D48A, dark: 0xF3D48A)
+    static let appPaperLine = Color(light: 0xA9781B, dark: 0xA9781B)
     static let appSecondary = Color(light: 0x1FA06B, dark: 0x3FC98C)
     /// The page. A sheet over it is one step lighter in dark, the way the system's own background behaves.
     static let appBackground = Color(light: 0xFFFFFF, dark: 0x191919, darkSheet: 0x2A2A2A)

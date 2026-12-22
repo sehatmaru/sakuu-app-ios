@@ -11,6 +11,9 @@ Semua lewat `Color.app...`. Pasangan (terang / gelap), kecuali dicatat lain.
 | `appPrimary` | #16875A | #2FB57C | Tombol utama, aksi, pemasukan, centang pilihan |
 | `appPrimaryText` | #0F6B47 | #2FB57C | Teks hijau kecil di atas chip hijau (kontras 4.5:1) |
 | `appBrand` | #16875A | #16875A | Latar splash, login, logo (tetap, tidak berubah di gelap) |
+| `appStitch` | #9CCBB6 | #9CCBB6 | Jahitan kantong dan benang di "Yang baru" |
+| `appPaper` | #F3D48A | #F3D48A | Secarik kertas di kantong |
+| `appPaperLine` | #A9781B | #A9781B | Garis tulisan di kertas |
 | `appSecondary` | #1FA06B | #3FC98C | Hijau pendukung |
 | `appSuccess` | = `appPrimary` | | Status berhasil |
 | `appWarning` | #C4610A | #F0913A | Peringatan |
