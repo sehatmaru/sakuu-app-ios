@@ -511,7 +511,7 @@ struct AccountListView: View {
                 }
             }
             .frame(height: 8)
-            Text(isBalanceVisible ? L("Kas %lld%% · Investasi %lld%%", cashPct, assetPct) : L("Kas ••%% · Investasi ••%%"))
+            Text(isBalanceVisible ? L("Kas %lld%% · Investasi %lld%%", cashPct, assetPct) : String(format: L("Kas ••%% · Investasi ••%%")))
                 .font(.app(13)).foregroundStyle(Color.appTextSecondary).monospacedDigit()
         }
         .accessibilityElement(children: .combine)
