@@ -58,7 +58,7 @@ struct SpendingCalendarGrid: View {
                                     square(cell)
                                 }
                             } else {
-                                Color.clear.frame(maxWidth: .infinity, minHeight: 42, maxHeight: 42)
+                                Color.clear.frame(maxWidth: .infinity, minHeight: squareHeight, maxHeight: squareHeight)
                             }
                         }
                     }
@@ -82,11 +82,14 @@ struct SpendingCalendarGrid: View {
         }
     }
 
+    /// Beranda's days stand upright, a little taller than wide.
+    private var squareHeight: CGFloat { home == nil ? 42 : 58 }
+
     private func square(_ cell: Cell) -> some View {
         let day = cell.day
         let radius: CGFloat = home == nil ? 7 : 10
         let isSelected = home != nil && cell.index == home?.selected
-        return VStack(spacing: 1) {
+        return VStack(spacing: home == nil ? 1 : 4) {
             Text("\(day.day)").font(.app(home == nil ? 10 : 12, weight: .semibold))
             // on Beranda a day without an amount to show keeps its number in the middle
             if home == nil || (day.amount != nil && money.isVisible) {
@@ -95,7 +98,7 @@ struct SpendingCalendarGrid: View {
         }
         .monospacedDigit()
         .foregroundStyle(day.amount == nil ? Color.appTextTertiary : day.level >= 4 ? Color.appBackground : Color.appText)
-        .frame(maxWidth: .infinity, minHeight: 42, maxHeight: 42)
+        .frame(maxWidth: .infinity, minHeight: squareHeight, maxHeight: squareHeight)
         .background(day.amount == nil ? Color.clear : Color.appText.opacity(heat[day.level]), in: RoundedRectangle(cornerRadius: radius))
         .overlay {
             if isSelected {
