@@ -4,7 +4,7 @@ import UserNotifications
 /// The notification types a person can switch on or off (Profil > Pengaturan > Notifikasi). The choice lives on this
 /// device only. `NotificationManager.add` and the draft notifiers read it before they schedule anything.
 enum NotificationKind: String, CaseIterable, Identifiable {
-    case cardDue, cardLate, subscription, draftNew, draftReminder, investment, announcements
+    case cardDue, cardLate, subscription, dailyRecord, draftNew, draftReminder, investment, announcements
 
     var id: String { rawValue }
 
@@ -24,7 +24,7 @@ enum NotificationKind: String, CaseIterable, Identifiable {
     var group: Group {
         switch self {
         case .cardDue, .cardLate, .subscription: .bills
-        case .draftNew, .draftReminder: .notes
+        case .dailyRecord, .draftNew, .draftReminder: .notes
         case .investment: .assets
         case .announcements: .news
         }
@@ -35,6 +35,7 @@ enum NotificationKind: String, CaseIterable, Identifiable {
         case .cardDue: L("Tagihan kartu kredit")
         case .cardLate: L("Kartu lewat jatuh tempo")
         case .subscription: L("Langganan dan tagihan berulang")
+        case .dailyRecord: L("Pengingat catat harian")
         case .draftNew: L("Draf baru masuk")
         case .draftReminder: L("Draf belum disimpan")
         case .investment: L("Nilai investasi")
@@ -47,6 +48,7 @@ enum NotificationKind: String, CaseIterable, Identifiable {
         case .cardDue: L("3 hari dan 1 hari sebelum jatuh tempo")
         case .cardLate: L("Menanyakan apakah tagihan sudah kamu bayar")
         case .subscription: L("3 hari sebelum diperpanjang")
+        case .dailyRecord: L("Hanya kalau hari itu belum ada catatan")
         case .draftNew: L("Saat Catat otomatis membuat draf")
         case .draftReminder: L("5 jam dan 1 hari setelah draf masuk")
         case .investment: L("Mengingatkan memperbarui nilai")
@@ -59,6 +61,7 @@ enum NotificationKind: String, CaseIterable, Identifiable {
         case .cardDue: "creditcard"
         case .cardLate: "exclamationmark.circle"
         case .subscription: "arrow.triangle.2.circlepath"
+        case .dailyRecord: "square.and.pencil"
         case .draftNew: "tray.and.arrow.down"
         case .draftReminder: "bell"
         case .investment: "chart.line.uptrend.xyaxis"
@@ -72,6 +75,7 @@ enum NotificationKind: String, CaseIterable, Identifiable {
         case .cardDue: "notif_card_due"
         case .cardLate: "notif_card_late"
         case .subscription: "notif_subscription"
+        case .dailyRecord: "notif_daily_record"
         case .draftNew: "notif_draft_new"
         case .draftReminder: "draft_reminder"
         case .investment: "notif_investment"
@@ -85,6 +89,7 @@ enum NotificationKind: String, CaseIterable, Identifiable {
         case .cardDue: "card-due-"
         case .cardLate: NotificationManager.latePrefix
         case .subscription: "subscription-"
+        case .dailyRecord: NotificationManager.dailyPrefix
         case .draftReminder: "draft-reminder-"
         case .investment: NotificationManager.investmentPrefix
         case .draftNew, .announcements: nil
@@ -105,17 +110,24 @@ enum NotificationPrefs {
     /// The person's own choice. The draft reminder keeps its old key so what people set in Smart Tracker is not lost.
     static func isOn(_ kind: NotificationKind) -> Bool {
         if kind == .draftReminder { return SmartTrackerWays.reminder }
-        return defaults.object(forKey: key(kind)) as? Bool ?? true
+        // a reminder every day is something a person asks for, so it starts off
+        return defaults.object(forKey: key(kind)) as? Bool ?? (kind != .dailyRecord)
     }
 
     static func set(_ kind: NotificationKind, _ on: Bool) {
         if kind == .draftReminder { SmartTrackerWays.reminder = on } else { defaults.set(on, forKey: key(kind)) }
     }
 
-    /// The answer to the first iOS prompt decides every switch.
+    /// The answer to the first iOS prompt decides every switch, except the daily reminder, which only its own switch turns on.
     static func setAll(_ on: Bool) {
-        for kind in NotificationKind.allCases { set(kind, on) }
+        for kind in NotificationKind.allCases where !on || kind != .dailyRecord { set(kind, on) }
         defaults.set(true, forKey: migratedKey)
+    }
+
+    /// When the daily reminder rings, in minutes after midnight (20.00 until changed).
+    static var dailyMinutes: Int {
+        get { defaults.object(forKey: "notifDailyMinutes") as? Int ?? 20 * 60 }
+        set { defaults.set(newValue, forKey: "notifDailyMinutes") }
     }
 
     /// One interval for every investment wallet; never `.off`, that is the switch.
@@ -131,7 +143,7 @@ enum NotificationPrefs {
         switch status {
         case .authorized, .provisional, .ephemeral:
             let old = InvestmentReminderStore.chosenIntervals()
-            for kind in NotificationKind.allCases where kind != .investment && kind != .draftReminder { set(kind, true) }
+            for kind in NotificationKind.allCases where kind != .investment && kind != .draftReminder && kind != .dailyRecord { set(kind, true) }
             set(.investment, !old.isEmpty)
             if let common = Dictionary(grouping: old, by: { $0 }).max(by: { $0.value.count < $1.value.count })?.key {
                 investmentInterval = common

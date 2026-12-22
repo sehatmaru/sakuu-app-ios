@@ -11,6 +11,7 @@ struct NotificationSettingsView: View {
     @State private var status: UNAuthorizationStatus = .notDetermined
     @State private var choices: [NotificationKind: Bool] = [:]
     @State private var interval = NotificationPrefs.investmentInterval
+    @State private var dailyTime = Date()
     @State private var showsDenied = false
 
     private var allowed: Bool { status == .authorized || status == .provisional || status == .ephemeral }
@@ -23,6 +24,7 @@ struct NotificationSettingsView: View {
                         .padding(.horizontal, 24).padding(.top, 16).padding(.bottom, 2)
                     ForEach(group.kinds) { kind in
                         switchRow(kind)
+                        if kind == .dailyRecord, shown(kind) { timeRow }
                         if kind == .investment, shown(kind) { intervalRow }
                     }
                 }
@@ -59,6 +61,17 @@ struct NotificationSettingsView: View {
         .padding(.horizontal, 24).padding(.vertical, 12).frame(minHeight: 64)
     }
 
+    private var timeRow: some View {
+        HStack(spacing: 14) {
+            Color.clear.frame(width: 24, height: 1)
+            DatePicker(selection: Binding(get: { dailyTime }, set: setDailyTime), displayedComponents: .hourAndMinute) {
+                Text(L("Jam")).font(.app(15)).foregroundStyle(Color.appText)
+            }
+            .tint(Color.appPrimary).frame(minHeight: 44)
+        }
+        .padding(.horizontal, 24).padding(.bottom, 8)
+    }
+
     private var intervalRow: some View {
         HStack(spacing: 14) {
             Color.clear.frame(width: 24, height: 1)
@@ -84,6 +97,7 @@ struct NotificationSettingsView: View {
         status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
         choices = Dictionary(uniqueKeysWithValues: NotificationKind.allCases.map { ($0, NotificationPrefs.isOn($0)) })
         interval = NotificationPrefs.investmentInterval
+        dailyTime = Calendar.current.startOfDay(for: Date()).addingTimeInterval(TimeInterval(NotificationPrefs.dailyMinutes * 60))
     }
 
     private func toggle(_ kind: NotificationKind, _ on: Bool) {
@@ -93,7 +107,8 @@ struct NotificationSettingsView: View {
                 case .notDetermined:
                     await NotificationManager.shared.requestPermissionIfNeeded()
                     await refresh()
-                    return
+                    // the answer set every switch but the daily reminder, which still has to be turned on below
+                    guard kind == .dailyRecord, allowed else { return }
                 case .denied:
                     showsDenied = true
                     return
@@ -107,6 +122,8 @@ struct NotificationSettingsView: View {
             Analytics.track(.settingChanged, ["setting": .string(kind.analyticsName), "value": on ? "on" : "off"])
             if !on {
                 await NotificationManager.shared.removePending(for: kind)
+            } else if kind == .dailyRecord {
+                await NotificationManager.shared.resyncDailyReminder()
             } else if kind == .draftReminder {
                 DraftStore.shared.rescheduleReminder()
             } else if kind == .subscription, let userId = authViewModel.currentUser?.id {
@@ -114,6 +131,13 @@ struct NotificationSettingsView: View {
             }
             await refresh()
         }
+    }
+
+    private func setDailyTime(_ new: Date) {
+        dailyTime = new
+        let parts = Calendar.current.dateComponents([.hour, .minute], from: new)
+        NotificationPrefs.dailyMinutes = (parts.hour ?? 20) * 60 + (parts.minute ?? 0)
+        Task { await NotificationManager.shared.resyncDailyReminder() }
     }
 
     private func setInterval(_ new: InvestmentReminder) {

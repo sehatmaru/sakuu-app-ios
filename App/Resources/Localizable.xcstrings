@@ -2583,6 +2583,16 @@
         }
       }
     },
+    "Ada pengeluaran? Catat selagi masih ingat.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spent anything? Note it while you still remember."
+          }
+        }
+      }
+    },
     "Ada versi baru": {
       "localizations": {
         "en": {
@@ -4599,6 +4609,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nothing is recorded this period, so no analysis can be made yet."
+          }
+        }
+      }
+    },
+    "Belum ada catatan hari ini": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing recorded today"
           }
         }
       }
@@ -11263,6 +11283,16 @@
         }
       }
     },
+    "Hanya kalau hari itu belum ada catatan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only when nothing is recorded that day"
+          }
+        }
+      }
+    },
     "Hanya kamu": {
       "localizations": {
         "en": {
@@ -12339,6 +12369,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Run Immediately"
+          }
+        }
+      }
+    },
+    "Jam": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time"
           }
         }
       }
@@ -19129,6 +19169,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your %@ reminder is saved, but it only starts once you allow Sakuu notifications in iPhone Settings."
+          }
+        }
+      }
+    },
+    "Pengingat catat harian": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily reminder"
           }
         }
       }

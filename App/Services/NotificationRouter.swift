@@ -73,6 +73,11 @@ final class NotificationRouter: NSObject, ObservableObject, UNUserNotificationCe
                 }
                 return
             }
+            if route == NotificationManager.dailyRoute {
+                Analytics.track(.notificationOpened, ["kind": "daily_record"])
+                NotificationRouter.shared.pendingDestination = "add_transaction"
+                return
+            }
             if route == DraftNotifier.route {
                 Analytics.track(.notificationOpened, ["kind": "draft_new"])
                 NotificationRouter.shared.opensDrafts = true

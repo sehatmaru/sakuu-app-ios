@@ -133,6 +133,45 @@ final class NotificationManager: @unchecked Sendable {
 
     // MARK: Investment value reminders (Fitur 7 US3)
 
+    static let dailyPrefix = "daily-record-"
+    static let dailyRoute = "daily-record"
+
+    /// The next 14 times the daily reminder rings. Today is left out once something was recorded or the time has passed.
+    static func dailyReminderDates(now: Date, minutes: Int, recordedToday: Bool, calendar: Calendar = .current) -> [Date] {
+        let today = calendar.startOfDay(for: now)
+        return (0..<14).compactMap { offset in
+            guard !(offset == 0 && recordedToday),
+                  let day = calendar.date(byAdding: .day, value: offset, to: today),
+                  let time = calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: day),
+                  time > now else { return nil }
+            return time
+        }
+    }
+
+    /// One-off requests for each coming day, rebuilt whenever the transactions, the time or the switch change.
+    /// Local only: something recorded on another phone is known once this app has been opened.
+    @MainActor
+    func resyncDailyReminder() async {
+        await removePending(for: .dailyRecord)
+        guard NotificationPrefs.isOn(.dailyRecord) else { return }
+        let center = UNUserNotificationCenter.current()
+        let status = await center.notificationSettings().authorizationStatus
+        guard status == .authorized || status == .provisional else { return }
+        let calendar = Calendar.current
+        let recorded = TransactionStore.shared.transactions.contains { $0.type != .adjustment && calendar.isDateInToday($0.date) }
+        for date in Self.dailyReminderDates(now: Date(), minutes: NotificationPrefs.dailyMinutes, recordedToday: recorded) {
+            let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+            let content = UNMutableNotificationContent()
+            content.title = L("Belum ada catatan hari ini")
+            content.body = L("Ada pengeluaran? Catat selagi masih ingat.")
+            content.sound = .default
+            content.userInfo = ["route": Self.dailyRoute]
+            let id = Self.dailyPrefix + "\(parts.year ?? 0)-\(parts.month ?? 0)-\(parts.day ?? 0)"
+            try? await center.add(UNNotificationRequest(identifier: id, content: content,
+                                                        trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)))
+        }
+    }
+
     static let investmentPrefix = "investment-update-"
     static let investmentRoute = "investment-update"
 

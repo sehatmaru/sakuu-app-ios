@@ -111,7 +111,7 @@ struct RootView: View {
         .workspaceHost()
         // someone may have removed this person from a Workspace, or handed it over, while the app was away
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active, authViewModel.currentUser != nil { Task { await workspaceStore.load(); await PushRegistration.refresh() } }
+            if phase == .active, authViewModel.currentUser != nil { Task { await workspaceStore.load(); await PushRegistration.refresh(); await NotificationManager.shared.resyncDailyReminder() } }
         }
         .task(id: authViewModel.currentUser?.id) {
             if authViewModel.currentUser != nil { await workspaceStore.load(); await PushRegistration.refresh() } else { workspaceStore.reset() }
@@ -122,6 +122,11 @@ struct RootView: View {
         .preferredColorScheme(appTheme.colorScheme)
         .environment(\.locale, AppLanguage.locale)
         .id(appLanguage)
-        .onChange(of: appLanguage) { _, _ in Task { await PushRegistration.refresh() } }
+        .onChange(of: appLanguage) { _, _ in Task { await PushRegistration.refresh(); await NotificationManager.shared.resyncDailyReminder() } }
+        // the daily reminder drops today's once something is recorded; this also covers the app being opened
+        .onReceive(TransactionStore.shared.$transactions.debounce(for: .seconds(1), scheduler: RunLoop.main)) { _ in
+            guard authViewModel.currentUser != nil else { return }
+            Task { await NotificationManager.shared.resyncDailyReminder() }
+        }
     }
 }

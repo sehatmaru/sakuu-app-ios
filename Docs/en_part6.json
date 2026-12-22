@@ -2356,5 +2356,10 @@
   "AI tidak menemukan uang masuk atau keluar di teks ini. Sepertinya bukan transaksi.": "AI found no money in or out in this text. It doesn't look like a transaction.",
   "Tetap catat": "Keep it",
   "Abaikan draf": "Ignore draft",
-  "Versi %@ (%lld) sudah tersedia. Kamu memakai %@ (%lld).": "Version %@ (%lld) is out. You're on %@ (%lld)."
+  "Versi %@ (%lld) sudah tersedia. Kamu memakai %@ (%lld).": "Version %@ (%lld) is out. You're on %@ (%lld).",
+  "Pengingat catat harian": "Daily reminder",
+  "Hanya kalau hari itu belum ada catatan": "Only when nothing is recorded that day",
+  "Jam": "Time",
+  "Belum ada catatan hari ini": "Nothing recorded today",
+  "Ada pengeluaran? Catat selagi masih ingat.": "Spent anything? Note it while you still remember."
 }
