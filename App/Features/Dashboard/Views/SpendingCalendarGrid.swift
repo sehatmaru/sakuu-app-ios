@@ -83,13 +83,13 @@ struct SpendingCalendarGrid: View {
     }
 
     /// Beranda's days stand upright, a little taller than wide.
-    private var squareHeight: CGFloat { home == nil ? 42 : 58 }
+    private var squareHeight: CGFloat { home == nil ? 42 : 50 }
 
     private func square(_ cell: Cell) -> some View {
         let day = cell.day
         let radius: CGFloat = home == nil ? 7 : 10
         let isSelected = home != nil && cell.index == home?.selected
-        return VStack(spacing: home == nil ? 1 : 4) {
+        return VStack(spacing: home == nil ? 1 : 2) {
             Text("\(day.day)").font(.app(home == nil ? 10 : 12, weight: .semibold))
             // on Beranda a day without an amount to show keeps its number in the middle
             if home == nil || (day.amount != nil && money.isVisible) {
