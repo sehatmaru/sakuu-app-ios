@@ -50,6 +50,21 @@ final class StatistikAssetsTests: XCTestCase {
     }
 }
 
+final class ExpensesByDayTests: XCTestCase {
+    func testEachDayHoldsItsOwnExpensesNewestFirstAndNothingElse() {
+        let cal = Calendar.current
+        func date(_ d: Int, _ h: Int) -> Date { cal.date(from: DateComponents(year: 2026, month: 12, day: d, hour: h))! }
+        func tx(_ id: String, _ type: Transaction.TransactionType, _ d: Int, _ h: Int) -> Transaction {
+            Transaction(id: id, accountId: "w", counterpartyAccountId: nil, categoryId: nil, amount: 10, type: type,
+                        description: nil, note: nil, date: date(d, h), delta: nil)
+        }
+        let rows = [tx("before", .expense, 24, 23), tx("early", .expense, 25, 0), tx("late", .expense, 25, 23),
+                    tx("income", .income, 26, 9), tx("tomorrow", .expense, 27, 9)]
+        let days = PeriodStatistics.expensesByDay(rows, from: cal.startOfDay(for: date(25, 0)), days: 2)
+        XCTAssertEqual(days.map { $0.map(\.id) }, [["late", "early"], []])
+    }
+}
+
 final class WealthHistoryTests: XCTestCase {
     private let cal = Calendar.current
     private func day(_ d: Int) -> Date { cal.date(from: DateComponents(year: 2026, month: 10, day: d, hour: 12))! }

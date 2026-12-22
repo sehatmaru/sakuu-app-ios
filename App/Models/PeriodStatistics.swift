@@ -201,6 +201,16 @@ enum PeriodStatistics {
         previous > 0 ? (now - previous) / previous : nil
     }
 
+    /// The expenses of each day from `start`, newest first within a day; anything outside those days is left out.
+    static func expensesByDay(_ transactions: [Transaction], from start: Date, days: Int, calendar: Calendar = .current) -> [[Transaction]] {
+        var result = Array(repeating: [Transaction](), count: max(days, 0))
+        for transaction in transactions where transaction.type == .expense {
+            let index = calendar.dateComponents([.day], from: start, to: calendar.startOfDay(for: transaction.date)).day ?? -1
+            if result.indices.contains(index) { result[index].append(transaction) }
+        }
+        return result.map { $0.sorted { $0.date > $1.date } }
+    }
+
     /// `interval` is the payday period shown; `budgetLines` are that period's budgets as they stood then.
     /// The calendar of one payday period: `daily` is the spending of each day so far, the rest of `totalDays` is still to come.
     /// Also drawn on Beranda from the running period.

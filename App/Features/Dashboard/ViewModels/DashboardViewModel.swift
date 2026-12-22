@@ -21,6 +21,8 @@ final class DashboardViewModel: ObservableObject {
     @Published var categories: [Category] = []
     /// Expense total per day of the current month, day 1 through today.
     @Published var dailyExpenses: [Double] = []
+    /// The transactions behind `dailyExpenses`, day by day.
+    @Published var expensesByDay: [[Transaction]] = []
     /// Spending on the last days of the previous period that fill the blank cells before the calendar starts.
     @Published var leadingExpenses: [Double] = []
     /// Budgets with `spent` filled for the current period.
@@ -139,6 +141,7 @@ final class DashboardViewModel: ObservableObject {
             accounts = cached.accounts
             categories = cached.categories
             dailyExpenses = cached.dailyExpenses
+            expensesByDay = cached.expensesByDay
             leadingExpenses = cached.leadingExpenses
             budgets = cached.budgets
             health = cached.health
@@ -255,12 +258,8 @@ final class DashboardViewModel: ObservableObject {
                 cal.dateComponents([.day], from: periodStart, to: cal.startOfDay(for: date)).day ?? 0
             }
             let today = dayIndex(Date()) + 1
-            var perDay = Array(repeating: 0.0, count: today)
-            for tx in thisMonthTransactions where tx.type == .expense {
-                let index = dayIndex(tx.date)
-                if index >= 0, index < today { perDay[index] += tx.amount }
-            }
-            dailyExpenses = perDay
+            expensesByDay = PeriodStatistics.expensesByDay(thisMonthTransactions, from: periodStart, days: today, calendar: cal)
+            dailyExpenses = expensesByDay.map { $0.reduce(0) { $0 + $1.amount } }
             // the blanks before the first day of the calendar (Monday first) show the period before
             let blanks = (cal.component(.weekday, from: periodStart) + 5) % 7
             var tail = Array(repeating: 0.0, count: blanks)
@@ -302,6 +301,7 @@ final class DashboardViewModel: ObservableObject {
                 accounts: accounts,
                 categories: categories,
                 dailyExpenses: dailyExpenses,
+                expensesByDay: expensesByDay,
                 leadingExpenses: leadingExpenses,
                 budgets: self.budgets,
                 health: health,

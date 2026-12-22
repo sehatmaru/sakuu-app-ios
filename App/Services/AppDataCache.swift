@@ -21,6 +21,7 @@ final class AppDataCache {
         var accounts: [Account]
         var categories: [Category]
         var dailyExpenses: [Double]
+        var expensesByDay: [[Transaction]] = []
         var leadingExpenses: [Double] = []
         var budgets: [Budget]
         var health: FinancialHealth

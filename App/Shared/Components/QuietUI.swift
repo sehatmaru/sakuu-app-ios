@@ -95,6 +95,29 @@ struct SpentOfIncomeBar: View {
     }
 }
 
+/// The grey capsule that opens the rest of a list in place, and closes it again.
+struct ExpandButton: View {
+    let title: String
+    let isOpen: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Text(title)
+                Image(systemName: isOpen ? "chevron.up" : "chevron.down")
+                    .font(.system(size: 12, weight: .semibold))
+            }
+            .font(.app(15, weight: .medium))
+            .foregroundStyle(Color.appText)
+            .frame(maxWidth: .infinity)
+            .frame(height: 44)
+            .background(Color.appFill, in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 /// 20pt section title with an optional trailing label or link.
 struct SectionHeader: View {
     let title: String

@@ -55,6 +55,8 @@ struct DashboardView: View {
         case card(String)
         case drafts
         case health
+        /// The detail of one expense of the running period.
+        case transaction(String)
     }
 
     var body: some View {
@@ -264,6 +266,10 @@ struct DashboardView: View {
                             AccountListView(opensCardId: id, path: $homePath)
                         case .drafts:
                             if let userId = authViewModel.currentUser?.id { DraftQueueView(userId: userId).detailPage() }
+                        case .transaction(let id):
+                            if let transaction = viewModel.expensesByDay.joined().first(where: { $0.id == id }) {
+                                TransactionDetailView(transaction: transaction, categories: viewModel.categories, accounts: viewModel.accounts).detailPage()
+                            }
                         case .health:
                             HealthDetailView(health: viewModel.health).detailPage()
                         }
@@ -307,6 +313,10 @@ struct DashboardView: View {
     // MARK: - Beranda
 
     private var mainContent: some View {
+        ScrollViewReader { proxy in homeScroll(proxy) }
+    }
+
+    private func homeScroll(_ proxy: ScrollViewProxy) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 homeHeader
@@ -343,7 +353,7 @@ struct DashboardView: View {
                             .padding(.bottom, 90)
                     } else {
                         SectionDivider().padding(.top, 26)
-                        periodSection
+                        periodSection(proxy)
                         SectionDivider()
                         budgetSection
                         if !viewModel.upcomingSubscriptions.isEmpty {
@@ -492,8 +502,19 @@ struct DashboardView: View {
                 }
                 .font(.app(15))
                 .padding(.top, 12)
-                SkeletonBlock(height: 260, radius: 14)
+                SkeletonBlock(width: 170, height: 20)
+                    .padding(.top, 30)
+                SkeletonBlock(height: 108, radius: 10)
+                    .padding(.top, 24)
+                ForEach(0..<2, id: \.self) { _ in
+                    HStack(spacing: 14) {
+                        SkeletonBlock(width: 24, height: 24, radius: 12)
+                        SkeletonBlock(width: 120, height: 16)
+                        Spacer()
+                        SkeletonBlock(width: 70, height: 15)
+                    }
                     .padding(.top, 22)
+                }
             }
             .padding(24)
             .padding(.vertical, 4)
@@ -762,7 +783,7 @@ struct DashboardView: View {
                     .foregroundStyle(Color.appTextTertiary)
             }
             .padding(14)
-            .background(Color.appFill, in: RoundedRectangle(cornerRadius: 16))
+            .background(Color.appSheetField, in: RoundedRectangle(cornerRadius: 16))
             .contentShape(Rectangle())
         }
         .buttonStyle(PressScaleStyle())
@@ -807,8 +828,8 @@ struct DashboardView: View {
 
     // MARK: Period
 
-    /// The period by its dates: what of the income is spent, money out and in, and the spending calendar.
-    private var periodSection: some View {
+    /// The period by its dates: what of the income is spent, money out and in, and one day at a time.
+    private func periodSection(_ proxy: ScrollViewProxy) -> some View {
         let days = viewModel.dailyExpenses
         let period = PaydayCycle.current.period(containing: Date())
         let totalDays = max(Calendar.current.dateComponents([.day], from: period.start, to: period.end).day ?? days.count, days.count)
@@ -833,8 +854,12 @@ struct DashboardView: View {
             }
             .padding(.top, 12)
 
-            SpendingCalendarGrid(calendar: spendingCalendar, money: StatistikMoney(isVisible: isBalanceVisible))
-                .padding(.top, 22)
+            HomeDaySection(start: period.start, totalDays: totalDays, days: viewModel.expensesByDay, spending: spendingCalendar,
+                           average: viewModel.health.usualPerDay, categories: viewModel.categories, accounts: viewModel.accounts,
+                           isVisible: isBalanceVisible,
+                           onOpen: { homePath.append(HomeRoute.transaction($0.id)) },
+                           onReveal: { id in withAnimation(.easeInOut(duration: 0.3)) { proxy.scrollTo(id, anchor: UnitPoint(x: 0.5, y: 0.78)) } })
+                .padding(.top, 18)
         }
         .padding(24)
         .padding(.vertical, 4)
@@ -877,21 +902,9 @@ struct DashboardView: View {
             }
 
             if sorted.count > 3 {
-                Button {
+                ExpandButton(title: showAllBudgets ? L("Tampilkan lebih sedikit") : L("Lihat semua (%lld)", sorted.count), isOpen: showAllBudgets) {
                     withAnimation(.easeInOut(duration: 0.25)) { showAllBudgets.toggle() }
-                } label: {
-                    HStack(spacing: 6) {
-                        Text(showAllBudgets ? L("Tampilkan lebih sedikit") : L("Lihat semua (%lld)", sorted.count))
-                        Image(systemName: showAllBudgets ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 12, weight: .semibold))
-                    }
-                    .font(.app(15, weight: .medium))
-                    .foregroundStyle(Color.appText)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 44)
-                    .background(Color.appFill, in: Capsule())
                 }
-                .buttonStyle(.plain)
                 .padding(.top, 16)
             }
         }

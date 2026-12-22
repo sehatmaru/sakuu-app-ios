@@ -11043,6 +11043,16 @@
         }
       }
     },
+    "Grafik": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chart"
+          }
+        }
+      }
+    },
     "Grafik belum tersedia": {
       "localizations": {
         "en": {
@@ -12909,6 +12919,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "If a sentence is hard to understand, Sakuu sends only its text, with no balances or account numbers. That text isn't stored or used to train AI."
+          }
+        }
+      }
+    },
+    "Kalender": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendar"
           }
         }
       }
@@ -26903,6 +26923,16 @@
         }
       }
     },
+    "Tidak ada pengeluaran.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No expenses."
+          }
+        }
+      }
+    },
     "Tidak ada tagihan": {
       "localizations": {
         "en": {
@@ -30023,6 +30053,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "estimated impact"
+          }
+        }
+      }
+    },
+    "rata-rata %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "average %@"
           }
         }
       }

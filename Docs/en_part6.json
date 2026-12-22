@@ -2389,5 +2389,9 @@
   "Langganan dari saldo": "Subscriptions from balance",
   "%lld dari 100, %@": "%lld out of 100, %@",
   "Batas aman %@ per hari.": "Your safe limit is %@ a day.",
-  "Batas aman %@ per hari, rata-rata belanjamu %@ per hari.": "Your safe limit is %@ a day, you usually spend %@ a day."
+  "Batas aman %@ per hari, rata-rata belanjamu %@ per hari.": "Your safe limit is %@ a day, you usually spend %@ a day.",
+  "Tidak ada pengeluaran.": "No expenses.",
+  "rata-rata %@": "average %@",
+  "Grafik": "Chart",
+  "Kalender": "Calendar"
 }
