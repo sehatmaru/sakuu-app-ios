@@ -444,6 +444,7 @@ struct DashboardView: View {
                     .frame(width: 28, height: 25)
             }
             .accessibilityLabel(isBalanceVisible ? L("Sembunyikan saldo") : L("Tampilkan saldo"))
+            if !hasNoWallets { walletsPill.padding(.leading, 6) }
         }
         .padding(.horizontal, 24)
         .padding(.top, 10)
@@ -453,6 +454,45 @@ struct DashboardView: View {
                 onCreate: { Task { try? await Task.sleep(for: .milliseconds(400)); workspaceStore.requestCreate() } },
                 onJoin: { Task { try? await Task.sleep(for: .milliseconds(400)); workspaceStore.requestJoin() } })
         }
+    }
+
+    private var showsWealth: Bool { viewModel.hasInvestments && homeBalanceMode == HomeBalanceMode.all.rawValue }
+
+    /// The wallets inside the big total: cards never are, investments only when the total shows them.
+    private var countedWallets: [Account] {
+        viewModel.accounts.filter { $0.isActive && !$0.isCreditCard && (showsWealth || !$0.isInvestment) }
+    }
+
+    /// Up to three wallets as small overlapping cards and how many there are, the default one in front; opens Dompet.
+    private var walletsPill: some View {
+        // someone with only credit cards still needs the way in
+        let wallets = countedWallets.isEmpty ? viewModel.accounts.filter(\.isActive) : countedWallets
+        let shown = Array((wallets.filter(\.isDefault) + wallets.filter { !$0.isDefault }).prefix(3))
+        return Button { homePath.append(HomeRoute.wallets) } label: {
+            HStack(spacing: 7) {
+                HStack(spacing: -13) {
+                    ForEach(Array(shown.enumerated()), id: \.element.id) { index, wallet in
+                        WalletSwatch(account: wallet, width: 24, height: 17)
+                            .padding(1.5)
+                            .background(Color.appFill, in: RoundedRectangle(cornerRadius: 5.5))
+                            .zIndex(Double(shown.count - index))
+                    }
+                }
+                Text("\(wallets.count)")
+                    .font(.app(15, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(Color.appText)
+            }
+            .padding(.leading, 9)
+            .padding(.trailing, 12)
+            .frame(height: 36)
+            .background(Color.appFill, in: Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(PressScaleStyle())
+        .fixedSize()
+        .accessibilityLabel(L("%lld dompet", wallets.count))
+        .accessibilityHint(L("Buka Dompet"))
     }
 
     /// Same order and sizes as the loaded Beranda: labels stay real text, only the numbers and bars shimmer.
@@ -571,24 +611,15 @@ struct DashboardView: View {
 
     // MARK: Summary
 
-    /// Big total: kas by default, kas + aset when Profil says so. The label counts the wallets that are in that total
-    /// (cards never are); tapping it opens Dompet. Under it the pocket block.
+    /// Big total: kas by default, kas + aset when Profil says so; tapping it opens Dompet, like the pill in the header.
+    /// Under it the pocket block.
     private var summarySection: some View {
-        let showsWealth = viewModel.hasInvestments && homeBalanceMode == HomeBalanceMode.all.rawValue
-        let counted = viewModel.accounts.filter { $0.isActive && !$0.isCreditCard && (showsWealth || !$0.isInvestment) }.count
-        return VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             Button { homePath.append(HomeRoute.wallets) } label: {
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        Text(counted > 0 ? L("Total saldo di %lld dompet", counted) : L("Total saldo"))
-                            .font(.app(15))
-                            .foregroundStyle(Color.appTextSecondary)
-                        if !hasNoWallets {
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(Color.appTextTertiary)
-                        }
-                    }
+                    Text(L("Total saldo"))
+                        .font(.app(15))
+                        .foregroundStyle(Color.appTextSecondary)
                     HeroAmount(value: showsWealth ? viewModel.wealth : viewModel.balance, size: .hero,
                                color: hasNoWallets ? .appTextTertiary : .appText,
                                prefixColor: hasNoWallets ? .appTextTertiary : .appTextSecondary,
