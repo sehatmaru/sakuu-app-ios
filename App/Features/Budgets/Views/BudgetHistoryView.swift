@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Riwayat budget (design 2a): finished periods, three at a time, each opening its categories (2b)
-/// and their transactions (2c).
+/// Riwayat budget (design 2a): finished periods, three at a time, each opening its categories (2b),
+/// and those the budget's own page at that period.
 struct BudgetHistoryView: View {
     @ObservedObject var viewModel: BudgetListViewModel
 
@@ -187,11 +187,15 @@ struct BudgetHistoryPeriodView: View {
                         .padding(.top, 22)
                         .padding(.bottom, 4)
                     ForEach(period.rows) { row in
-                        NavigationLink(destination: BudgetHistoryTransactionsView(
-                            row: row, category: category(row.categoryId), period: period, viewModel: viewModel).detailPage()) {
+                        if let category = category(row.categoryId) {
+                            NavigationLink(destination: BudgetDetailView(
+                                row: row, interval: period.interval, category: category, viewModel: viewModel).detailPage()) {
+                                rowView(row)
+                            }
+                            .buttonStyle(RowPressStyle())
+                        } else {
                             rowView(row)
                         }
-                        .buttonStyle(RowPressStyle())
                     }
                 }
                 .padding(.bottom, 40)
@@ -307,87 +311,6 @@ struct BudgetHistoryPeriodView: View {
         if row.source == .temporary { parts.append(L("Sementara")) }
         if row.isDeleted { parts.append(L("Sudah dihapus")) }
         return parts.isEmpty ? "" : " · " + parts.joined(separator: " · ")
-    }
-}
-
-/// Transaksi kategori (design 2c): the category's budget for that period, then its expenses by day.
-struct BudgetHistoryTransactionsView: View {
-    let row: BudgetHistoryRow
-    let category: Category?
-    let period: BudgetHistoryPeriod
-    @ObservedObject var viewModel: BudgetListViewModel
-    @AppStorage("isBalanceVisible") private var isBalanceVisible = true
-
-    private func money(_ amount: Double) -> String {
-        isBalanceVisible ? amount.formattedAsCurrency() : "Rp" + hiddenAmount
-    }
-
-    private var days: [(day: Date, transactions: [Transaction])] {
-        let calendar = Calendar.current
-        let grouped = Dictionary(grouping: row.transactions) { calendar.startOfDay(for: $0.date) }
-        return grouped.keys.sorted(by: >).map { ($0, grouped[$0] ?? []) }
-    }
-
-    private static let dayFormat: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "d MMM"
-        f.locale = AppLanguage.locale
-        return f
-    }()
-
-    var body: some View {
-        let over = row.spent > row.amount
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        Text(L("%@ dari %@", money(row.spent), money(row.amount)))
-                            .font(.app(15))
-                            .foregroundStyle(Color.appTextSecondary)
-                        Spacer(minLength: 0)
-                        Text(over ? L("Lewat %@", money(row.spent - row.amount)) : L("Sisa %@", money(row.amount - row.spent)))
-                            .font(.app(14))
-                            .foregroundStyle(over ? Color.appError : Color.appTextSecondary)
-                    }
-                    .monospacedDigit()
-                    SegmentBar(value: row.progress, color: row.status.color, replays: false)
-                        .padding(.top, 10)
-                }
-                .padding(.horizontal, 24)
-                .padding(.top, 16)
-
-                SectionDivider().padding(.top, 22)
-
-                SectionHeader(title: L("Transaksi"), trailing: L("%lld transaksi", row.transactions.count))
-                    .padding(.horizontal, 24)
-                    .padding(.top, 22)
-                    .padding(.bottom, 6)
-
-                if row.transactions.isEmpty {
-                    EmptyMessage(icon: "tray", title: L("Belum ada transaksi"),
-                                 message: L("Tidak ada pengeluaran kategori ini di periode itu."))
-                        .padding(.vertical, 32)
-                } else {
-                    ForEach(days, id: \.day) { group in
-                        Text(Self.dayFormat.string(from: group.day))
-                            .font(.app(13, weight: .semibold))
-                            .foregroundStyle(Color.appTextSecondary)
-                            .padding(.horizontal, 24)
-                            .padding(.top, 8)
-                            .padding(.bottom, 2)
-                        ForEach(group.transactions) { tx in
-                            TransactionRowView(transaction: tx, categories: category.map { [$0] } ?? viewModel.categories,
-                                               accounts: viewModel.accounts, showBalance: isBalanceVisible, showAccount: true, showDate: false)
-                                .padding(.horizontal, 24)
-                        }
-                    }
-                }
-            }
-            .padding(.bottom, 32)
-        }
-        .background(Color.appBackground)
-        .navigationTitle(category?.name ?? L("Kategori"))
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

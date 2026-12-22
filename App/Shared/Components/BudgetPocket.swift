@@ -8,6 +8,8 @@ struct BudgetPocket: View {
     let left: Double
     let color: Color
     var width: CGFloat = 66
+    /// How long the level takes to move to a new value.
+    var duration: Double = 0.5
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -18,7 +20,7 @@ struct BudgetPocket: View {
             face(ink: .white, stitch: .white.opacity(0.6), fill: color)
                 .mask(alignment: .bottom) { Rectangle().frame(height: 2 + 56 * min(max(left, 0), 1)) }
         }
-        .animation(reduceMotion ? nil : .settle(0.5), value: left)
+        .animation(reduceMotion ? nil : .settle(duration), value: left)
         .frame(width: 64, height: 60)
         .scaleEffect(width / 64)
         .frame(width: width, height: width * 60 / 64)

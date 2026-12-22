@@ -470,11 +470,7 @@ struct BudgetListView: View {
     }
 
     private func budgetDetailDestination(for item: BudgetListItem) -> BudgetDetailView {
-        BudgetDetailView(
-            budget: item.budget!,
-            category: item.category,
-            viewModel: viewModel
-        )
+        BudgetDetailView(budget: item.budget!, category: item.category, viewModel: viewModel)
     }
 }
 

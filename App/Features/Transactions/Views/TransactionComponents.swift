@@ -332,6 +332,8 @@ enum TransactionDates {
     }
 
     static var dayMonth: DateFormatter { formatter("d MMM") }
+    /// "15 September", for VoiceOver.
+    static var dayMonthLong: DateFormatter { formatter("d MMMM") }
     static var weekdayDayMonth: DateFormatter { formatter("EEE, d MMM") }
     private static var full: DateFormatter { formatter("EEEE, d MMM") }
     private static var fullWithYear: DateFormatter { formatter("EEEE, d MMM yyyy") }

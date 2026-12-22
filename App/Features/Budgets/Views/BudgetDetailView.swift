@@ -3,12 +3,18 @@ import SwiftUI
 /// One budget, one period at a time: how much is left or over, since when and why, the total growing against the limit,
 /// a pocket for every period, and the expenses. Picking an older pocket swaps everything in place.
 struct BudgetDetailView: View {
-    let budget: Budget
+    let budgetId: String
     let category: Category
     /// Source of the live budget and its transactions, so the page follows Ubah and new expenses right away.
     @ObservedObject var viewModel: BudgetListViewModel
 
+    /// The budget we were opened with; nil when it no longer exists and only its past is left.
+    private let opened: Budget?
+    /// The finished period we were opened with, on show before the older periods have loaded.
+    private let openedPeriod: PastPeriod?
+
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("isBalanceVisible") private var isBalanceVisible = true
 
     @State private var showAdjust = false
@@ -30,6 +36,27 @@ struct BudgetDetailView: View {
     @State private var historyFailed = false
     /// Where older periods continue; nil when there are none.
     @State private var nextOffset: Int?
+    /// The pocket starts full and drops to its level once.
+    @State private var hasDropped = false
+
+    /// The running period of a budget.
+    init(budget: Budget, category: Category, viewModel: BudgetListViewModel) {
+        budgetId = budget.id
+        opened = budget
+        openedPeriod = nil
+        self.category = category
+        self.viewModel = viewModel
+    }
+
+    /// A finished period from Riwayat budget. A budget deleted since then has no running period and no actions.
+    init(row: BudgetHistoryRow, interval: DateInterval, category: Category, viewModel: BudgetListViewModel) {
+        budgetId = row.budgetId
+        opened = viewModel.budgets.first { $0.id == row.budgetId }
+        openedPeriod = PastPeriod(interval: interval, row: row)
+        self.category = category
+        self.viewModel = viewModel
+        _pickedPeriod = State(initialValue: interval.start)
+    }
 
     /// This budget in one finished period, from the same calculation as Riwayat budget.
     private struct PastPeriod: Identifiable {
@@ -44,13 +71,19 @@ struct BudgetDetailView: View {
     }
 
     /// The budget as the list has it now (amount changes land there), else the one we were opened with.
-    private var live: Budget { viewModel.budgets.first { $0.id == budget.id } ?? budget }
+    private var live: Budget? { opened == nil ? nil : viewModel.budgets.first { $0.id == budgetId } ?? opened }
     private var cycle: PaydayCycle { .current }
-    private var baseAmount: Double { live.baseAmount ?? live.amount }
+    private var baseAmount: Double { live.map { $0.baseAmount ?? $0.amount } ?? 0 }
+
+    /// The finished period on show; nil = the running one.
+    private var shownPast: PastPeriod? {
+        guard let pickedPeriod else { return nil }
+        return past.first { $0.id == pickedPeriod } ?? openedPeriod
+    }
 
     private var running: BudgetCourse {
         BudgetCourse(transactions: viewModel.allExpenseTransactions.filter { $0.categoryId == category.id },
-                     limit: live.amount, interval: cycle.period(containing: Date()))
+                     limit: live?.amount ?? 0, interval: cycle.period(containing: Date()))
     }
 
     private func money(_ value: Double) -> String {
@@ -68,7 +101,7 @@ struct BudgetDetailView: View {
 
     var body: some View {
         let running = running
-        let old = past.first { $0.id == pickedPeriod }
+        let old = shownPast
         let course = old.map { BudgetCourse(transactions: $0.row.transactions, limit: $0.row.amount, interval: $0.interval) } ?? running
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
@@ -78,10 +111,10 @@ struct BudgetDetailView: View {
                 BudgetCourseChart(course: course, isEstimate: old?.row.source == .estimate, isVisible: isBalanceVisible, picked: $pickedDay)
                     .padding(.horizontal, 24)
                     .padding(.top, 8)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(L("Pengeluaran %1$@ dari budget %2$@", money(course.spent), money(course.limit)))
+                    // a new period is a new line, drawn from the start
+                    .id(course.interval.start)
                 periods(running)
-                if old == nil { amountAndActions }
+                if old == nil, let live { amountAndActions(live) }
                 transactionList(course)
             }
             // a short older period keeps enough room below, so picking it never moves the page
@@ -104,8 +137,10 @@ struct BudgetDetailView: View {
         .task { if history == nil { await loadHistory() } }
         .onReceive(viewModel.$allExpenseTransactions.dropFirst()) { rebuildPast($0) }
         .fullScreenCover(isPresented: $showAdjust) {
-            AdjustBudgetView(budget: live, category: category, viewModel: viewModel) {
-                ToastCenter.shared.show(L("Budget disesuaikan"))
+            if let live {
+                AdjustBudgetView(budget: live, category: category, viewModel: viewModel) {
+                    ToastCenter.shared.show(L("Budget disesuaikan"))
+                }
             }
         }
         .confirmDialog(isPresented: $showCancelTemporaryDialog, icon: "arrow.uturn.backward",
@@ -133,11 +168,16 @@ struct BudgetDetailView: View {
             Text(heroLabel(course))
                 .scaledFont(15)
                 .foregroundStyle(Color.appTextSecondary)
+                .accessibilityLabel(heroLabel(course) + ", " + money(abs(course.left)))
             HStack(spacing: 12) {
                 HeroAmount(value: abs(course.left), color: course.isOver ? .appError : .appText,
                            isVisible: isBalanceVisible, weight: .ultraLight)
+                    .animation(reduceMotion ? nil : .settle(0.4), value: course.left)
+                    .accessibilityHidden(true)
                 Spacer(minLength: 0)
-                BudgetPocket(icon: category.icon ?? "tag", left: figures.left, color: figures.color, width: 72)
+                BudgetPocket(icon: category.icon ?? "tag", left: hasDropped || reduceMotion ? figures.left : 1,
+                             color: figures.color, width: 72, duration: 0.6)
+                    .onAppear { hasDropped = true }
             }
             .padding(.top, 2)
             newsText(course)
@@ -209,8 +249,10 @@ struct BudgetDetailView: View {
             ScrollViewReader { proxy in
                 ScrollView(.horizontal) {
                     LazyHStack(spacing: 4) {
-                        periodCard(running.interval, amount: running.limit, spent: running.spent, isPicked: pickedPeriod == nil) {
-                            pick(nil, scrollTo: running.interval.start, proxy)
+                        if live != nil {
+                            periodCard(running.interval, amount: running.limit, spent: running.spent, isPicked: pickedPeriod == nil) {
+                                pick(nil, scrollTo: running.interval.start, proxy)
+                            }
                         }
                         ForEach(past) { period in
                             periodCard(period.interval, amount: period.row.amount, spent: period.row.spent, isPicked: pickedPeriod == period.id) {
@@ -225,7 +267,9 @@ struct BudgetDetailView: View {
                                     SkeletonBlock(width: 84, height: 11, radius: 5)
                                     SkeletonBlock(width: 60, height: 11, radius: 5)
                                 }
-                                .frame(width: 112)
+                                // as tall as a card, so nothing below moves when they arrive
+                                .frame(width: 112, height: 89)
+                                .accessibilityHidden(true)
                             }
                         }
                     }
@@ -233,6 +277,8 @@ struct BudgetDetailView: View {
                 }
                 .contentMargins(.horizontal, 14, for: .scrollContent)
                 .scrollIndicators(.hidden)
+                // opened from Riwayat budget: its period may be far to the right
+                .onChange(of: history == nil) { if let pickedPeriod { proxy.scrollTo(pickedPeriod, anchor: .center) } }
             }
             .padding(.top, 12)
         }
@@ -265,7 +311,8 @@ struct BudgetDetailView: View {
         .buttonStyle(PressScaleStyle())
         .id(interval.start)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(range + ", " + figures.spoken)
+        .accessibilityLabel(L("%1$@ sampai %2$@", TransactionDates.dayMonthLong.string(from: interval.start),
+                              TransactionDates.dayMonthLong.string(from: interval.end.addingTimeInterval(-1))) + ", " + figures.spoken)
         .accessibilityAddTraits(isPicked ? [.isButton, .isSelected] : .isButton)
     }
 
@@ -273,8 +320,8 @@ struct BudgetDetailView: View {
         guard period != pickedPeriod else { return }
         UISelectionFeedbackGenerator().selectionChanged()
         pickedDay = nil
-        pickedPeriod = period
-        withAnimation(.settle(0.3)) { proxy.scrollTo(id, anchor: .center) }
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { pickedPeriod = period }
+        withAnimation(reduceMotion ? nil : .settle(0.3)) { proxy.scrollTo(id, anchor: .center) }
     }
 
     private func loadHistory() async {
@@ -283,9 +330,10 @@ struct BudgetDetailView: View {
             async let budgets = SupabaseRepository.shared.fetchBudgetsForHistory()
             async let changes = SupabaseRepository.shared.fetchBudgetAmountChanges()
             // this budget alone, so periods without it are skipped
-            let loaded = try await History(budgets: budgets.filter { $0.id == budget.id }, changes: changes)
-            let first = page(from: -1, of: loaded, viewModel.allExpenseTransactions)
-            (past, nextOffset) = first
+            let loaded = try await History(budgets: budgets.filter { $0.id == budgetId }, changes: changes)
+            (past, nextOffset) = pages(of: loaded, viewModel.allExpenseTransactions) { periods in
+                openedPeriod.map { opened in periods.contains { $0.id == opened.id } } ?? true
+            }
             history = loaded
         } catch is CancellationError {
         } catch {
@@ -309,20 +357,24 @@ struct BudgetDetailView: View {
     /// An edited or new expense may belong to an older period: work out the ones on show again.
     private func rebuildPast(_ transactions: [Transaction]) {
         guard let history, !past.isEmpty else { return }
-        var periods: [PastPeriod] = []
-        var next: Int? = -1
-        while periods.count < past.count, let start = next {
+        let count = past.count
+        (past, nextOffset) = pages(of: history, transactions) { $0.count >= count }
+    }
+
+    /// Pages from the newest finished period on, until `isEnough` or there is nothing older.
+    private func pages(of history: History, _ transactions: [Transaction], until isEnough: ([PastPeriod]) -> Bool) -> ([PastPeriod], Int?) {
+        var (periods, next) = page(from: -1, of: history, transactions)
+        while !isEnough(periods), let start = next {
             let more = page(from: start, of: history, transactions)
             periods += more.0
             next = more.1
         }
-        past = periods
-        nextOffset = next
+        return (periods, next)
     }
 
     // MARK: Budget and actions
 
-    private var amountAndActions: some View {
+    private func amountAndActions(_ live: Budget) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             SectionDivider().padding(.horizontal, -24)
             Text(L("Budget %@", money(live.amount)))
@@ -336,8 +388,8 @@ struct BudgetDetailView: View {
                 .monospacedDigit()
                 .padding(.top, 2)
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) { actions(stacked: false) }
-                VStack(spacing: 8) { actions(stacked: true) }
+                HStack(spacing: 8) { actions(live, stacked: false) }
+                VStack(spacing: 8) { actions(live, stacked: true) }
             }
             .padding(.top, 12)
             .padding(.bottom, 18)
@@ -348,7 +400,7 @@ struct BudgetDetailView: View {
     }
 
     @ViewBuilder
-    private func actions(stacked: Bool) -> some View {
+    private func actions(_ live: Budget, stacked: Bool) -> some View {
         action(L("Ubah"), icon: "slider.horizontal.3") { showAdjust = true }
         if live.temporary != nil {
             // hugs its text in a row, so the longest label is never the one cut off
@@ -374,6 +426,7 @@ struct BudgetDetailView: View {
     }
 
     private func cancelTemporary() {
+        guard let live else { return }
         isCancellingTemporary = true
         Task {
             let ok = await viewModel.cancelTemporary(budget: live)
@@ -390,7 +443,7 @@ struct BudgetDetailView: View {
     private func deleteBudget() {
         isDeleting = true
         Task {
-            let ok = await viewModel.removeBudget(id: budget.id)
+            let ok = await viewModel.removeBudget(id: budgetId)
             isDeleting = false
             showUnsetDialog = false
             if ok { dismiss() } else { failed = true }
@@ -414,8 +467,11 @@ struct BudgetDetailView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(L("Urutan transaksi"))
+                .accessibilityValue(sortsByAmount ? L("Terbesar") : L("Terbaru"))
             }
         }
+        .frame(minHeight: 44)
         .padding(.horizontal, 24)
         .padding(.top, 14)
         if course.transactions.isEmpty {

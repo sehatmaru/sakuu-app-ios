@@ -2423,5 +2423,8 @@
   "Ke %@": "Back to %@",
   "Terbaru": "Newest",
   "Terbesar": "Largest",
-  "Periode lama belum bisa dimuat.": "Older periods can't be loaded yet."
+  "Periode lama belum bisa dimuat.": "Older periods can't be loaded yet.",
+  "Pengeluaran %1$@ dari budget %2$@, lewat sejak %3$@": "Spent %1$@ of a %2$@ budget, over since %3$@",
+  "%1$@ sampai %2$@": "%1$@ to %2$@",
+  "Urutan transaksi": "Transaction order"
 }

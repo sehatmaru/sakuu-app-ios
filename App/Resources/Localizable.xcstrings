@@ -121,6 +121,16 @@
         }
       }
     },
+    "%1$@ sampai %2$@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ to %2$@"
+          }
+        }
+      }
+    },
     "%@ %@ %lld%% dari rata-rata 3 periode.": {
       "localizations": {
         "en": {
@@ -19433,6 +19443,16 @@
         }
       }
     },
+    "Pengeluaran %1$@ dari budget %2$@, lewat sejak %3$@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spent %1$@ of a %2$@ budget, over since %3$@"
+          }
+        }
+      }
+    },
     "Pengeluaran %@ naik %lld%% dibanding rata-rata 3 periode sebelumnya, dari %@ menjadi %@.": {
       "localizations": {
         "en": {
@@ -29161,6 +29181,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Undo"
+          }
+        }
+      }
+    },
+    "Urutan transaksi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transaction order"
           }
         }
       }
