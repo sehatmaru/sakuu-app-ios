@@ -1,37 +1,38 @@
 import SwiftUI
 
-/// The notes of one build, in groups (Baru, Peningkatan, Perbaikan); an empty group is left out.
-private struct ReleaseNotes: View {
-    let release: AppRelease
-
-    private func title(_ kind: AppRelease.Kind) -> String {
-        switch kind {
-        case .new: L("Baru")
-        case .improved: L("Peningkatan")
-        case .fixed: L("Perbaikan")
-        }
-    }
+/// The pocket above the title of a sheet; its note pops up while the sheet comes to rest.
+private struct SheetPocket: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var paper: CGFloat = 0
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            ForEach(AppRelease.Kind.allCases, id: \.self) { kind in
-                let notes = release.notes(kind)
-                if !notes.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(title(kind)).font(.app(13, weight: .semibold)).foregroundStyle(Color.appTextSecondary)
-                        ForEach(Array(notes.enumerated()), id: \.offset) { _, note in
-                            HStack(alignment: .top, spacing: 10) {
-                                Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(Color.appPrimaryText)
-                                    .frame(width: 18, height: 22)
-                                Text(verbatim: note).font(.app(15)).lineSpacing(2).foregroundStyle(Color.appText)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                    }
+        ReleasePocket(paper: reduceMotion ? 1 : paper, width: 60)
+            .onAppear { withAnimation(.spring(duration: 0.28, bounce: 0.3).delay(0.32)) { paper = 1 } }
+    }
+}
+
+/// The cards and fixes of one build in a sheet; nothing at all for a build without notes.
+private struct SheetNotes: View {
+    let release: AppRelease
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isShown = false
+
+    var body: some View {
+        if release.hasNotes {
+            VStack(alignment: .leading, spacing: 14) {
+                if !release.cards.isEmpty {
+                    ReleaseCards(cards: release.cards, inSheet: true)
+                        .opacity(isShown || reduceMotion ? 1 : 0)
+                        .offset(y: isShown || reduceMotion ? 0 : 10)
+                        .onAppear { withAnimation(.easeOut(duration: 0.3).delay(0.3)) { isShown = true } }
+                }
+                if let fixes = release.fixesLine {
+                    Text(verbatim: fixes).scaledFont(13).lineSpacing(3).foregroundStyle(Color.appTextSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            .padding(.top, 10)
         }
-        .padding(.top, 8)
     }
 }
 
@@ -44,10 +45,11 @@ struct AppUpdateSheet: View {
 
     var body: some View {
         SmartSheet(tone: .neutral, icon: "arrow.down.circle.fill", title: L("Ada versi baru"),
-                   message: L("Versi %@ (%lld) sudah tersedia.", release.version, release.build),
-                   extra: { ReleaseNotes(release: release) },
+                   message: L("Versi %@ (%lld)", release.version, release.build),
+                   illustration: AnyView(SheetPocket()),
+                   extra: { SheetNotes(release: release) },
                    footer: {
-            SmartSheetFooter(primary: L("Perbarui"), secondary: L("Nanti saja"),
+            SmartSheetFooter(primary: L("Perbarui"), secondary: L("Lewati"),
                              onPrimary: {
                                  tapped = true
                                  Analytics.track(.updateTapped, ["kind": "soft", "to_build": .int(release.build)])
@@ -55,7 +57,7 @@ struct AppUpdateSheet: View {
                              }, onSecondary: { dismiss() })
         })
         .onAppear { Analytics.track(.updatePromptShown, ["kind": "soft", "to_build": .int(release.build)]) }
-        // Nanti saja and a swipe down both end here; Perbarui does not count as putting it off.
+        // Lewati and a swipe down both end here; Perbarui does not count as putting it off.
         .onDisappear { if !tapped { Analytics.track(.updateDismissed, ["kind": "soft", "to_build": .int(release.build)]) } }
     }
 }
@@ -67,8 +69,8 @@ struct AppUpdateRequiredSheet: View {
 
     var body: some View {
         SmartSheet(tone: .neutral, icon: "arrow.down.circle.fill", title: L("Perbarui Sakuu untuk lanjut"),
-                   message: L("Versi yang kamu pakai sudah tidak bisa dipakai lagi. Perbarui ke versi terbaru untuk melanjutkan."),
-                   extra: { ReleaseNotes(release: release) },
+                   message: L("Versi yang kamu pakai sudah tidak bisa dipakai lagi."),
+                   illustration: AnyView(SheetPocket()),
                    footer: {
             SmartSheetFooter(primary: L("Perbarui"), onPrimary: {
                 Analytics.track(.updateTapped, ["kind": "forced", "to_build": .int(release.build)])
@@ -76,6 +78,7 @@ struct AppUpdateRequiredSheet: View {
             })
         })
         .interactiveDismissDisabled()
+        .presentationDragIndicator(.hidden)
         .onAppear { Analytics.track(.updatePromptShown, ["kind": "forced", "to_build": .int(release.build)]) }
     }
 }
@@ -86,8 +89,10 @@ struct WhatsNewSheet: View {
     let release: AppRelease
 
     var body: some View {
-        SmartSheet(tone: .neutral, icon: "sparkles", title: L("Diperbarui ke Sakuu v%@ (%lld)", release.version, release.build),
-                   extra: { ReleaseNotes(release: release) },
+        SmartSheet(tone: .neutral, icon: "sparkles", title: L("Sakuu sudah diperbarui"),
+                   message: L("Versi %@ (%lld)", release.version, release.build),
+                   illustration: AnyView(SheetPocket()),
+                   extra: { SheetNotes(release: release) },
                    footer: { SmartSheetFooter(primary: L("Mengerti"), onPrimary: { dismiss() }) })
             .onAppear { Analytics.track(.whatsNewShown) }
     }

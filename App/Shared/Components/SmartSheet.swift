@@ -35,6 +35,8 @@ struct SmartSheet<Extra: View, Footer: View>: View {
     let title: String
     var message: String?
     var promises: [SmartPromise] = []
+    /// A drawing above the title, for a sheet that brings news. The title is then a little larger.
+    var illustration: AnyView?
     @ViewBuilder var extra: () -> Extra
     @ViewBuilder var footer: () -> Footer
 
@@ -53,10 +55,19 @@ struct SmartSheet<Extra: View, Footer: View>: View {
 
     private var hero: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.app(22, weight: .bold)).tracking(-0.3).fixedSize(horizontal: false, vertical: true)
-            if let message {
-                Text(message).font(.app(17)).lineSpacing(3).foregroundStyle(Color.appTextSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+            if let illustration {
+                illustration.padding(.top, 10).padding(.bottom, 6)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).scaledFont(24, weight: .semibold).tracking(-0.3).accessibilityAddTraits(.isHeader)
+                    if let message { Text(message).scaledFont(15).lineSpacing(2).foregroundStyle(Color.appTextSecondary) }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text(title).font(.app(22, weight: .bold)).tracking(-0.3).fixedSize(horizontal: false, vertical: true)
+                if let message {
+                    Text(message).font(.app(17)).lineSpacing(3).foregroundStyle(Color.appTextSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             extra()
         }
@@ -100,8 +111,8 @@ struct SmartSheet<Extra: View, Footer: View>: View {
 
 extension SmartSheet where Extra == EmptyView {
     init(tone: SmartSheetTone, icon: String, title: String, message: String? = nil, promises: [SmartPromise] = [],
-         @ViewBuilder footer: @escaping () -> Footer) {
-        self.init(tone: tone, icon: icon, title: title, message: message, promises: promises, extra: { EmptyView() }, footer: footer)
+         illustration: AnyView? = nil, @ViewBuilder footer: @escaping () -> Footer) {
+        self.init(tone: tone, icon: icon, title: title, message: message, promises: promises, illustration: illustration, extra: { EmptyView() }, footer: footer)
     }
 }
 

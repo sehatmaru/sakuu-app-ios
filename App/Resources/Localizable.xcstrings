@@ -9175,16 +9175,6 @@
         }
       }
     },
-    "Diperbarui ke Sakuu v%@ (%lld)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Updated to Sakuu v%@ (%lld)"
-          }
-        }
-      }
-    },
     "Diperpanjang %@ · %@ per tahun.": {
       "localizations": {
         "en": {
@@ -19575,16 +19565,6 @@
         }
       }
     },
-    "Peningkatan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Improved"
-          }
-        }
-      }
-    },
     "Penyesuaian": {
       "localizations": {
         "en": {
@@ -19641,16 +19621,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Per category"
-          }
-        }
-      }
-    },
-    "Perbaikan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fixed"
           }
         }
       }
@@ -22091,6 +22061,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your Sakuu is ready to use."
+          }
+        }
+      }
+    },
+    "Sakuu sudah diperbarui": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sakuu is updated"
           }
         }
       }
@@ -29007,16 +28987,6 @@
         }
       }
     },
-    "Versi %@ (%lld) sudah tersedia.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Version %@ (%lld) is available."
-          }
-        }
-      }
-    },
     "Versi yang kamu pakai": {
       "localizations": {
         "en": {
@@ -29027,12 +28997,12 @@
         }
       }
     },
-    "Versi yang kamu pakai sudah tidak bisa dipakai lagi. Perbarui ke versi terbaru untuk melanjutkan.": {
+    "Versi yang kamu pakai sudah tidak bisa dipakai lagi.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The version you have can no longer be used. Update to the latest version to continue."
+            "value": "The version you have can no longer be used."
           }
         }
       }
