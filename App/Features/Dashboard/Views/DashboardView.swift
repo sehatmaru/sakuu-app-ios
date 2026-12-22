@@ -638,7 +638,7 @@ struct DashboardView: View {
         return (negative && amount > 0 ? "−" : "") + "Rp" + amount.formattedAsDigits()
     }
 
-    /// "Cukup sampai 24 Des, 3 hari lagi" with what is usually spent and what is safe per day; tap for the breakdown.
+    /// "Cukup sampai 24 Des, 3 hari lagi" with what is safe per day; tap for the breakdown.
     /// The title's colour says whether the money lasts, the face follows the health score.
     private var outlookBlock: some View {
         let outlook = viewModel.outlook
@@ -650,7 +650,6 @@ struct DashboardView: View {
                         .font(.app(16, weight: .semibold))
                         .foregroundStyle(outlook.isEnough ? Color.appPrimary : Color.appWarning)
                     Group {
-                        if outlook.usualPerDay > 0 { outlookLine("Rata-ratamu %@.", outlook.usualPerDay, perDay: true) }
                         if outlook.shortfall > 0 {
                             outlookLine("Kurang %@ untuk tagihan.", outlook.shortfall)
                         } else {
