@@ -11,15 +11,11 @@ struct BudgetListView: View {
     @AppStorage("paydayDay") private var paydayRaw = 0
     /// "Nanti saja" on the "Kapan kamu gajian?" card, per device.
     @AppStorage("paydayCardDismissed") private var isPaydayCardDismissed = false
-    /// Tambah budget is showing: for `category` when a row was tapped, else from the pick step.
-    @State private var addTarget: AddTarget?
+    /// The category getting a budget, while its page is open.
+    @State private var addTarget: Category?
     @State private var limitReason: PlusReason?
     @ObservedObject private var plus = PlusStore.shared
 
-    private struct AddTarget: Identifiable {
-        let id = UUID()
-        let category: Category?
-    }
     @State private var showPaydaySheet = false
     /// Payday the header keeps showing while it fades out to the new period.
     @State private var frozenPayday: Int?
@@ -114,11 +110,9 @@ struct BudgetListView: View {
                 guard let userId = authViewModel.currentUser?.id else { return }
                 await runRefresh { await viewModel.loadBudgets(userId: userId, forceRefresh: true) }
             }
-            .fullScreenCover(item: $addTarget) { target in
+            .fullScreenCover(item: $addTarget) { category in
                 if let userId = authViewModel.currentUser?.id {
-                    AddBudgetView(viewModel: viewModel, userId: userId, category: target.category) { category in
-                        budgetAdded(category)
-                    }
+                    AddBudgetView(viewModel: viewModel, userId: userId, category: category, onAdded: budgetAdded)
                 }
             }
             .plusOffer($limitReason)
@@ -269,13 +263,7 @@ struct BudgetListView: View {
                 HStack(spacing: 8) {
                     SectionHeader(title: L("Per kategori"))
                     if !typeSize.isAccessibilitySize {
-                        IconSwitch(options: [(false, Lx("Kantong", en: "Pockets")), (true, Lx("Daftar", en: "List"))], selection: $budgetShowsList) { list in
-                            if list {
-                                Image(systemName: "line.3.horizontal")
-                            } else {
-                                PocketOutline().stroke(style: StrokeStyle(lineWidth: 1.7, lineJoin: .round)).frame(width: 16, height: 15)
-                            }
-                        }
+                        BudgetLayoutSwitch(showsList: $budgetShowsList)
                     }
                 }
                 .padding(.horizontal, 24)
@@ -307,7 +295,7 @@ struct BudgetListView: View {
         VStack(spacing: 0) {
             ForEach(Array(setItems.enumerated()), id: \.element.id) { i, item in
                 NavigationLink(destination: budgetDetailDestination(for: item).detailPage()) {
-                    BudgetCardView(budget: item.budget, category: item.category,
+                    BudgetCardView(budget: item.budget!, category: item.category,
                                    fillDelay: 0.3 + Double(i) * 0.07, isFillActive: !isPeriodHidden,
                                    isBalanceVisible: isBalanceVisible)
                         .padding(.horizontal, 24)
@@ -323,7 +311,7 @@ struct BudgetListView: View {
         LazyVGrid(columns: Self.columns, spacing: 22) {
             ForEach(setItems) { item in
                 NavigationLink(destination: budgetDetailDestination(for: item).detailPage()) {
-                    BudgetTile(budget: item.budget!, category: item.category, isBalanceVisible: isBalanceVisible,
+                    BudgetTile(category: item.category, figures: BudgetFigures(budget: item.budget!, isVisible: isBalanceVisible),
                                startsFull: !pocketsSettled && !reduceMotion)
                         .background { RoundedRectangle(cornerRadius: 16).fill(flash(item)).padding(-6) }
                         .animation(.easeInOut(duration: 0.7), value: flashId)
@@ -400,7 +388,7 @@ struct BudgetListView: View {
     /// Free accounts hold at most 7 budgets; existing ones are never removed.
     private func requestAdd(_ category: Category) {
         guard WorkspaceStore.shared.requireOwner() else { return }
-        if !plus.isPlus && viewModel.budgets.count >= FreeLimits.budgets { limitReason = .budgets } else { addTarget = AddTarget(category: category) }
+        if !plus.isPlus && viewModel.budgets.count >= FreeLimits.budgets { limitReason = .budgets } else { addTarget = category }
     }
 
     private func budgetAdded(_ category: Category) {
@@ -491,7 +479,7 @@ struct BudgetFigures {
     }
 
     private var remaining: Double { amount - spent }
-    private var progress: Double { amount > 0 ? spent / amount : 0 }
+    var progress: Double { amount > 0 ? spent / amount : 0 }
 
     var isOver: Bool { remaining < 0 }
     /// How full its pocket is, 0...1.
@@ -528,14 +516,14 @@ struct BudgetFigures {
 }
 
 /// A budget in the grid: its pocket, name, what is left and what that is per day.
-private struct BudgetTile: View {
-    let budget: Budget
+struct BudgetTile: View {
     let category: Category
-    let isBalanceVisible: Bool
+    let figures: BudgetFigures
+    /// A last line under what is left, e.g. "Sudah dihapus".
+    var note: String?
     let startsFull: Bool
 
     var body: some View {
-        let figures = BudgetFigures(budget: budget, isVisible: isBalanceVisible)
         VStack(spacing: 2) {
             BudgetPocket(icon: category.icon ?? "tag", left: startsFull ? 1 : figures.left, color: figures.color)
                 .padding(.bottom, 6)
@@ -547,8 +535,8 @@ private struct BudgetTile: View {
                 .scaledFont(13, weight: figures.isOver ? .medium : .regular)
                 .foregroundStyle(figures.isOver ? Color.appError : .appTextSecondary)
                 .minimumScaleFactor(0.85)
-            if let perDay = figures.perDay {
-                Text(perDay).scaledFont(12).foregroundStyle(Color.appTextSecondary).minimumScaleFactor(0.85)
+            if let line = note ?? figures.perDay {
+                Text(line).scaledFont(12).foregroundStyle(Color.appTextSecondary).minimumScaleFactor(0.85)
             }
         }
         .monospacedDigit()
@@ -556,37 +544,41 @@ private struct BudgetTile: View {
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(category.name + ", " + figures.spoken)
+        .accessibilityLabel([category.name, figures.spoken, note].compactMap { $0 }.joined(separator: ", "))
+    }
+}
+
+/// Pockets or a list, on Budget and in its history; both keep the choice under "budgetShowsList".
+struct BudgetLayoutSwitch: View {
+    @Binding var showsList: Bool
+
+    var body: some View {
+        IconSwitch(options: [(false, Lx("Kantong", en: "Pockets")), (true, Lx("Daftar", en: "List"))], selection: $showsList) { list in
+            if list {
+                Image(systemName: "line.3.horizontal")
+            } else {
+                PocketOutline().stroke(style: StrokeStyle(lineWidth: 1.7, lineJoin: .round)).frame(width: 16, height: 15)
+            }
+        }
     }
 }
 
 /// Budget row: name and what is left, 30 ticks green / orange from 80% / red past the limit, then spent of amount and per day.
 struct BudgetCardView: View {
-    let budget: Budget?
     let category: Category
+    let figures: BudgetFigures
+    /// After spent of amount: " · Sementara".
+    var marker = ""
+    /// Bottom right: per day, or that a budget which is over is only temporary.
+    var note: String?
     /// Stagger for the segment bar's fill-in, so rows fill one after another.
     var fillDelay: Double = 0
     /// Empties the bar while false, e.g. while the period changes.
     var isFillActive = true
 
-    var isBalanceVisible = true
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        if let budget {
-            row(budget)
-        }
-    }
-
-    private func money(_ amount: Double) -> String {
-        isBalanceVisible ? amount.formattedAsCurrency() : "Rp" + hiddenAmount
-    }
-
-    private func row(_ budget: Budget) -> some View {
-        let figures = BudgetFigures(budget: budget, isVisible: isBalanceVisible)
-        let isOver = figures.isOver
-        // bottom right: per day, or that a budget which is over is only temporary
-        let note = figures.perDay ?? (isOver && budget.temporary != nil ? L("Sementara") : nil)
         // side by side, or one under the other once the text is too large to share a line
         let line = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
@@ -604,13 +596,12 @@ struct BudgetCardView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(figures.status)
                         .scaledFont(14)
-                        .foregroundStyle(isOver ? Color.appError : .appTextSecondary)
+                        .foregroundStyle(figures.isOver ? Color.appError : .appTextSecondary)
                         .layoutPriority(1)
                 }
-                SegmentBar(value: budget.progress, color: figures.color, delay: fillDelay, isActive: isFillActive, replays: false)
+                SegmentBar(value: figures.progress, color: figures.color, delay: fillDelay, isActive: isFillActive, replays: false)
                 line {
-                    Text(verbatim: L("%@ dari %@", money(budget.spent), money(budget.amount))
-                         + (budget.temporary != nil && !isOver ? " · " + L("Sementara") : ""))
+                    Text(verbatim: L("%@ dari %@", money(figures.spent), money(figures.amount)) + marker)
                         .minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if let note { Text(note).layoutPriority(1) }
@@ -623,5 +614,20 @@ struct BudgetCardView: View {
         }
         .padding(.vertical, 13)
         .contentShape(Rectangle())
+    }
+
+    private func money(_ amount: Double) -> String {
+        figures.isVisible ? amount.formattedAsCurrency() : "Rp" + hiddenAmount
+    }
+}
+
+extension BudgetCardView {
+    /// A budget in its running period.
+    init(budget: Budget, category: Category, fillDelay: Double, isFillActive: Bool, isBalanceVisible: Bool) {
+        let figures = BudgetFigures(budget: budget, isVisible: isBalanceVisible)
+        let isTemporary = budget.temporary != nil
+        self.init(category: category, figures: figures, marker: isTemporary && !figures.isOver ? " · " + L("Sementara") : "",
+                  note: figures.perDay ?? (isTemporary && figures.isOver ? L("Sementara") : nil),
+                  fillDelay: fillDelay, isFillActive: isFillActive)
     }
 }

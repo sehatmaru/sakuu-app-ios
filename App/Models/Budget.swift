@@ -27,9 +27,14 @@ struct Budget: Identifiable, Codable {
     /// Over the limit first, by how much; then the ones closest to their limit.
     static func mostUrgentFirst(_ budgets: [Budget]) -> [Budget] {
         budgets.sorted { a, b in
-            let overA = max(a.spent - a.amount, 0), overB = max(b.spent - b.amount, 0)
-            return overA == overB ? a.progress > b.progress : overA > overB
+            isMoreUrgent((a.spent, a.amount), than: (b.spent, b.amount))
         }
+    }
+
+    static func isMoreUrgent(_ a: (spent: Double, amount: Double), than b: (spent: Double, amount: Double)) -> Bool {
+        let overA = max(a.spent - a.amount, 0), overB = max(b.spent - b.amount, 0)
+        func progress(_ x: (spent: Double, amount: Double)) -> Double { x.amount > 0 ? x.spent / x.amount : 0 }
+        return overA == overB ? progress(a) > progress(b) : overA > overB
     }
 
     /// Days left after today; monthly budgets run from payday (see PaydayCycle).

@@ -67,4 +67,26 @@ final class BudgetHistoryTests: XCTestCase {
         XCTAssertTrue(page.periods.allSatisfy { $0.hasEstimate })
         XCTAssertEqual(page.periods[1].totalSpent, 50_000)
     }
+
+    /// Same order as the Budget page, and the count and sum the page's sentence tells.
+    func testOrderAndOverTotals() {
+        let budgets = ["1", "2", "3", "4"].map { budget($0, created: day(2026, 1, 1)) }
+        let spent: [(String, Double)] = [("c1", 900_000), ("c2", 1_080_000), ("c3", 1_966_000), ("c4", 1_000_000)]
+        let p = BudgetHistory.period(DateInterval(start: day(2026, 9, 1), end: day(2026, 10, 1)), budgets: budgets, changes: [],
+                                     transactions: spent.map { tx(.expense, $0.1, on: day(2026, 9, 10), category: $0.0) },
+                                     shownCategoryIds: ["c1", "c2", "c3", "c4"], calendar: calendar)!
+        XCTAssertEqual(p.rowsByUrgency.map(\.budgetId), ["3", "2", "4", "1"])
+        XCTAssertEqual(p.overCount, 2, "exactly at the limit is not over")
+        XCTAssertEqual(p.overAmount, 1_046_000)
+    }
+
+    /// Terpakai plus what went outside any budget is Keluar.
+    func testOutsideBudget() {
+        let txs = [tx(.expense, 300_000, on: day(2026, 9, 10), category: "c1"), tx(.expense, 100_000, on: day(2026, 9, 12), category: "other"),
+                   tx(.expense, 50_000, on: day(2026, 9, 13)), tx(.transfer, 700_000, on: day(2026, 9, 12))]
+        let p = BudgetHistory.period(DateInterval(start: day(2026, 9, 1), end: day(2026, 10, 1)), budgets: [budget("1", created: day(2026, 1, 1))],
+                                     changes: [], transactions: txs, shownCategoryIds: ["c1"], calendar: calendar)!
+        XCTAssertEqual(p.outsideBudget, 150_000)
+        XCTAssertEqual(p.totalSpent + p.outsideBudget, p.expense)
+    }
 }

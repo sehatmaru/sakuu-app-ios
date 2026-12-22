@@ -49,11 +49,6 @@ final class BudgetListViewModel: ObservableObject {
         return budgets.filter { shown.contains($0.categoryId) }
     }
 
-    /// Shown expense categories without a budget, in the user's order (Tambah budget step 1).
-    var availableCategories: [Category] {
-        expenseCategories.filter { category in !budgets.contains { $0.categoryId == category.id } }
-    }
-
     /// Average spent in the category over the last 3 full payday periods.
     func threeMonthAverage(categoryId: String) -> Double {
         let cycle = PaydayCycle.current

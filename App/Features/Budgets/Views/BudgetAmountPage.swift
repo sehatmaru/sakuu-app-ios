@@ -13,8 +13,7 @@ struct BudgetAmountPage<Extras: View>: View {
     let spent: Double
     let average: Double
     let past: [PastSpending]
-    /// nil when the page was pushed and has a back button of its own.
-    var onClose: (() -> Void)?
+    let onClose: () -> Void
     let canSave: Bool
     let isSaving: Bool
     var isDone = false
@@ -81,16 +80,13 @@ struct BudgetAmountPage<Extras: View>: View {
         .background(Color.appBackground)
         .navigationTitle(category.name)
         .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(onClose != nil || isLocked)
         .toolbar {
-            if let onClose {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button(action: onClose) {
-                        Image(systemName: "xmark").font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.appText)
-                    }
-                    .disabled(isLocked)
-                    .accessibilityLabel(L("Batal"))
+            ToolbarItem(placement: .topBarLeading) {
+                Button(action: onClose) {
+                    Image(systemName: "xmark").font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.appText)
                 }
+                .disabled(isLocked)
+                .accessibilityLabel(L("Batal"))
             }
             ToolbarItem(placement: .principal) {
                 VStack(spacing: 0) {

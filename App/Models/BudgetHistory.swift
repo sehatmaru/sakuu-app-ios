@@ -23,15 +23,6 @@ struct BudgetHistoryBudget: Decodable, Identifiable {
     var endedAt: Date? { deletedAt ?? (isActive ? nil : updatedAt) }
 }
 
-enum BudgetHistoryStatus {
-    case safe, near, over
-
-    init(spent: Double, amount: Double) {
-        let progress = amount > 0 ? spent / amount : 0
-        self = progress >= 1 ? .over : progress >= 0.8 ? .near : .safe
-    }
-}
-
 struct BudgetHistoryRow: Identifiable {
     var id: String { budgetId }
     let budgetId: String
@@ -43,7 +34,6 @@ struct BudgetHistoryRow: Identifiable {
     /// The expenses behind `spent`, newest first.
     let transactions: [Transaction]
 
-    var status: BudgetHistoryStatus { .init(spent: spent, amount: amount) }
     var progress: Double { amount > 0 ? spent / amount : 0 }
 }
 
@@ -57,8 +47,15 @@ struct BudgetHistoryPeriod: Identifiable {
     var net: Double { income - expense }
     var totalBudget: Double { rows.reduce(0) { $0 + $1.amount } }
     var totalSpent: Double { rows.reduce(0) { $0 + $1.spent } }
-    var progress: Double { totalBudget > 0 ? totalSpent / totalBudget : 0 }
-    var status: BudgetHistoryStatus { .init(spent: totalSpent, amount: totalBudget) }
+    /// The budgets that went past their limit, and by how much together (not less what the others had left).
+    var overCount: Int { rows.filter { $0.spent > $0.amount }.count }
+    var overAmount: Double { rows.reduce(0) { $0 + max($1.spent - $1.amount, 0) } }
+    /// Expenses in categories without a budget.
+    var outsideBudget: Double { expense - totalSpent }
+    /// The order of the Budget page: over the limit first, by how much; then the ones closest to it.
+    var rowsByUrgency: [BudgetHistoryRow] {
+        rows.sorted { Budget.isMoreUrgent(($0.spent, $0.amount), than: ($1.spent, $1.amount)) }
+    }
     var hasEstimate: Bool { rows.contains { $0.source == .estimate } }
 }
 

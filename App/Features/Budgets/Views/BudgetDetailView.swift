@@ -232,82 +232,17 @@ struct BudgetDetailView: View {
             .padding(.horizontal, 24)
             .padding(.top, 12)
         } else if history == nil || !past.isEmpty {
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal) {
-                    LazyHStack(spacing: 4) {
-                        if live != nil {
-                            periodCard(running.interval, amount: running.limit, spent: running.spent, isPicked: pickedPeriod == nil) {
-                                pick(nil, scrollTo: running.interval.start, proxy)
-                            }
-                        }
-                        ForEach(past) { period in
-                            periodCard(period.interval, amount: period.row.amount, spent: period.row.spent, isPicked: pickedPeriod == period.id) {
-                                pick(period.id, scrollTo: period.id, proxy)
-                            }
-                            .onAppear { if period.id == past.last?.id { loadMore() } }
-                        }
-                        if history == nil {
-                            ForEach(0..<3, id: \.self) { _ in
-                                VStack(spacing: 7) {
-                                    PocketOutline().fill(Color.appFill).shimmer().clipShape(PocketOutline()).frame(width: 36, height: 34)
-                                    SkeletonBlock(width: 84, height: 11, radius: 5)
-                                    SkeletonBlock(width: 60, height: 11, radius: 5)
-                                }
-                                // as tall as a card, so nothing below moves when they arrive
-                                .frame(width: 112, height: 89)
-                                .accessibilityHidden(true)
-                            }
-                        }
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                }
-                .contentMargins(.horizontal, 14, for: .scrollContent)
-                .scrollIndicators(.hidden)
-                // opened from Riwayat budget: its period may be far to the right
-                .onChange(of: history == nil) { if let pickedPeriod { proxy.scrollTo(pickedPeriod, anchor: .center) } }
-            }
+            BudgetPeriodStrip(items: (live == nil ? [] : [.init(interval: running.interval, amount: running.limit, spent: running.spent)])
+                                + past.map { .init(interval: $0.interval, amount: $0.row.amount, spent: $0.row.spent) },
+                              picked: pickedPeriod ?? running.interval.start, isLoading: history == nil, isVisible: isBalanceVisible,
+                              onPick: { start in
+                                  pickedDay = nil
+                                  withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                                      pickedPeriod = live != nil && start == running.interval.start ? nil : start
+                                  }
+                              }, onReachEnd: loadMore)
             .padding(.top, 12)
         }
-    }
-
-    private func periodCard(_ interval: DateInterval, amount: Double, spent: Double, isPicked: Bool, action: @escaping () -> Void) -> some View {
-        let figures = BudgetFigures(amount: amount, spent: spent, isVisible: isBalanceVisible)
-        let range = cycle.rangeLabel(for: interval.start)
-        return Button(action: action) {
-            VStack(spacing: 1) {
-                BudgetPocket(left: figures.left, color: figures.color, width: 36)
-                    .padding(.bottom, 5)
-                Text(range)
-                    .font(.app(12.5, weight: isPicked ? .semibold : .regular))
-                    .foregroundStyle(isPicked ? Color.appText : .appTextSecondary)
-                Text(figures.status)
-                    .font(.app(12))
-                    .foregroundStyle(figures.isOver ? Color.appError : .appTextSecondary)
-            }
-            .monospacedDigit()
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
-            .padding(.horizontal, 5)
-            .padding(.top, 10)
-            .padding(.bottom, 9)
-            .frame(width: 112)
-            .background { if isPicked { RoundedRectangle(cornerRadius: 18).fill(Color.appFill) } }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PressScaleStyle())
-        .id(interval.start)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(L("%1$@ sampai %2$@", TransactionDates.dayMonthLong.string(from: interval.start),
-                              TransactionDates.dayMonthLong.string(from: interval.end.addingTimeInterval(-1))) + ", " + figures.spoken)
-        .accessibilityAddTraits(isPicked ? [.isButton, .isSelected] : .isButton)
-    }
-
-    private func pick(_ period: Date?, scrollTo id: Date, _ proxy: ScrollViewProxy) {
-        guard period != pickedPeriod else { return }
-        UISelectionFeedbackGenerator().selectionChanged()
-        pickedDay = nil
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { pickedPeriod = period }
-        withAnimation(reduceMotion ? nil : .settle(0.3)) { proxy.scrollTo(id, anchor: .center) }
     }
 
     private func loadHistory() async {

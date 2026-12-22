@@ -341,6 +341,16 @@
         }
       }
     },
+    "%@ di antaranya keluar di luar budget.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ of that was outside any budget."
+          }
+        }
+      }
+    },
     "%@ diarsipkan": {
       "localizations": {
         "en": {
@@ -1053,16 +1063,6 @@
         }
       }
     },
-    "%lld budget": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld budgets"
-          }
-        }
-      }
-    },
     "%lld bulan": {
       "localizations": {
         "en": {
@@ -1575,16 +1575,6 @@
         }
       }
     },
-    "%lld kategori lain sudah punya budget.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld other categories already have a budget."
-          }
-        }
-      }
-    },
     "%lld kategori lewat %@": {
       "localizations": {
         "en": {
@@ -1997,16 +1987,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld%% of %@ limit · %@ left"
-          }
-        }
-      }
-    },
-    "%lld%% terpakai": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld%% used"
           }
         }
       }
@@ -3131,16 +3111,6 @@
         }
       }
     },
-    "Aman": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Safe"
-          }
-        }
-      }
-    },
     "Aman atau tidak?": {
       "localizations": {
         "en": {
@@ -3917,16 +3887,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Share your code with your friends."
-          }
-        }
-      }
-    },
-    "Bagikan laporan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Share report"
           }
         }
       }
@@ -5461,16 +5421,6 @@
         }
       }
     },
-    "Belum punya budget": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No budget yet"
-          }
-        }
-      }
-    },
     "Belum terdengar apa-apa": {
       "localizations": {
         "en": {
@@ -6257,16 +6207,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Create draft"
-          }
-        }
-      }
-    },
-    "Buat kategori sekaligus atur budgetnya": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Create a category and set its budget"
           }
         }
       }
@@ -13873,16 +13813,6 @@
         }
       }
     },
-    "Kategori baru": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New category"
-          }
-        }
-      }
-    },
     "Kategori bawaan": {
       "localizations": {
         "en": {
@@ -15933,26 +15863,6 @@
         }
       }
     },
-    "Laporan PDF periode %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PDF report for %@"
-          }
-        }
-      }
-    },
-    "Laporan belum bisa dibuat": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The report couldn't be made"
-          }
-        }
-      }
-    },
     "Laporan keuangan": {
       "localizations": {
         "en": {
@@ -16069,16 +15979,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Untick what you don't need. You can add other wallets later in the Wallets menu."
-          }
-        }
-      }
-    },
-    "Lewat": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Over"
           }
         }
       }
@@ -16319,16 +16219,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "See where your money goes."
-          }
-        }
-      }
-    },
-    "Lihat lebih lama": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "See older"
           }
         }
       }
@@ -17409,16 +17299,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Recording every day makes your score and analysis more accurate."
-          }
-        }
-      }
-    },
-    "Mendekati": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Close"
           }
         }
       }
@@ -20323,16 +20203,6 @@
         }
       }
     },
-    "Perkiraan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estimate"
-          }
-        }
-      }
-    },
     "Perkiraan dampak untuk periode berikutnya": {
       "localizations": {
         "en": {
@@ -20363,12 +20233,12 @@
         }
       }
     },
-    "Perkiraan: dihitung dari budget yang aktif sekarang, karena budget belum diatur di periode tersebut.": {
+    "Perkiraan. Budget belum diatur di periode ini, jadi dihitung dari budget yang aktif sekarang.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estimate: calculated from the budget that is active now, because no budget was set in that period."
+            "value": "Estimate. No budget was set in this period, so it uses your current budgets."
           }
         }
       }
@@ -21429,16 +21299,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Savings rate %@"
-          }
-        }
-      }
-    },
-    "Rata-rata 3 bulan %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3-month average %@"
           }
         }
       }
@@ -23483,6 +23343,16 @@
         }
       }
     },
+    "Semua kategori aman.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every category stayed within budget."
+          }
+        }
+      }
+    },
     "Semua kategori disembunyikan": {
       "localizations": {
         "en": {
@@ -23499,26 +23369,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Every category is on track."
-          }
-        }
-      }
-    },
-    "Semua kategori sudah punya budget.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All categories already have a budget."
-          }
-        }
-      }
-    },
-    "Semua nominal rupiah jadi titik-titik. Persentase dan status tetap terlihat.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Every rupiah amount becomes dots. Percentages and statuses stay visible."
           }
         }
       }
@@ -25549,16 +25399,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add Shortcut"
-          }
-        }
-      }
-    },
-    "Tambah budget": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add budget"
           }
         }
       }
@@ -28445,16 +28285,6 @@
         }
       }
     },
-    "Transfer antar dompet dan bayar kartu tidak dihitung.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transfers between wallets and card payments aren't counted."
-          }
-        }
-      }
-    },
     "Transfer antar dompet tidak memengaruhi budget.": {
       "localizations": {
         "en": {
@@ -29951,16 +29781,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "installment"
-          }
-        }
-      }
-    },
-    "dari": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "of"
           }
         }
       }

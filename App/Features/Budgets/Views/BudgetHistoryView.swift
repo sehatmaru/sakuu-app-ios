@@ -1,19 +1,29 @@
 import SwiftUI
 
-/// Riwayat budget (design 2a): finished periods, three at a time, each opening its categories (2b),
-/// and those the budget's own page at that period.
+/// Riwayat budget: one finished period at a time, picked by its pocket. What was left or over, money in and out, then every category.
 struct BudgetHistoryView: View {
     @ObservedObject var viewModel: BudgetListViewModel
 
     @State private var budgets: [BudgetHistoryBudget] = []
     @State private var changes: [BudgetAmountChange] = []
     @State private var periods: [BudgetHistoryPeriod] = []
+    /// Where older periods continue; nil when there are none.
     @State private var next: Int?
+    /// Start of the period on show; nil = the last one that finished.
+    @State private var picked: Date?
     @State private var isLoaded = false
     @State private var failed = false
+    /// The pockets start full and drop to their level once.
+    @State private var hasDropped = false
     @AppStorage("isBalanceVisible") private var isBalanceVisible = true
+    /// The same choice as on the Budget page.
+    @AppStorage("budgetShowsList") private var budgetShowsList = false
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var shownIds: Set<String> { Set(viewModel.shownExpenseCategories.map(\.id)) }
+    private var shown: BudgetHistoryPeriod? { periods.first { $0.id == picked } ?? periods.first }
+    /// Text at the accessibility sizes does not fit under a pocket.
+    private var showsList: Bool { budgetShowsList || typeSize.isAccessibilitySize }
 
     var body: some View {
         ScrollView {
@@ -23,43 +33,44 @@ struct BudgetHistoryView: View {
                         .padding(24)
                 } else if !isLoaded {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
-                } else if periods.isEmpty {
-                    runningPeriod
+                } else if let shown {
+                    summary(shown)
+                    BudgetPeriodStrip(items: periods.map { .init(interval: $0.interval, amount: $0.totalBudget, spent: $0.totalSpent) },
+                                      picked: shown.id, isVisible: isBalanceVisible,
+                                      onPick: { start in withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { picked = start } },
+                                      onReachEnd: loadMore)
+                        .padding(.top, 12)
+                    cashFlow(shown)
+                    categories(shown)
                 } else {
-                    ForEach(periods) { period in
-                        NavigationLink(destination: BudgetHistoryPeriodView(period: period, viewModel: viewModel).detailPage()) {
-                            periodRow(period)
-                        }
-                        .buttonStyle(RowPressStyle())
-                    }
-                    if next != nil {
-                        Button { loadMore() } label: {
-                            Text(L("Lihat lebih lama"))
-                                .font(.app(15, weight: .medium))
-                                .foregroundStyle(Color.appPrimary)
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .padding(.top, 4)
-                    }
-                    if periods.contains(where: \.hasEstimate) {
-                        Text(L("Perkiraan: dihitung dari budget yang aktif sekarang, karena budget belum diatur di periode tersebut."))
-                            .font(.app(13))
-                            .lineSpacing(2)
-                            .foregroundStyle(Color.appTextTertiary)
-                            .padding(.horizontal, 24)
-                            .padding(.top, 14)
-                    }
+                    runningPeriod
                 }
             }
-            .padding(.top, 8)
+            .padding(.top, 10)
             .padding(.bottom, 32)
         }
         .background(Color.appBackground)
         .navigationTitle(L("Riwayat budget"))
         .navigationBarTitleDisplayMode(.inline)
-        .task { await load() }
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                VStack(spacing: 0) {
+                    Text(L("Riwayat budget")).font(.app(17, weight: .semibold)).foregroundStyle(Color.appText)
+                    if let shown {
+                        Text(PaydayCycle.current.rangeLabel(for: shown.interval.start))
+                            .font(.app(12)).foregroundStyle(Color.appTextSecondary).monospacedDigit()
+                    }
+                }
+                .lineLimit(1)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+            }
+        }
+        // coming back from a category keeps the period on show
+        .task { if !isLoaded { await load() } }
+        .onReceive(viewModel.$allExpenseTransactions.dropFirst()) { transactions in
+            if isLoaded { show(atLeast: periods.count, transactions) }
+        }
     }
 
     /// No finished period yet: the running one, laid out like a history row, with how far it has gone. It joins the list when it ends.
@@ -98,38 +109,159 @@ struct BudgetHistoryView: View {
         }
     }
 
-    private func money(_ amount: Double) -> String {
-        isBalanceVisible ? amount.formattedAsCurrency() : "Rp" + hiddenAmount
+    // MARK: Summary
+
+    private func summary(_ period: BudgetHistoryPeriod) -> some View {
+        let figures = BudgetFigures(amount: period.totalBudget, spent: period.totalSpent, isVisible: isBalanceVisible)
+        let left = abs(period.totalBudget - period.totalSpent)
+        let label = figures.isOver ? L("Lewat budget") : L("Sisa budget")
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(label)
+                .scaledFont(15)
+                .foregroundStyle(Color.appTextSecondary)
+                .accessibilityLabel(label + ", " + (isBalanceVisible ? left.formattedAsCurrency() : "Rp" + hiddenAmount))
+            HStack(spacing: 12) {
+                HeroAmount(value: left, color: figures.isOver ? .appError : .appText, isVisible: isBalanceVisible, weight: .ultraLight)
+                    .animation(reduceMotion ? nil : .settle(0.4), value: left)
+                    .accessibilityHidden(true)
+                Spacer(minLength: 0)
+                BudgetPocket(left: hasDropped || reduceMotion ? figures.left : 1, color: figures.color, width: 72, duration: 0.35)
+                    .onAppear { hasDropped = true }
+            }
+            .padding(.top, 2)
+            sentence(period)
+                .scaledFont(15)
+                .lineSpacing(3)
+                .monospacedDigit()
+                .foregroundStyle(Color.appTextSecondary)
+                .changesAtOnce()
+                // room for two lines, so the pockets below stay under the finger
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
+                .padding(.top, 10)
+        }
+        .padding(.horizontal, 24)
     }
 
-    private func periodRow(_ period: BudgetHistoryPeriod) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 9) {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(PaydayCycle.current.rangeLabel(for: period.interval.start))
-                        .font(.app(16, weight: .medium))
-                        .foregroundStyle(Color.appText)
-                    Spacer(minLength: 0)
-                    Text(period.status.title)
-                        .font(.app(14))
-                        .foregroundStyle(period.status == .over ? Color.appError : Color.appTextSecondary)
-                }
-                SegmentBar(value: period.progress, color: period.status.color, replays: false)
-                Text(L("%@ dari %@", money(period.totalSpent), money(period.totalBudget)) + " · \(Int((period.progress * 100).rounded()))%")
-                    .font(.app(13))
-                    .foregroundStyle(Color.appTextSecondary)
-                    .monospacedDigit()
-            }
-            Image(systemName: "chevron.right")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color.appTextTertiary)
-                .padding(.top, 4)
-        }
-        .padding(.leading, 24)
-        .padding(.trailing, 20)
-        .padding(.vertical, 14)
-        .contentShape(Rectangle())
+    private func sentence(_ period: BudgetHistoryPeriod) -> Text {
+        func strong(_ words: String) -> Text { Text(verbatim: words).fontWeight(.semibold).foregroundStyle(Color.appText) }
+        let spent = Text(verbatim: L("Terpakai %1$@ dari %2$@.", short(period.totalSpent), short(period.totalBudget)))
+        return period.overCount == 0 ? strong(L("Semua kategori aman.")) + Text(verbatim: " ") + spent
+            : spent + Text(verbatim: " ") + strong(L("%lld kategori lewat %@", period.overCount, short(period.overAmount)) + ".")
     }
+
+    private func short(_ value: Double) -> String { BudgetFigures.short(value, isVisible: isBalanceVisible) }
+
+    // MARK: Cash flow
+
+    private func cashFlow(_ period: BudgetHistoryPeriod) -> some View {
+        let sign = period.net < 0 ? "−" : period.net > 0 ? "+" : ""
+        return VStack(alignment: .leading, spacing: 6) {
+            SectionDivider()
+                .padding(.horizontal, -24)
+                .padding(.bottom, 10)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 0) { flows(period, sign, gap: true) }
+                VStack(alignment: .leading, spacing: 4) { flows(period, sign, gap: false) }
+            }
+            if period.outsideBudget > 0 {
+                Text(L("%@ di antaranya keluar di luar budget.", short(period.outsideBudget)))
+                    .scaledFont(13)
+                    .foregroundStyle(Color.appTextSecondary)
+            }
+        }
+        .monospacedDigit()
+        .changesAtOnce()
+        .padding(.horizontal, 24)
+        .padding(.top, 16)
+    }
+
+    @ViewBuilder
+    private func flows(_ period: BudgetHistoryPeriod, _ sign: String, gap: Bool) -> some View {
+        flow(L("Masuk"), period.income)
+        if gap { Spacer(minLength: 12) }
+        flow(Lx("Keluar", en: "Out"), period.expense)
+        if gap { Spacer(minLength: 12) }
+        flow(Lx("Selisih", en: "Net"), period.net, sign: sign)
+    }
+
+    private func flow(_ title: String, _ value: Double, sign: String = "") -> some View {
+        (Text(verbatim: title + " ").foregroundStyle(Color.appTextSecondary)
+            + Text(verbatim: isBalanceVisible ? sign + value.abbreviatedRupiah() : hiddenAmount).fontWeight(.medium).foregroundStyle(Color.appText))
+            .scaledFont(15)
+            .lineLimit(1)
+    }
+
+    // MARK: Categories
+
+    private func categories(_ period: BudgetHistoryPeriod) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                SectionHeader(title: L("Per kategori"))
+                if !typeSize.isAccessibilitySize { BudgetLayoutSwitch(showsList: $budgetShowsList) }
+            }
+            .padding(.horizontal, 24)
+            // one on top of the other while they cross-fade
+            ZStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 0) {
+                    if showsList { rows(period) } else { pockets(period) }
+                    if period.hasEstimate {
+                        Text(L("Perkiraan. Budget belum diatur di periode ini, jadi dihitung dari budget yang aktif sekarang."))
+                            .scaledFont(13)
+                            .lineSpacing(2)
+                            .foregroundStyle(Color.appTextSecondary)
+                            .padding(.horizontal, 24)
+                            .padding(.top, 18)
+                    }
+                }
+                .id("\(period.id.timeIntervalSince1970) \(showsList)")
+                .transition(.opacity)
+            }
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: showsList)
+        }
+        .padding(.top, 22)
+        // a period with few budgets keeps enough room below, so picking it never moves the page
+        .frame(minHeight: periods.count > 1 ? 620 : nil, alignment: .top)
+    }
+
+    private func pockets(_ period: BudgetHistoryPeriod) -> some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4, alignment: .top), count: 3), spacing: 22) {
+            ForEach(period.rowsByUrgency) { row in
+                link(row, period, style: PressScaleStyle()) { category, figures in
+                    BudgetTile(category: category, figures: figures, note: row.isDeleted ? L("Sudah dihapus") : nil,
+                               startsFull: !hasDropped && !reduceMotion)
+                }
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 12)
+    }
+
+    private func rows(_ period: BudgetHistoryPeriod) -> some View {
+        VStack(spacing: 0) {
+            ForEach(period.rowsByUrgency) { row in
+                link(row, period, style: RowPressStyle()) { category, figures in
+                    BudgetCardView(category: category, figures: figures,
+                                   marker: (row.source == .temporary ? " · " + L("Sementara") : "")
+                                       + (row.isDeleted ? " · " + L("Sudah dihapus") : ""))
+                        .padding(.horizontal, 24)
+                }
+            }
+        }
+    }
+
+    /// The budget's own page, opened at this period.
+    @ViewBuilder
+    private func link(_ row: BudgetHistoryRow, _ period: BudgetHistoryPeriod, style: some ButtonStyle,
+                      @ViewBuilder label: (Category, BudgetFigures) -> some View) -> some View {
+        if let category = viewModel.categories.first(where: { $0.id == row.categoryId }) {
+            NavigationLink(destination: BudgetDetailView(row: row, interval: period.interval, category: category, viewModel: viewModel).detailPage()) {
+                label(category, BudgetFigures(amount: row.amount, spent: row.spent, isVisible: isBalanceVisible))
+            }
+            .buttonStyle(style)
+        }
+    }
+
+    // MARK: Loading
 
     private func load() async {
         failed = false
@@ -137,197 +269,35 @@ struct BudgetHistoryView: View {
             async let b = SupabaseRepository.shared.fetchBudgetsForHistory()
             async let c = SupabaseRepository.shared.fetchBudgetAmountChanges()
             (budgets, changes) = try await (b, c)
-            let first = BudgetHistory.page(budgets: budgets, changes: changes, transactions: viewModel.allExpenseTransactions,
-                                           shownCategoryIds: shownIds)
-            periods = first.periods
-            next = first.next
+            show(atLeast: 1, viewModel.allExpenseTransactions)
             isLoaded = true
+        } catch is CancellationError {
         } catch {
             failed = true
         }
     }
 
+    /// Pages from the newest finished period on, until there are `count` periods or nothing older.
+    private func show(atLeast count: Int, _ transactions: [Transaction]) {
+        var (found, older) = page(from: -1, transactions)
+        while found.count < count, let start = older {
+            let more = page(from: start, transactions)
+            found += more.periods
+            older = more.next
+        }
+        periods = found
+        next = older
+    }
+
     private func loadMore() {
         guard let start = next else { return }
-        let more = BudgetHistory.page(from: start, budgets: budgets, changes: changes,
-                                      transactions: viewModel.allExpenseTransactions, shownCategoryIds: shownIds)
-        withAnimation(.easeInOut(duration: 0.25)) {
-            periods += more.periods
-            next = more.next
-        }
-    }
-}
-
-/// Detail periode (design 2b): what was spent against the budget, Masuk/Keluar/Net, then each category.
-struct BudgetHistoryPeriodView: View {
-    let period: BudgetHistoryPeriod
-    @ObservedObject var viewModel: BudgetListViewModel
-    @AppStorage("isBalanceVisible") private var isBalanceVisible = true
-    @State private var sharesReport = false
-
-    private func money(_ amount: Double) -> String {
-        isBalanceVisible ? amount.formattedAsCurrency() : "Rp" + hiddenAmount
+        let more = page(from: start, viewModel.allExpenseTransactions)
+        periods += more.periods
+        next = more.next
     }
 
-    private func short(_ amount: Double) -> String {
-        guard isBalanceVisible else { return hiddenAmount }
-        return (amount < 0 ? "−" : "") + (abs(amount) < 1 ? "0" : abs(amount).abbreviatedRupiah())
-    }
-
-    private func category(_ id: String) -> Category? { viewModel.categories.first { $0.id == id } }
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                summary
-                SectionDivider()
-                VStack(alignment: .leading, spacing: 0) {
-                    SectionHeader(title: L("Per kategori"), trailing: L("%lld budget", period.rows.count))
-                        .padding(.horizontal, 24)
-                        .padding(.top, 22)
-                        .padding(.bottom, 4)
-                    ForEach(period.rows) { row in
-                        if let category = category(row.categoryId) {
-                            NavigationLink(destination: BudgetDetailView(
-                                row: row, interval: period.interval, category: category, viewModel: viewModel).detailPage()) {
-                                rowView(row)
-                            }
-                            .buttonStyle(RowPressStyle())
-                        } else {
-                            rowView(row)
-                        }
-                    }
-                }
-                .padding(.bottom, 40)
-            }
-        }
-        .background(Color.appBackground)
-        .navigationTitle(PaydayCycle.current.rangeLabel(for: period.interval.start))
-        .navigationBarTitleDisplayMode(.inline)
-        .sheet(isPresented: $sharesReport) { ShareReportSheet(interval: period.interval) }
-    }
-
-    private var summary: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(L("Terpakai")).font(.app(15))
-                Spacer()
-                if period.hasEstimate { Text(L("Perkiraan")).font(.app(13)) }
-            }
-            .foregroundStyle(Color.appTextSecondary)
-
-            HeroAmount(value: period.totalSpent, size: .hero, isVisible: isBalanceVisible, weight: .ultraLight)
-                .padding(.top, 8)
-
-            SegmentBar(value: period.progress, color: period.status.color, replays: false)
-                .padding(.top, 20)
-
-            HStack {
-                Text(L("%lld%% terpakai", Int((period.progress * 100).rounded())))
-                Spacer()
-                (Text(L("dari") + " ") + Text(money(period.totalBudget)).fontWeight(.medium).foregroundStyle(Color.appText))
-            }
-            .font(.app(15))
-            .foregroundStyle(Color.appTextSecondary)
-            .monospacedDigit()
-            .padding(.top, 10)
-
-            HStack {
-                flow(L("Masuk"), short(period.income), Color.appText)
-                Spacer()
-                flow(L("Keluar"), short(period.expense), Color.appText)
-                Spacer()
-                flow(L("Net"), short(period.net), period.net < 0 ? Color.appError : Color.appText)
-            }
-            .padding(.top, 20)
-
-            Text(L("Transfer antar dompet dan bayar kartu tidak dihitung."))
-                .font(.app(13))
-                .foregroundStyle(Color.appTextTertiary)
-                .padding(.top, 8)
-
-            // Fitur 8 US5: the PDF of this period, after a privacy choice
-            Button { sharesReport = true } label: {
-                Label(L("Bagikan laporan"), systemImage: "square.and.arrow.up")
-                    .font(.app(15, weight: .medium))
-                    .foregroundStyle(Color.appPrimary)
-                    .frame(maxWidth: .infinity).frame(height: 46)
-                    .background(Color.appPrimary.opacity(0.12), in: Capsule())
-            }
-            .buttonStyle(PressScaleStyle())
-            .padding(.top, 18)
-        }
-        .padding(.horizontal, 24)
-        .padding(.top, 16)
-        .padding(.bottom, 24)
-    }
-
-    private func flow(_ title: String, _ value: String, _ color: Color) -> some View {
-        (Text(title + " ").foregroundStyle(Color.appTextSecondary) + Text(value).fontWeight(.medium).foregroundStyle(color))
-            .font(.app(15))
-            .monospacedDigit()
-    }
-
-    private func rowView(_ row: BudgetHistoryRow) -> some View {
-        let over = row.spent > row.amount
-        return HStack(alignment: .top, spacing: 14) {
-            Image(systemName: category(row.categoryId)?.icon ?? "tag")
-                .font(.system(size: 20))
-                .foregroundStyle(Color.appTextSecondary)
-                .frame(width: 24)
-            VStack(alignment: .leading, spacing: 9) {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(category(row.categoryId)?.name ?? L("Kategori"))
-                        .font(.app(16, weight: .medium))
-                        .foregroundStyle(Color.appText)
-                        .lineLimit(1)
-                    Spacer(minLength: 0)
-                    Text(over ? L("Lewat %@", money(row.spent - row.amount)) : L("Sisa %@", money(row.amount - row.spent)))
-                        .font(.app(14))
-                        .foregroundStyle(over ? Color.appError : Color.appTextSecondary)
-                        .monospacedDigit()
-                        .lineLimit(1)
-                }
-                SegmentBar(value: row.progress, color: row.status.color, replays: false)
-                Text(L("%@ dari %@", money(row.spent), money(row.amount)) + marker(row))
-                    .font(.app(13))
-                    .foregroundStyle(Color.appTextSecondary)
-                    .monospacedDigit()
-            }
-            Image(systemName: "chevron.right")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color.appTextTertiary)
-                .padding(.top, 4)
-        }
-        .padding(.leading, 24)
-        .padding(.trailing, 20)
-        .padding(.vertical, 13)
-        .contentShape(Rectangle())
-    }
-
-    /// Temporary and deleted budgets say so on their last line; estimates are flagged once, above.
-    private func marker(_ row: BudgetHistoryRow) -> String {
-        var parts: [String] = []
-        if row.source == .temporary { parts.append(L("Sementara")) }
-        if row.isDeleted { parts.append(L("Sudah dihapus")) }
-        return parts.isEmpty ? "" : " · " + parts.joined(separator: " · ")
-    }
-}
-
-extension BudgetHistoryStatus {
-    var title: String {
-        switch self {
-        case .safe: return L("Aman")
-        case .near: return L("Mendekati")
-        case .over: return L("Lewat")
-        }
-    }
-
-    var color: Color {
-        switch self {
-        case .safe: return .appPrimary
-        case .near: return .appWarning
-        case .over: return .appError
-        }
+    private func page(from offset: Int, _ transactions: [Transaction]) -> (periods: [BudgetHistoryPeriod], next: Int?) {
+        BudgetHistory.page(from: offset, budgets: budgets, changes: changes, transactions: transactions,
+                           shownCategoryIds: Set(viewModel.shownExpenseCategories.map(\.id)))
     }
 }
