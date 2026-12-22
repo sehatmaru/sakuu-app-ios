@@ -27735,28 +27735,6 @@
         }
       }
     },
-    "Total saldo di %lld dompet": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Total balance in %lld wallet"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Total balance in %lld wallets"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "Total saldo di Beranda": {
       "localizations": {
         "en": {

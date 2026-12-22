@@ -37,11 +37,10 @@ struct HomeHero: View {
     @State private var isPulling = false
 
     private var hasPocket: Bool { walletCount > 0 }
-    private var label: String { hasPocket ? L("Total saldo di %lld dompet", walletCount) : L("Total saldo") }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label)
+            Text(L("Total saldo"))
                 .font(.app(15))
                 .foregroundStyle(Color.appTextSecondary)
             HeroAmount(value: value, size: .hero,

@@ -7,7 +7,6 @@ for f in sorted(glob.glob('Docs/en_part*.json')):
 strings = {k: {"localizations": {"en": {"stringUnit": {"state": "translated", "value": v}}}} for k, v in sorted(en.items())}
 # Plural forms for keys shown through Text("...\(n)...") (one / other).
 PLURAL = {"%lld akun": ("%lld account", "%lld accounts"),
-          "Total saldo di %lld dompet": ("Total balance in %lld wallet", "Total balance in %lld wallets"),
           "Buka Dompet, %lld dompet": ("Open Wallets, %lld wallet", "Open Wallets, %lld wallets"),
           "Total saldo · %lld akun": ("Total balance · %lld account", "Total balance · %lld accounts")}
 for k, (one, other) in PLURAL.items():
