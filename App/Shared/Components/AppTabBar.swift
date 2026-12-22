@@ -82,6 +82,37 @@ extension View {
     }
 }
 
+extension View {
+    /// Liquid Glass capsule on iOS 26, material before.
+    @ViewBuilder
+    func glassCapsule() -> some View {
+        if #available(iOS 26, *) {
+            // a lighter grey than the page, so the capsule stands off it in dark instead of sinking into the black
+            glassEffect(.regular.tint(Color(light: 0xFFFFFF, dark: 0x3A3A3C).opacity(0.6)).interactive(), in: Capsule())
+        } else {
+            background(.regularMaterial, in: Capsule())
+                .overlay(Capsule().strokeBorder(Color.primary.opacity(0.08), lineWidth: 1))
+                .shadow(color: .black.opacity(0.12), radius: 12, y: 5)
+        }
+    }
+}
+
+extension View {
+    /// On the root page of a tab: what scrolls under the capture bar and the tab bar fades into the page, so their icons
+    /// and words stay clear. It belongs to the page, below the tab bar.
+    func fadesUnderBars() -> some View {
+        overlay(alignment: .bottom) {
+            LinearGradient(stops: [.init(color: .appBackground.opacity(0), location: 0),
+                                   .init(color: .appBackground.opacity(0.8), location: 0.4),
+                                   .init(color: .appBackground.opacity(0.92), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(height: 180)
+                .ignoresSafeArea(edges: .bottom)
+                .allowsHitTesting(false)
+        }
+    }
+}
+
 // MARK: - Tab bar and sparkle button move with the push and the pop
 
 extension View {

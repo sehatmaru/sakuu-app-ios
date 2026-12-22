@@ -7443,6 +7443,16 @@
         }
       }
     },
+    "Catat, kopi 25rb gopay": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record, coffee 25k gopay"
+          }
+        }
+      }
+    },
     "Catatan": {
       "localizations": {
         "en": {
@@ -28283,6 +28293,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Write the name and the amount in one sentence, e.g. “soap 18k”."
+          }
+        }
+      }
+    },
+    "Tulis “kopi 25rb gopay”. Sakuu yang menyusun transaksinya.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write “coffee 25k gopay”. Sakuu builds the transaction."
           }
         }
       }

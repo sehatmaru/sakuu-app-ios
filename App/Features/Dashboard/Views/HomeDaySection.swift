@@ -125,7 +125,7 @@ struct HomeDaySection: View {
                 Task {
                     try? await Task.sleep(for: .milliseconds(300))
                     // only when the opened calendar pushed its own button under the floating ones
-                    if toggleBottom > UIScreen.main.bounds.height - 150 { onReveal(Self.toggleId) }
+                    if toggleBottom > UIScreen.main.bounds.height - 160 { onReveal(Self.toggleId) }
                 }
             }
             .id(Self.toggleId)

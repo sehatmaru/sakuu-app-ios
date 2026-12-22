@@ -109,7 +109,7 @@ struct TransactionListView: View {
                         }
                     }
 
-                    Color.clear.frame(height: 24).flatRow()
+                    Color.clear.frame(height: 96).flatRow() // room for the capture bar
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
@@ -119,6 +119,7 @@ struct TransactionListView: View {
                 .animation(.smooth(duration: 0.38), value: hiddenIds)
                 .animation(.easeInOut(duration: 0.3), value: viewModel.hasLoadedOnce)
                 .background(Color.appBackground)
+                .fadesUnderBars()
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: TransactionRoute.self) { route in
                     if let transaction = viewModel.allTransactions.first(where: { $0.id == route.id }) {

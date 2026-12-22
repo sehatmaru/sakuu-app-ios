@@ -379,6 +379,7 @@ struct DashboardView: View {
             }
         }
         .refreshable { await runRefresh { await refreshEverything() } }
+        .fadesUnderBars()
         .toolbar(.hidden, for: .navigationBar)
     }
 

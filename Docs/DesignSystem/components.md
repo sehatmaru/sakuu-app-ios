@@ -45,6 +45,8 @@ Semua di `App/Shared/Components/` kecuali dicatat. Kolom "Kapan" adalah aturan p
 | `TransactionRowView` | `TransactionRowView.swift` | Baris transaksi |
 | `NoticeCard` | `NoticeCard.swift` | Kartu notice Beranda: lencana bulat, judul, pesan, maksimal dua aksi, tutup. Radius 24, tanpa garis dan bayangan, nada = tint 9% (`critical` merah, `warning` oranye, `neutral` hijau) |
 | `SectionHeader` | `QuietUI.swift` | Judul seksi |
+| Kolom catat (`SmartTrackerHomeOverlay`) | `SmartTrackerHome.swift` | Kapsul Liquid Glass tinggi 56 di atas tab bar, di semua tab; tombol dan gambar kecil lingkaran 40 (`captureCircle`). Naik ke atas keyboard saat menulis, sembunyi saat kolom lain memakai keyboard dan di halaman yang didorong |
+| `glassCapsule()`, `fadesUnderBars()` | `AppTabBar.swift` | Kaca iOS 26 dengan warna abu di mode gelap (`regularMaterial` di iOS 18-25); isi halaman tab memudar di belakang kolom catat dan tab bar. Ruang bawah halaman tab: 96 |
 | `ExpandButton` | `QuietUI.swift` | Kapsul `appFill` tinggi 44: "Lihat semua (N)" / "Tampilkan lebih sedikit", membuka daftar di tempat |
 | `SpendingCalendarGrid(home:)` | `SpendingCalendarGrid.swift` | Tanpa `home` = Statistik. Dengan `home` = Beranda: hari bisa dipilih, seminggu atau seperiode, tinggi sel 50 (Statistik 42), tanggal 12, nominal 11, radius 10, tanpa legenda |
 | `PocketFace(level:size:)` | `PocketFace.swift` | Wajah kantong yang mengikuti `FinancialHealth.Level`: 80 ke atas tertawa (hijau), 60 senyum (oranye), 40 datar, di bawahnya cemberut (merah), nil terpejam (abu). 36 di Beranda, 40 di sheet. Bangun sekali per peluncuran (0,5 dtk), langsung diam dengan Reduce Motion |

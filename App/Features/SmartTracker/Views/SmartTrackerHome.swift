@@ -1,17 +1,21 @@
 import PhotosUI
 import SwiftUI
 
-/// Smart Tracker on Beranda (design 1a): a sparkle button with the number of drafts that opens a floating
-/// bar over the tab bar: one sentence, microphone, and the "Konfirmasi transaksi" tray.
+/// Smart Tracker's capture bar: one Liquid Glass capsule that always sits over the tab bar, on every tab. A picture, one
+/// sentence, the microphone, and the way to Konfirmasi transaksi with the number of drafts. It rises over the keyboard while
+/// typing and says what it is doing while a sentence or a picture is read (X stops that).
 struct SmartTrackerHomeOverlay: View {
     let userId: String
-    /// Nothing recorded yet (design 3a): the button pulses and a tip points at it.
+    /// Nothing recorded yet (design 3a): a tip points at the capsule.
     var isFresh = false
     var onOpenQueue: () -> Void
     @ObservedObject private var store = DraftStore.shared
-    /// The tip over the button is shown until the button is first tapped, then never again.
+    /// The tip over the capsule is shown until it is first used, then never again.
     @AppStorage("smartTrackerTipSeen") private var tipSeen = false
-    @State private var isOpen = false
+    /// The sentence or picture being read, so X can stop it.
+    @State private var reading: Task<Void, Never>?
+    /// Another field owns the keyboard (Transaksi's search): the capsule would ride up on top of it, so it steps aside.
+    @State private var keyboardIsUp = false
     @State private var text = ""
     @State private var showsVoice = false
     @State private var showsCamera = false
@@ -31,18 +35,55 @@ struct SmartTrackerHomeOverlay: View {
     @State private var isThinking = false
     @FocusState private var focused: Bool
 
+    /// A tap outside puts the keyboard and a picture notice away.
+    private var catchesTaps: Bool { focused || notice != nil }
+
     var body: some View {
         ZStack(alignment: .bottom) {
-            if isOpen { Color.black.opacity(0.001).ignoresSafeArea().onTapGesture { close() } }
-            if isFresh && !tipSeen { tip }
-            draftFab
-            fab
-            bar
+            if catchesTaps {
+                Color.black.opacity(0.001).ignoresSafeArea()
+                    .onTapGesture { close() }
+                    .gesture(DragGesture(minimumDistance: 20).onEnded { if $0.translation.height > 0 { close() } })
+                    .accessibilityHidden(true)
+            }
+            // over the keyboard the page's own fade is out of reach
+            if focused {
+                LinearGradient(colors: [.appBackground.opacity(0), .appBackground.opacity(0.85)], startPoint: .top, endPoint: .init(x: 0.5, y: 0.55))
+                    .frame(height: 120)
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+            }
+            VStack(spacing: 10) {
+                if let notice {
+                    noticeCard(notice).transition(.opacity.combined(with: .offset(y: 8)))
+                } else if isFresh, !tipSeen, !isThinking {
+                    tip.transition(.opacity)
+                }
+                if retryHint {
+                    Text("Ketik ulang kalimatmu, lalu kirim").font(.app(13)).foregroundStyle(Color.appTextSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 14)
+                }
+                capsule
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, focused ? 8 : Self.floorGap)
+            .opacity(keyboardIsUp && !focused ? 0 : 1)
+            .allowsHitTesting(!keyboardIsUp || focused)
         }
-        // fill the screen so the button and bar sit at the bottom; empty areas let touches through
+        // fill the screen so the capsule sits at the bottom; empty areas let touches through
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-        .animation(.settle(0.42), value: isOpen)
+        .animation(.settle(0.35), value: focused)
+        .animation(.settle(0.3), value: notice)
+        .animation(.settle(0.3), value: isThinking)
+        .animation(.settle(0.3), value: text.isEmpty)
+        .animation(.settle(0.3), value: store.drafts.isEmpty)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardIsUp = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardIsUp = false }
         .onReceive(NotificationCenter.default.publisher(for: .openSmartTrackerBar)) { _ in open() }
+        .onChange(of: focused) { _, isFocused in
+            guard isFocused else { return }
+            if WorkspaceStore.shared.allowsWriting() { tipSeen = true } else { focused = false }
+        }
         .onAppear {
             if SmartButtonGate.shared.opensBarOnShow {
                 SmartButtonGate.shared.opensBarOnShow = false
@@ -65,7 +106,7 @@ struct SmartTrackerHomeOverlay: View {
         }
         .sheet(isPresented: $showsVoice) {
             VoiceCaptureView(onFinish: { spoken in submit(spoken, source: .voice) },
-                             onKeyboard: { showsVoice = false; isOpen = true; focused = true })
+                             onKeyboard: { showsVoice = false; focused = true })
         }
         .sheet(item: $result, onDismiss: { store.pruneImages(after: 65) }) { input in
             QuickResultSheet(sentence: input.sentence, source: input.source, drafts: input.drafts, userId: userId,
@@ -73,7 +114,6 @@ struct SmartTrackerHomeOverlay: View {
                              onRedo: { sentence in
                                  text = sentence
                                  retryHint = true
-                                 isOpen = true
                                  focused = true
                              })
         }
@@ -93,207 +133,140 @@ struct SmartTrackerHomeOverlay: View {
         ToastCenter.shared.show(L("%lld draf masuk ke Draf", input.drafts.count))
     }
 
-    /// Distance from the screen bottom to the buttons. The tab bar floats higher on phones with a home indicator; with
-    /// none (iPhone SE) it sits lower, so the buttons stay clear of it with the same gap.
+    /// Distance from the safe area to the capsule. The tab bar floats higher on phones with a home indicator; with
+    /// none (iPhone SE) it sits lower, so the capsule stays clear of it with the same gap.
     private static var floorGap: CGFloat {
         let safe = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             .first?.keyWindow?.safeAreaInsets.bottom ?? 0
-        return safe > 0 ? 62 : 94
+        return safe > 0 ? 54 : 86
     }
 
-    // MARK: Button and bar
+    // MARK: Capsule
 
-    private var fab: some View {
-        Button { open() } label: {
-            Image(systemName: "sparkles")
-                .font(.system(size: 24, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 56, height: 56)
-                .background(Color.stGreen, in: Circle())
-                .shadow(color: Color.stGreen.opacity(0.35), radius: 10, y: 8)
-                .background { if isFresh && !isOpen { STPulse(color: .stGreen) } }
-        }
-        .buttonStyle(PressScaleStyle())
-        .accessibilityLabel(L("Catat cepat"))
-        .accessibilityIdentifier("smartTrackerFab")
-        .frame(maxWidth: .infinity, alignment: .trailing)
-        .padding(.trailing, 20)
-        .padding(.bottom, Self.floorGap)
-        .opacity(isOpen ? 0 : 1)
-        .scaleEffect(isOpen ? 0.6 : 1)
-        .allowsHitTesting(!isOpen)
-    }
-
-    /// The Draf button stacked on the sparkle button: it rises out from behind it when drafts land and sinks back when none are left.
-    private var draftFab: some View {
-        ZStack {
-            if !store.drafts.isEmpty && !isOpen {
-                DraftFab(count: store.drafts.count, action: onOpenQueue)
-                    .transition(DraftFab.emerge)
-            }
-        }
-        .animation(.spring(duration: 0.9, bounce: 0.25), value: store.drafts.isEmpty)
-        .frame(maxWidth: .infinity, alignment: .trailing)
-        .padding(.trailing, 20)
-        .padding(.bottom, Self.floorGap + 56 + 12)
-    }
-
-    /// The speech bubble over the button in the empty Beranda (design 3a).
+    /// The speech bubble over the capsule in the empty Beranda (design 3a).
     private var tip: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(L("Catat pakai satu kalimat")).font(.app(15, weight: .semibold))
-            Text(L("Ketuk ✦ lalu tulis “kopi 25rb gopay”. Sakuu yang menyusun transaksinya."))
+            Text(L("Tulis “kopi 25rb gopay”. Sakuu yang menyusun transaksinya."))
                 .font(.app(13)).lineSpacing(2).opacity(0.75)
         }
         .foregroundStyle(Color.stInkText)
-        .padding(.horizontal, 16).padding(.vertical, 14).frame(width: 240, alignment: .leading)
+        .padding(.horizontal, 16).padding(.vertical, 14).frame(width: 260, alignment: .leading)
         .background(Color.stInk, in: RoundedRectangle(cornerRadius: 18))
-        .overlay(alignment: .bottomTrailing) {
+        .overlay(alignment: .bottomLeading) {
             RoundedRectangle(cornerRadius: 2).fill(Color.stInk).frame(width: 12, height: 12)
-                .rotationEffect(.degrees(45)).offset(x: -22, y: 5)
+                .rotationEffect(.degrees(45)).offset(x: 64, y: 5)
         }
         .stFloat()
-        .frame(maxWidth: .infinity, alignment: .trailing)
-        .padding(.trailing, 20).padding(.bottom, Self.floorGap + 56 + 14)
-        .opacity(isOpen ? 0 : 1)
-        .scaleEffect(isOpen ? 0.94 : 1, anchor: .bottomTrailing)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .allowsHitTesting(false)
         .stEnter(2)
     }
 
-    private var bar: some View {
-        HStack(spacing: 6) {
-            Button { close() } label: {
-                Image(systemName: "xmark").font(.system(size: 16, weight: .bold)).foregroundStyle(Color.appText)
-                    .frame(width: 50, height: 50)
-            }
-            .accessibilityLabel(L("Tutup"))
-            HStack(spacing: 8) {
-                Image(systemName: "sparkles").font(.system(size: 16)).foregroundStyle(Color.stGreen)
-                if isThinking {
-                    if let thumbnail {
-                        Image(uiImage: thumbnail).resizable().scaledToFill().frame(width: 38, height: 38)
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
-                            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.primary.opacity(0.08), lineWidth: 1))
-                            .padding(.leading, -9)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text("Membaca gambar…").font(.app(15, weight: .medium)).foregroundStyle(Color.stGreen)
-                            Text("Gambar tidak disimpan").font(.app(12)).foregroundStyle(Color.appTextSecondary).lineLimit(1)
-                        }
-                    } else {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(text).font(.app(15)).foregroundStyle(Color.appTextSecondary).lineLimit(1)
-                            Text("Tunggu sebentar…").font(.app(12, weight: .medium)).foregroundStyle(Color.stGreen).lineLimit(1)
-                        }
-                    }
-                    Spacer(minLength: 0)
-                } else if let notice {
-                    if case .tooLong(let shown, let total) = notice {
-                        // while the warning is up the bar keeps its reading look, with how far it got
-                        if let thumbnail {
-                            Image(uiImage: thumbnail).resizable().scaledToFill().frame(width: 38, height: 38)
-                                .clipShape(RoundedRectangle(cornerRadius: 10))
-                                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.primary.opacity(0.08), lineWidth: 1))
-                                .padding(.leading, -9)
-                        }
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text("Membaca gambar…").font(.app(15, weight: .medium)).foregroundStyle(Color.stGreen)
-                            Text(L("%lld dari %lld baris", shown, total)).font(.app(12)).foregroundStyle(Color.appTextSecondary).lineLimit(1)
-                        }
-                        Spacer(minLength: 0)
-                        ProgressView().frame(width: 40, height: 40)
-                    } else {
-                        if let thumbnail {
-                            Image(uiImage: thumbnail).resizable().scaledToFill().frame(width: 38, height: 38)
-                                .clipShape(RoundedRectangle(cornerRadius: 10)).opacity(0.5).padding(.leading, -9)
-                        } else {
-                            Image(systemName: "camera.slash").font(.system(size: 19)).foregroundStyle(Color.appTextSecondary)
-                        }
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(notice == .unreadable ? "Belum ada hasil" : "Kamera belum diizinkan")
-                                .font(.app(15, weight: .medium)).foregroundStyle(Color.appTextSecondary).lineLimit(1)
-                            Text(notice == .unreadable ? "Tidak ada yang tersimpan" : "Ubah di Pengaturan iPhone")
-                                .font(.app(12)).foregroundStyle(Color.appTextSecondary).lineLimit(1)
-                        }
-                        Spacer(minLength: 0)
-                        // with the camera off, voice is still a way to record (design 4)
-                        if notice == .cameraOff {
-                            Button { startVoice() } label: {
-                                Image(systemName: "mic").font(.system(size: 19)).foregroundStyle(Color.appText)
-                                    .frame(width: 40, height: 40)
-                                    .background(Color.stRaised, in: Circle())
-                                    .shadow(color: .black.opacity(0.08), radius: 1.5, y: 1)
-                            }
-                            .accessibilityLabel(L("Catat dengan suara"))
-                        }
-                    }
-                } else {
-                    TextField(L("kopi 25rb gopay"), text: $text)
-                        .font(.app(16))
-                        .focused($focused)
-                        .submitLabel(.send)
-                        .onSubmit { submit(text, source: .typed) }
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .onChange(of: text) { retryHint = false }
-                }
-                if isThinking {
-                    ProgressView().frame(width: 40, height: 40)
-                } else if notice != nil {
-                    EmptyView()
-                } else if text.trimmingCharacters(in: .whitespaces).isEmpty {
-                    Menu {
-                        Button { startImage(camera: true) } label: { Label("Kamera", systemImage: "camera") }
-                        Button { startImage(camera: false) } label: { Label("Galeri", systemImage: "photo.on.rectangle") }
-                    } label: {
-                        Image(systemName: "photo").font(.system(size: 18)).foregroundStyle(Color.appText)
-                            .frame(width: 40, height: 40)
-                            .background(Color.stRaised, in: Circle())
-                            .shadow(color: .black.opacity(0.08), radius: 1.5, y: 1)
-                            // a Plus feature stays visible, with a small green dot instead of a lock (design 7a)
-                            .overlay(alignment: .topTrailing) {
-                                if !plus.isPlus { Circle().fill(Color.appPrimary).frame(width: 9, height: 9).offset(x: -2, y: 2) }
-                            }
-                    }
-                    .accessibilityLabel(L("Catat dari gambar"))
-                    Button { startVoice() } label: {
-                        Image(systemName: "mic").font(.system(size: 19)).foregroundStyle(Color.appText)
-                            .frame(width: 40, height: 40)
-                            .background(Color.stRaised, in: Circle())
-                            .shadow(color: .black.opacity(0.08), radius: 1.5, y: 1)
-                    }
-                    .accessibilityLabel(L("Catat dengan suara"))
-                } else {
-                    Button { submit(text, source: .typed) } label: {
-                        Image(systemName: "arrow.up").font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
-                            .frame(width: 40, height: 40).background(Color.stGreen, in: Circle())
-                    }
-                    .accessibilityLabel(L("Buat draf"))
-                }
-            }
-            .padding(.leading, 14).padding(.trailing, 5).frame(height: 50)
-            .background(Color.stChip, in: Capsule())
+    private var capsule: some View {
+        HStack(spacing: 8) {
+            leading
+            middle.frame(maxWidth: .infinity, alignment: .leading)
+            trailing
         }
-        .padding(.horizontal, 7).frame(height: 64)
-        .background(Color.stBar.opacity(0.97), in: Capsule())
-        .overlay(Capsule().strokeBorder(retryHint ? Color.stGreen : Color.primary.opacity(0.06), lineWidth: retryHint ? 1.5 : 1))
-        .overlay(alignment: .topLeading) {
-            if retryHint {
-                Text("Ketik ulang kalimatmu, lalu kirim").font(.app(13)).foregroundStyle(Color.appTextSecondary)
-                    .padding(.leading, 8).offset(y: -26)
+        .padding(.horizontal, 8)
+        .frame(height: 56)
+        .glassCapsule()
+        .overlay { if retryHint { Capsule().strokeBorder(Color.stGreen, lineWidth: 1.5) } }
+    }
+
+    /// The picture menu; while something is read or went wrong, what it is about.
+    @ViewBuilder private var leading: some View {
+        if let thumbnail {
+            Image(uiImage: thumbnail).resizable().scaledToFill()
+                .frame(width: 40, height: 40)
+                .clipShape(Circle())
+                .opacity(notice == .unreadable ? 0.5 : 1)
+                .accessibilityHidden(true)
+        } else if isThinking {
+            ProgressView().frame(width: 40, height: 40)
+        } else if notice == .cameraOff {
+            Image(systemName: "camera.slash").captureCircle().accessibilityHidden(true)
+        } else {
+            Menu {
+                Button { startImage(camera: true) } label: { Label("Kamera", systemImage: "camera") }
+                Button { startImage(camera: false) } label: { Label("Galeri", systemImage: "photo.on.rectangle") }
+            } label: {
+                Image(systemName: "photo").captureCircle()
+                    // a Plus feature stays visible, with a small green dot instead of a lock (design 7a)
+                    .overlay(alignment: .topTrailing) {
+                        if !plus.isPlus { Circle().fill(Color.appPrimary).frame(width: 9, height: 9).offset(x: -1, y: 1) }
+                    }
+            }
+            .accessibilityLabel(L("Catat dari gambar"))
+        }
+    }
+
+    @ViewBuilder private var middle: some View {
+        if isThinking {
+            if thumbnail != nil {
+                status(L("Membaca gambar…"), L("Gambar tidak disimpan"), isActive: true)
+            } else {
+                status(text, L("Tunggu sebentar…"))
+            }
+        } else if let notice {
+            switch notice {
+            // while the warning is up the capsule keeps its reading look, with how far it got
+            case .tooLong(let shown, let total): status(L("Membaca gambar…"), L("%lld dari %lld baris", shown, total), isActive: true)
+            case .unreadable: status(L("Belum ada hasil"), L("Tidak ada yang tersimpan"))
+            case .cameraOff: status(L("Kamera belum diizinkan"), L("Ubah di Pengaturan iPhone"))
+            }
+        } else {
+            TextField("", text: $text, prompt: Text(L("Catat, kopi 25rb gopay")).foregroundStyle(Color.appTextSecondary))
+                .font(.app(16))
+                .foregroundStyle(Color.appText)
+                .tint(Color.stGreen)
+                .focused($focused)
+                .submitLabel(.send)
+                .onSubmit { submit(text, source: .typed) }
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .onChange(of: text) { retryHint = false }
+                .frame(maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .onTapGesture { focused = true }
+                .accessibilityLabel(L("Catat cepat"))
+                .accessibilityIdentifier("smartTrackerField")
+        }
+    }
+
+    @ViewBuilder private var trailing: some View {
+        if isThinking || isTooLong {
+            Button { cancel() } label: { Image(systemName: "xmark").captureCircle() }
+                .accessibilityLabel(L("Batalkan"))
+        } else if notice == .unreadable {
+            EmptyView()
+        } else if notice == nil, !text.trimmingCharacters(in: .whitespaces).isEmpty {
+            Button { submit(text, source: .typed) } label: {
+                Image(systemName: "arrow.up").font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
+                    .frame(width: 40, height: 40).background(Color.stGreen, in: Circle())
+            }
+            .accessibilityLabel(L("Buat draf"))
+        } else {
+            // with the camera off, voice is still a way to record (design 4)
+            Button { startVoice() } label: { Image(systemName: "mic").captureCircle() }
+                .accessibilityLabel(L("Catat dengan suara"))
+            if notice == nil, !store.drafts.isEmpty {
+                DraftFab(count: store.drafts.count, action: onOpenQueue)
+                    .transition(.scale(scale: 0.45).combined(with: .opacity))
             }
         }
-        .shadow(color: .black.opacity(0.1), radius: 14, y: 4)
-        .overlay(alignment: .bottom) {
-            if let notice { noticeCard(notice).offset(y: -78).transition(.opacity.combined(with: .offset(y: 8))) }
+    }
+
+    private var isTooLong: Bool { if case .tooLong = notice { true } else { false } }
+
+    private func status(_ title: String, _ detail: String, isActive: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(title).font(.app(15, weight: .medium)).foregroundStyle(isActive ? Color.appPrimary : Color.appText)
+            Text(detail).font(.app(12)).foregroundStyle(Color.appTextSecondary)
         }
-        .animation(.settle(0.3), value: notice)
-        .padding(.horizontal, 20)
-        // sits exactly over the system tab bar, which it replaces while open
-        // over the tab bar while it rests; a little above the keyboard while typing
-        .offset(y: isOpen ? (focused ? -10 : 12) : 90)
-        .opacity(isOpen ? 1 : 0)
-        .allowsHitTesting(isOpen)
+        .lineLimit(1)
+        .padding(.leading, 2)
     }
 
     /// What went wrong with a picture, above the bar with the next step.
@@ -350,9 +323,17 @@ struct SmartTrackerHomeOverlay: View {
 
     private func open() {
         guard WorkspaceStore.shared.allowsWriting() else { return }
-        tipSeen = true
-        isOpen = true
         focused = true
+    }
+
+    /// X while something is read: the sentence comes back to the field, a picture is dropped. Nothing is saved.
+    private func cancel() {
+        reading?.cancel()
+        reading = nil
+        isThinking = false
+        thumbnail = nil
+        notice = nil
+        pendingResult = nil
     }
 
     private func close() {
@@ -360,7 +341,6 @@ struct SmartTrackerHomeOverlay: View {
         thumbnail = nil
         retryHint = false
         focused = false
-        isOpen = false
         // BUG-32: reopening starts on an empty form, never with the last sentence still in it.
         text = ""
         pendingResult = nil
@@ -375,6 +355,7 @@ struct SmartTrackerHomeOverlay: View {
     }
 
     private func startVoice() {
+        guard WorkspaceStore.shared.allowsWriting() else { return }
         Analytics.track(.smartInputStarted, ["way": "voice"])
         tipSeen = true
         focused = false
@@ -383,6 +364,7 @@ struct SmartTrackerHomeOverlay: View {
 
     /// Camera or gallery; the picture is read on the device.
     private func startImage(camera: Bool) {
+        guard WorkspaceStore.shared.allowsWriting() else { return }
         tipSeen = true
         // Reading a photo is a Saku Plus feature (US9).
         guard plus.isPlus else { plusReason = .receiptPhoto; return }
@@ -402,7 +384,7 @@ struct SmartTrackerHomeOverlay: View {
         notice = nil
         thumbnail = ImageReader.downscaled(data, maxSide: 120).map { UIImage(cgImage: $0) }
         isThinking = true
-        Task {
+        reading = Task {
             let lines = ImageReader.downscaled(data) == nil ? [] : await ImageReader.lines(in: ImageReader.downscaled(data)!)
             var outOfQuota = false
             var reading = ImageParser.parse(lines: lines, context: store.context)
@@ -424,6 +406,7 @@ struct SmartTrackerHomeOverlay: View {
                 case .unavailable(let why): DraftStore.markFallback(&reading.drafts, why)
                 }
             }
+            guard !Task.isCancelled else { return }
             // the text read from the picture stays with each draft (the picture itself is dropped), so AI can read it again later
             if !reading.truncated, !lines.isEmpty {
                 let words = lines.joined(separator: "\n")
@@ -461,7 +444,7 @@ struct SmartTrackerHomeOverlay: View {
         focused = false
         Haptics.add()
         isThinking = true
-        Task {
+        reading = Task {
             var final = SmartTrackerHomeOverlay.parse(sentence, source: source, store: store)
             for i in final.indices { final[i].reader = .rules }
             var outOfQuota = false
@@ -476,6 +459,7 @@ struct SmartTrackerHomeOverlay: View {
                 case .unavailable(let why): DraftStore.markFallback(&final, why)
                 }
             }
+            guard !Task.isCancelled else { return }
             isThinking = false
             text = ""
             guard !final.isEmpty else { return }
@@ -533,13 +517,23 @@ struct QuickInput: Identifiable {
     let drafts: [Draft]
 }
 
+private extension Image {
+    /// One of the capsule's round buttons: 40 pt, a faint fill that lets the glass show through.
+    func captureCircle() -> some View {
+        font(.system(size: 18)).foregroundStyle(Color.appText)
+            .frame(width: 40, height: 40)
+            .background(Color.primary.opacity(0.1), in: Circle())
+            .contentShape(Circle())
+    }
+}
+
 extension Notification.Name {
-    /// Asks the Beranda button to open the Catat cepat bar ("Catat sekarang" in an empty Konfirmasi transaksi).
+    /// Asks the capture bar to open the Catat cepat bar ("Catat sekarang" in an empty Konfirmasi transaksi).
     static let openSmartTrackerBar = Notification.Name("openSmartTrackerBar")
 }
 
 /// Pages that cover the bottom of the screen (Konfirmasi transaksi, its sheets, Smart Tracker settings) hide the
-/// floating sparkle button while they are open, so it never sits on top of their buttons.
+/// capture bar while they are open, so it never sits on top of their buttons.
 @MainActor
 final class SmartButtonGate: ObservableObject {
     static let shared = SmartButtonGate()

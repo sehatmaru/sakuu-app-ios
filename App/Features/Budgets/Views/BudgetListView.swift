@@ -91,11 +91,12 @@ struct BudgetListView: View {
                         }
                     }
                 }
-                .padding(.bottom, 24)
+                .padding(.bottom, 96) // room for the capture bar
                 .animation(.easeInOut(duration: 0.3), value: viewModel.hasLoadedOnce)
                 .animation(.settle(0.42), value: showsPaydayCard)
             }
             .background(Color.appBackground)
+            .fadesUnderBars()
             .toolbar(.hidden, for: .navigationBar)
             // before the sheets below: a sheet inherits what is applied outside it, and must not get pull-to-refresh
             .refreshable {

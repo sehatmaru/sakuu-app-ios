@@ -22,20 +22,6 @@ struct DraftFab: View {
 
     private struct Beat { var scale = 1.0; var tilt = 0.0; var ring = 1.0; var ringOpacity = 0.0; var badge = 1.0 }
 
-    /// Rise from behind the sparkle button on insert, sink back (no overshoot, shorter) on removal.
-    static var emerge: AnyTransition {
-        .asymmetric(
-            insertion: .modifier(active: Hidden(), identity: Hidden(hidden: false)),
-            removal: .modifier(active: Hidden(), identity: Hidden(hidden: false)).animation(.easeIn(duration: 0.35)))
-    }
-
-    private struct Hidden: ViewModifier {
-        var hidden = true
-        func body(content: Content) -> some View {
-            content.offset(y: hidden ? 70 : 0).scaleEffect(hidden ? 0.45 : 1).opacity(hidden ? 0 : 1)
-        }
-    }
-
     var body: some View {
         Button(action: action) {
             ZStack {
@@ -45,7 +31,9 @@ struct DraftFab: View {
                 tray.id(landed)
             }
             .frame(width: 56, height: 56)
-            .shadow(color: .black.opacity(0.25), radius: 12, y: 8)
+            // drawn on the design's 56 pt, worn at the capture bar's 40; the badge keeps its size
+            .scaleEffect(40.0 / 56)
+            .frame(width: 40, height: 40)
             .keyframeAnimator(initialValue: Beat(), trigger: landed) { view, beat in
                 view
                     .overlay {
@@ -197,15 +185,14 @@ private struct CountBadge: View {
 
     var body: some View {
         Text(count > 99 ? "99+" : "\(count)")
-            .font(.app(count > 9 ? 11 : 12, weight: .bold))
+            .font(.app(11, weight: .bold))
             .monospacedDigit()
             .foregroundStyle(.white)
             .contentTransition(.numericText())
             .animation(.spring(duration: 0.5, bounce: 0.3), value: count)
-            .frame(minWidth: 22, minHeight: 22)
+            .frame(minWidth: 19, minHeight: 19)
             .padding(.horizontal, count > 9 ? 3 : 0)
             .background(Color.appPrimary, in: Capsule())
-            .overlay(Capsule().strokeBorder(bg, lineWidth: 2))
             .scaleEffect(scale)
             .offset(x: 4, y: -4)
     }
