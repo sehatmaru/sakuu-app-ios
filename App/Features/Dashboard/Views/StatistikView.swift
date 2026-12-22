@@ -822,8 +822,10 @@ struct StatistikMoney {
     /// A calendar cell: "1,5jt" or "120k"; nothing while amounts are hidden (the cell then shows its heat only).
     func cell(_ value: Double) -> String {
         guard isVisible else { return "" }
-        return value >= 1_000_000 ? String(format: "%.1f", value / 1_000_000).replacingOccurrences(of: ".", with: ",") + "jt"
-                                   : "\(Int((value / 1000).rounded()))k"
+        let isEnglish = AppLanguage.code == "en"
+        guard value >= 1_000_000 else { return "\(Int((value / 1000).rounded()))" + (isEnglish ? "K" : "k") }
+        let millions = String(format: "%.1f", value / 1_000_000)
+        return isEnglish ? millions + "M" : millions.replacingOccurrences(of: ".", with: ",") + "jt"
     }
 
     static func percent(_ fraction: Double) -> String { "\(Int((fraction * 100).rounded()))%" }

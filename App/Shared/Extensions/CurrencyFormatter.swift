@@ -38,15 +38,16 @@ extension Double {
 
     /// Short absolute amount: 12000000 -> "12 jt", 5120000 -> "5,1 jt", 45000 -> "45 rb".
     func abbreviatedRupiah() -> String {
+        let isEnglish = AppLanguage.code == "en"
         let value = abs(self)
         let (divisor, unit): (Double, String) = switch value {
-        case 1_000_000_000...: (1_000_000_000, " M")
-        case 1_000_000...: (1_000_000, " jt")
-        case 1_000...: (1_000, " rb")
+        case 1_000_000_000...: (1_000_000_000, isEnglish ? "B" : " M")
+        case 1_000_000...: (1_000_000, isEnglish ? "M" : " jt")
+        case 1_000...: (1_000, isEnglish ? "K" : " rb")
         default: (1, "")
         }
         let formatter = NumberFormatter()
-        formatter.locale = Locale(identifier: "id_ID")
+        formatter.locale = Locale(identifier: isEnglish ? "en_US" : "id_ID")
         formatter.maximumFractionDigits = divisor >= 1_000_000 ? 1 : 0
         return (formatter.string(from: NSNumber(value: value / divisor)) ?? "0") + unit
     }
