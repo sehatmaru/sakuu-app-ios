@@ -95,6 +95,33 @@ struct SpentBar: View {
     }
 }
 
+/// Two or more icons in a grey capsule, to show the same thing another way (chart or calendar, pockets or list).
+struct IconSwitch<Value: Hashable, Icon: View>: View {
+    let options: [(value: Value, label: String)]
+    @Binding var selection: Value
+    @ViewBuilder let icon: (Value) -> Icon
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(options, id: \.value) { option in
+                let isOn = selection == option.value
+                Button { selection = option.value } label: {
+                    icon(option.value)
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(isOn ? Color.appText : Color.appTextSecondary)
+                        .frame(width: 44, height: 44)
+                        .background { if isOn { Capsule().fill(Color.appBackground).frame(width: 38, height: 30) } }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(option.label)
+                .accessibilityAddTraits(isOn ? .isSelected : [])
+            }
+        }
+        .background { Capsule().fill(Color.appFill).frame(height: 36) }
+    }
+}
+
 /// The grey capsule that opens the rest of a list in place, and closes it again.
 struct ExpandButton: View {
     let title: String

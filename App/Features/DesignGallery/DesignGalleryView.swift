@@ -95,6 +95,14 @@ struct DesignGalleryView: View {
                                              ReleaseCard(title: "Modul dari teks: Budget"), ReleaseCard(module: "subscription", title: "Kartu ketiga", detail: "Penjelasan.")])
                     }
                 }
+                section("Kantong budget") {
+                    HStack(spacing: 16) {
+                        BudgetPocket(icon: "heart", left: 0.9, color: .appPrimary)
+                        BudgetPocket(icon: "book", left: 0.45, color: .appPrimary)
+                        BudgetPocket(icon: "car", left: 0.12, color: .appWarning)
+                        BudgetPocket(icon: "bag", left: 0, color: .appError)
+                    }
+                }
                 section("Arus kas") {
                     VStack(spacing: 12) {
                         SpentBar(total: 88, spent: 50)

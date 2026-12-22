@@ -1,0 +1,54 @@
+import SwiftUI
+
+/// One budget as a pocket: full while nothing is spent, empty once the limit is reached.
+struct BudgetPocket: View {
+    let icon: String
+    /// What is left, 0...1.
+    let left: Double
+    let color: Color
+    var width: CGFloat = 66
+
+    var body: some View {
+        ZStack {
+            face(ink: color, stitch: color.opacity(0.55), fill: color.opacity(0.13))
+            // the same pocket in full colour, cut off at the level, so the icon stays readable where the level crosses it
+            face(ink: .white, stitch: .white.opacity(0.6), fill: color)
+                .mask(alignment: .bottom) { Rectangle().frame(height: 2 + 56 * min(max(left, 0), 1)) }
+        }
+        .frame(width: 64, height: 60)
+        .scaleEffect(width / 64)
+        .frame(width: width, height: width * 60 / 64)
+        .accessibilityHidden(true)
+    }
+
+    private func face(ink: Color, stitch: Color, fill: Color) -> some View {
+        ZStack {
+            PocketOutline().fill(fill)
+            Path { p in
+                p.move(to: CGPoint(x: 9, y: 9.5))
+                p.addLine(to: CGPoint(x: 55, y: 9.5))
+            }
+            .stroke(stitch, style: StrokeStyle(lineWidth: 1.9, lineCap: .round, dash: [5, 4]))
+            Image(systemName: icon).font(.system(size: 21)).foregroundStyle(ink)
+                .frame(width: 26, height: 26)
+                .position(x: 32, y: 32)
+        }
+    }
+}
+
+/// The pocket's shape, drawn in a box of 64 x 60 and scaled to the frame.
+struct PocketOutline: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: 5, y: 2))
+        p.addLine(to: CGPoint(x: 59, y: 2))
+        p.addQuadCurve(to: CGPoint(x: 63, y: 6), control: CGPoint(x: 63, y: 2))
+        p.addLine(to: CGPoint(x: 63, y: 28))
+        p.addArc(center: .zero, radius: 1, startAngle: .zero, endAngle: .degrees(180), clockwise: false,
+                 transform: CGAffineTransform(translationX: 32, y: 28).scaledBy(x: 31, y: 30))
+        p.addLine(to: CGPoint(x: 1, y: 6))
+        p.addQuadCurve(to: CGPoint(x: 5, y: 2), control: CGPoint(x: 1, y: 2))
+        p.closeSubpath()
+        return p.applying(CGAffineTransform(translationX: rect.minX, y: rect.minY).scaledBy(x: rect.width / 64, y: rect.height / 60))
+    }
+}

@@ -29,6 +29,11 @@ struct BudgetListView: View {
     @AppStorage("isBalanceVisible") private var isBalanceVisibleStorage = true
     /// Local copy so the toggle animates (an @AppStorage change ignores withAnimation); same as Transaksi.
     @State private var isBalanceVisible = true
+    @AppStorage("budgetShowsList") private var budgetShowsList = false
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// Text at the accessibility sizes does not fit under a pocket.
+    private var showsList: Bool { budgetShowsList || typeSize.isAccessibilitySize }
 
     private var setItems: [BudgetListItem] {
         viewModel.budgetItems.filter { $0.budget != nil }
@@ -255,21 +260,24 @@ struct BudgetListView: View {
     private var budgetList: some View {
         VStack(alignment: .leading, spacing: 0) {
             if !setItems.isEmpty {
-                SectionHeader(title: L("Per kategori"))
-                    .padding(.horizontal, 24)
-                    .padding(.top, 14)
-                    .padding(.bottom, 4)
-            }
-            ForEach(Array(setItems.enumerated()), id: \.element.id) { i, item in
-                NavigationLink(destination: budgetDetailDestination(for: item).detailPage()) {
-                    BudgetCardView(budget: item.budget, category: item.category,
-                                   fillDelay: 0.3 + Double(i) * 0.07, isFillActive: !isPeriodHidden,
-                                   isBalanceVisible: isBalanceVisible)
-                        .padding(.horizontal, 24)
-                        .background(flashId == item.category.id ? Color.appPrimary.opacity(0.1) : .clear)
-                        .animation(.easeInOut(duration: 0.7), value: flashId)
+                HStack(spacing: 8) {
+                    SectionHeader(title: L("Per kategori"))
+                    if !typeSize.isAccessibilitySize {
+                        IconSwitch(options: [(false, Lx("Kantong", en: "Pockets")), (true, Lx("Daftar", en: "List"))], selection: $budgetShowsList) { list in
+                            if list {
+                                Image(systemName: "line.3.horizontal")
+                            } else {
+                                PocketOutline().stroke(style: StrokeStyle(lineWidth: 1.7, lineJoin: .round)).frame(width: 16, height: 15)
+                            }
+                        }
+                    }
                 }
-                .buttonStyle(RowPressStyle())
+                .padding(.horizontal, 24)
+                .padding(.top, 6)
+                Group {
+                    if showsList { rows } else { pockets }
+                }
+                .transition(.opacity)
             }
             if !unsetItems.isEmpty {
                 SectionHeader(title: L("Belum diatur"), trailing: "\(unsetItems.count)")
@@ -293,6 +301,42 @@ struct BudgetListView: View {
                 .padding(.bottom, 36)
         }
         .padding(.top, 12)
+        .animation(.easeInOut(duration: 0.2), value: showsList)
+    }
+
+    private var rows: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(setItems.enumerated()), id: \.element.id) { i, item in
+                NavigationLink(destination: budgetDetailDestination(for: item).detailPage()) {
+                    BudgetCardView(budget: item.budget, category: item.category,
+                                   fillDelay: 0.3 + Double(i) * 0.07, isFillActive: !isPeriodHidden,
+                                   isBalanceVisible: isBalanceVisible)
+                        .padding(.horizontal, 24)
+                        .background(flash(item))
+                }
+                .buttonStyle(RowPressStyle())
+            }
+        }
+    }
+
+    private var pockets: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4, alignment: .top), count: 3), spacing: 22) {
+            ForEach(setItems) { item in
+                NavigationLink(destination: budgetDetailDestination(for: item).detailPage()) {
+                    BudgetTile(budget: item.budget!, category: item.category, isBalanceVisible: isBalanceVisible)
+                        .background { RoundedRectangle(cornerRadius: 16).fill(flash(item)).padding(-6) }
+                }
+                .buttonStyle(PressScaleStyle())
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+    }
+
+    /// The tint on a budget that was just added.
+    private func flash(_ item: BudgetListItem) -> some ShapeStyle {
+        (flashId == item.category.id ? Color.appPrimary.opacity(0.1) : .clear)
     }
 
     /// A category without a budget: tap to set one, starting on the amount.
@@ -392,6 +436,64 @@ struct BudgetListView: View {
     }
 }
 
+/// The words, amounts and colour of one budget, the same for its pocket and its row.
+struct BudgetFigures {
+    let budget: Budget
+    let isVisible: Bool
+
+    var isOver: Bool { budget.remaining < 0 }
+    var color: Color { budget.progress > 1 ? .appError : budget.progress >= 0.8 ? .appWarning : .appPrimary }
+    /// "Lewat 1,5 jt", "Sisa 480 rb" or "Habis".
+    var status: String { status { isVisible ? $0.abbreviatedRupiah() : hiddenAmount } }
+    /// "160 rb/hari", today counted as a day to spend in; nil when nothing is left.
+    var perDay: String? { perDay { isVisible ? $0.abbreviatedRupiah() : hiddenAmount } }
+    /// The same with full amounts, which VoiceOver reads out as rupiah.
+    var spoken: String {
+        let full: (Double) -> String = { isVisible ? $0.formattedAsCurrency() : hiddenAmount }
+        return [status(full), perDay(full)].compactMap { $0 }.joined(separator: ", ")
+    }
+
+    private func status(_ money: (Double) -> String) -> String {
+        budget.remaining == 0 ? L("Habis") : L(isOver ? "Lewat %@" : "Sisa %@", money(abs(budget.remaining)))
+    }
+
+    private func perDay(_ money: (Double) -> String) -> String? {
+        budget.remaining > 0 ? L("%@/hari", money((budget.remaining / Double(budget.daysRemaining + 1)).rounded())) : nil
+    }
+}
+
+/// A budget in the grid: its pocket, name, what is left and what that is per day.
+private struct BudgetTile: View {
+    let budget: Budget
+    let category: Category
+    let isBalanceVisible: Bool
+
+    var body: some View {
+        let figures = BudgetFigures(budget: budget, isVisible: isBalanceVisible)
+        VStack(spacing: 2) {
+            BudgetPocket(icon: category.icon ?? "tag", left: 1 - budget.progress, color: figures.color)
+                .padding(.bottom, 6)
+            Text(category.name)
+                .scaledFont(13, weight: .medium)
+                .foregroundStyle(Color.appText)
+                .minimumScaleFactor(0.85)
+            Text(figures.status)
+                .scaledFont(13, weight: figures.isOver ? .medium : .regular)
+                .foregroundStyle(figures.isOver ? Color.appError : .appTextSecondary)
+                .minimumScaleFactor(0.85)
+            if let perDay = figures.perDay {
+                Text(perDay).scaledFont(12).foregroundStyle(Color.appTextSecondary).minimumScaleFactor(0.85)
+            }
+        }
+        .monospacedDigit()
+        .lineLimit(1)
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(category.name + ", " + figures.spoken)
+    }
+}
+
 /// Budget row: name and what is left, 30 ticks green / orange from 80% / red past the limit, then spent of amount and per day.
 struct BudgetCardView: View {
     let budget: Budget?
@@ -415,7 +517,10 @@ struct BudgetCardView: View {
     }
 
     private func row(_ budget: Budget) -> some View {
-        let isOver = budget.remaining < 0
+        let figures = BudgetFigures(budget: budget, isVisible: isBalanceVisible)
+        let isOver = figures.isOver
+        // bottom right: per day, or that a budget which is over is only temporary
+        let note = figures.perDay ?? (isOver && budget.temporary != nil ? L("Sementara") : nil)
         // side by side, or one under the other once the text is too large to share a line
         let line = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
@@ -431,18 +536,18 @@ struct BudgetCardView: View {
                         .scaledFont(16, weight: .medium)
                         .foregroundStyle(Color.appText)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(statusText(budget))
+                    Text(figures.status)
                         .scaledFont(14)
                         .foregroundStyle(isOver ? Color.appError : .appTextSecondary)
                         .layoutPriority(1)
                 }
-                SegmentBar(value: budget.progress, color: color(budget), delay: fillDelay, isActive: isFillActive, replays: false)
+                SegmentBar(value: budget.progress, color: figures.color, delay: fillDelay, isActive: isFillActive, replays: false)
                 line {
                     Text(verbatim: L("%@ dari %@", money(budget.spent), money(budget.amount))
                          + (budget.temporary != nil && !isOver ? " · " + L("Sementara") : ""))
                         .minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    if let note = noteText(budget) { Text(note).layoutPriority(1) }
+                    if let note { Text(note).layoutPriority(1) }
                 }
                 .scaledFont(13)
                 .foregroundStyle(Color.appTextSecondary)
@@ -452,22 +557,5 @@ struct BudgetCardView: View {
         }
         .padding(.vertical, 13)
         .contentShape(Rectangle())
-    }
-
-    private func statusText(_ budget: Budget) -> String {
-        if budget.remaining == 0 { return L("Habis") }
-        return L(budget.remaining < 0 ? "Lewat %@" : "Sisa %@", short(budget.remaining))
-    }
-
-    /// Bottom right: what is left per day, today counted as a day to spend in. A temporary budget that is over says so there.
-    private func noteText(_ budget: Budget) -> String? {
-        if budget.remaining > 0 { return L("%@/hari", short(budget.remaining / Double(budget.daysRemaining + 1))) }
-        return budget.remaining < 0 && budget.temporary != nil ? L("Sementara") : nil
-    }
-
-    private func short(_ amount: Double) -> String { isBalanceVisible ? amount.abbreviatedRupiah() : hiddenAmount }
-
-    private func color(_ budget: Budget) -> Color {
-        budget.progress > 1 ? .appError : budget.progress >= 0.8 ? .appWarning : .appPrimary
     }
 }

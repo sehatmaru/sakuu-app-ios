@@ -66,26 +66,11 @@ struct HomeDaySection: View {
     // MARK: Chart or calendar
 
     private var modeSwitch: some View {
-        HStack(spacing: 0) {
-            modeButton("chart.bar", L("Grafik"), calendar: false)
-            modeButton("calendar", L("Kalender"), calendar: true)
+        IconSwitch(options: [(false, L("Grafik")), (true, L("Kalender"))],
+                   selection: Binding(get: { showsCalendar },
+                                      set: { calendar in withAnimation(.settle(0.3)) { showsCalendar = calendar; showsWholePeriod = false } })) {
+            Image(systemName: $0 ? "calendar" : "chart.bar")
         }
-        .background { Capsule().fill(Color.appFill).frame(height: 36) }
-    }
-
-    private func modeButton(_ icon: String, _ label: String, calendar: Bool) -> some View {
-        let isOn = showsCalendar == calendar
-        return Button { withAnimation(.settle(0.3)) { showsCalendar = calendar; showsWholePeriod = false } } label: {
-            Image(systemName: icon)
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(isOn ? Color.appText : Color.appTextSecondary)
-                .frame(width: 44, height: 44)
-                .background { if isOn { Capsule().fill(Color.appBackground).frame(width: 38, height: 30) } }
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     private var chart: some View {
