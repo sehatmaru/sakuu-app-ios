@@ -255,6 +255,16 @@ extension FinancialHealth {
     }
 }
 
+extension FinancialHealth.Level {
+    var color: Color {
+        switch self {
+        case .healthy: .appPrimary
+        case .fair: .appWarning
+        case .attention, .poor: .appError
+        }
+    }
+}
+
 extension FinancialHealth.Factor {
     var color: Color { FinancialHealth.color(forShare: ratio) }
 }

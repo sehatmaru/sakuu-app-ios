@@ -76,6 +76,19 @@ struct DesignGalleryView: View {
                             .overlay(Image(systemName: "building.2").foregroundStyle(.white))
                     }
                 }
+                section("Wajah kantong") {
+                    HStack(spacing: 16) {
+                        ForEach(FinancialHealth.Level.allCases, id: \.self) { PocketFace(level: $0) }
+                        PocketFace(level: nil)
+                    }
+                }
+                section("Arus kas") {
+                    VStack(spacing: 12) {
+                        SpentOfIncomeBar(income: 88, expense: 50)
+                        SpentOfIncomeBar(income: 10, expense: 12)
+                        SpentOfIncomeBar(income: 0, expense: 0)
+                    }
+                }
                 section("Tombol") {
                     VStack(spacing: 16) {
                         PrimaryButton(title: "Tombol utama") {}

@@ -2377,5 +2377,17 @@
   "Pakai kode sandi iPhone": "Use iPhone passcode",
   "Wajah tidak dikenali. Ketuk untuk coba lagi": "Face not recognized. Tap to try again",
   "Sidik jari tidak dikenali. Ketuk untuk coba lagi": "Fingerprint not recognized. Tap to try again",
-  "5 menit": "5 minutes"
+  "5 menit": "5 minutes",
+  "Total saldo di %lld dompet": "Total balance in %lld wallets",
+  "Rata-ratamu %@.": "You average %@.",
+  "Batas amannya %@.": "Your safe limit is %@.",
+  "Kurang %@ untuk tagihan.": "%@ short for your bills.",
+  "Belum cukup sampai %@": "Not enough until %@",
+  "Cukup sampai %@, %lld hari lagi": "Enough until %@, %lld days left",
+  "Cukup sampai %@, hari terakhir": "Enough until %@, the last day",
+  "Batas aman": "Safe limit",
+  "Langganan dari saldo": "Subscriptions from balance",
+  "%lld dari 100, %@": "%lld out of 100, %@",
+  "Batas aman %@ per hari.": "Your safe limit is %@ a day.",
+  "Batas aman %@ per hari, rata-rata belanjamu %@ per hari.": "Your safe limit is %@ a day, you usually spend %@ a day."
 }

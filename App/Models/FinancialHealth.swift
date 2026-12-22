@@ -26,7 +26,7 @@ struct FinancialHealth {
         var overdueBills: [OverdueBill] = []
         /// Every wallet's balance, investments included, cards excluded: what the emergency fund counts. Falls back to `liquidBalance`.
         var totalBalance: Double? = nil
-        /// What Beranda calls "Bisa dipakai"; nil when it is not known (past periods in reports), which leaves that factor out.
+        /// What Beranda calls "Batas aman"; nil when it is not known (past periods in reports), which leaves that factor out.
         var safeToSpend: Double? = nil
         /// Days left in the cycle, today counted.
         var daysLeft: Int = 1
@@ -39,6 +39,8 @@ struct FinancialHealth {
             let active = zip(monthlyIncome, monthlyExpense).filter { $0 + $1 > 0 }.map(\.1)
             return active.isEmpty ? 0 : active.reduce(0, +) / Double(active.count)
         }
+
+        var usualPerDay: Double { averageMonthlyExpense / 30 }
     }
 
     struct OverdueBill: Equatable {
@@ -79,7 +81,7 @@ struct FinancialHealth {
 
         var title: String {
             switch kind {
-            case .spendable: L("Bisa dipakai")
+            case .spendable: L("Batas aman")
             case .cashflow: L("Arus kas")
             case .emergencyFund: L("Dana darurat")
             case .debt: L("Utang kartu kredit")
@@ -104,6 +106,8 @@ struct FinancialHealth {
     let factors: [Factor]
     /// False until there is something to score; the UI then explains instead of showing 0.
     let isAvailable: Bool
+    /// What this person usually spends per day, over the cycles shown.
+    var usualPerDay: Double = 0
 
     /// Points earned out of the points the rated factors are worth, on a 0–100 scale.
     var score: Int {
@@ -113,15 +117,31 @@ struct FinancialHealth {
         return Int((Double(rated.reduce(0) { $0 + $1.points }) * 100 / Double(possible)).rounded())
     }
 
-    /// The same cut-offs as the ring on Beranda: green from 80, amber from 60, red below.
-    var label: String {
-        switch score {
-        case 80...: L("Sehat")
-        case 60..<80: L("Cukup sehat")
-        case 40..<60: L("Perlu perhatian")
-        default: L("Perlu perbaikan")
+    /// The verdict behind the score; the face on Beranda and the label read it from here.
+    enum Level: CaseIterable {
+        case healthy, fair, attention, poor
+
+        init(score: Int) {
+            self = switch score {
+            case 80...: .healthy
+            case 60..<80: .fair
+            case 40..<60: .attention
+            default: .poor
+            }
+        }
+
+        var label: String {
+            switch self {
+            case .healthy: L("Sehat")
+            case .fair: L("Cukup sehat")
+            case .attention: L("Perlu perhatian")
+            case .poor: L("Perlu perbaikan")
+            }
         }
     }
+
+    var level: Level { Level(score: score) }
+    var label: String { level.label }
 
     var isHealthy: Bool { score >= 80 }
 
@@ -142,6 +162,7 @@ struct FinancialHealth {
 
     init(_ input: Input) {
         isAvailable = input.hasTransactions
+        usualPerDay = input.usualPerDay
         var list: [Factor] = []
         if let safe = input.safeToSpend { list.append(Self.spendable(input, safe: safe)) }
         list.append(Self.cashflow(input))
@@ -169,7 +190,7 @@ struct FinancialHealth {
         return 0
     }
 
-    /// "Bisa dipakai" per day against what you usually spend per day.
+    /// "Batas aman" per day against what you usually spend per day.
     private static func spendable(_ input: Input, safe: Double) -> Factor {
         guard safe > 0 else {
             return Factor(kind: .spendable, points: 0, maxPoints: 30,
@@ -178,10 +199,10 @@ struct FinancialHealth {
                           tip: L("Tunda pengeluaran yang tidak mendesak sampai saldo menutup tagihan."))
         }
         let perDay = safe / Double(max(input.daysLeft, 1))
-        let daily = input.averageMonthlyExpense / 30
+        let daily = input.usualPerDay
         guard daily > 0 else {
             return Factor(kind: .spendable, points: 30, maxPoints: 30,
-                          summary: L("Bisa dipakai %@ per hari.", perDay.formattedAsCurrency()), tip: nil)
+                          summary: L("Batas aman %@ per hari.", perDay.formattedAsCurrency()), tip: nil)
         }
         let ratio = perDay / daily
         let points = switch ratio {
@@ -192,7 +213,7 @@ struct FinancialHealth {
         default: 5
         }
         return Factor(kind: .spendable, points: points, maxPoints: 30,
-                      summary: L("Bisa dipakai %@ per hari, rata-rata belanjamu %@ per hari.", perDay.formattedAsCurrency(), daily.formattedAsCurrency()),
+                      summary: L("Batas aman %@ per hari, rata-rata belanjamu %@ per hari.", perDay.formattedAsCurrency(), daily.formattedAsCurrency()),
                       tip: points == 30 ? nil : L("Uang yang bisa dipakai per hari lebih kecil dari kebiasaan belanjamu. Tahan pengeluaran yang tidak wajib sampai akhir periode."))
     }
 

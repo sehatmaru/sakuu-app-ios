@@ -21,9 +21,6 @@ struct DashboardView: View {
 @ObservedObject private var homePreview = HomePreview.shared
 @State private var showsTrialEnded = false
 @State private var trialEndedOffer: PlusReason?
-    /// Drives the "Bulan ini" grow-in; reset and set again to replay.
-    @State private var isChartShown = false
-    /// Day index picked in the "Bulan ini" chart; nil means today.
     @State private var showAllBudgets = false
     @State private var selectedTab: AppTab = .home
     /// Beranda's stack; Dompet is pushed here from the hero's pill.
@@ -34,6 +31,8 @@ struct DashboardView: View {
     @State private var addsWalletOnOpen = false
     @AppStorage(HomeBalanceSetting.key) private var homeBalanceMode = HomeBalanceMode.cash.rawValue
     @State private var showsSafeInfo = false
+    /// Set by the health row in the Batas aman sheet: the page is pushed once the sheet has gone.
+    @State private var opensHealth = false
     /// What the single attention slot under the hero decides from.
     @AppStorage(GuestCardPolicy.countKey) private var guestDismissCount = 0
     @AppStorage(GuestCardPolicy.untilKey) private var guestHiddenUntil = 0.0
@@ -55,6 +54,7 @@ struct DashboardView: View {
         /// Dompet with this card's detail open.
         case card(String)
         case drafts
+        case health
     }
 
     var body: some View {
@@ -264,6 +264,8 @@ struct DashboardView: View {
                             AccountListView(opensCardId: id, path: $homePath)
                         case .drafts:
                             if let userId = authViewModel.currentUser?.id { DraftQueueView(userId: userId).detailPage() }
+                        case .health:
+                            HealthDetailView(health: viewModel.health).detailPage()
                         }
                     }
             }
@@ -317,7 +319,6 @@ struct DashboardView: View {
                     homeSkeleton
                 } else {
                     summarySection
-                    shortcutRow
                     if let bills = homePreview.bills {
                         OverdueBillBanner(bills: bills, isBalanceVisible: isBalanceVisible) { _ in
                             // a made-up bill has no wallet: open the detail of your first real credit card instead
@@ -445,48 +446,42 @@ struct DashboardView: View {
     /// Same order and sizes as the loaded Beranda: labels stay real text, only the numbers and bars shimmer.
     private var homeSkeleton: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // saldo, bisa dipakai per hari, hari ke-N
+            // saldo, blok kantong
             VStack(alignment: .leading, spacing: 0) {
                 Text("Total saldo")
                     .font(.app(15))
                     .foregroundStyle(Color.appTextSecondary)
                 SkeletonBlock(width: 240, height: 52, radius: 10)
                     .padding(.top, 2)
-                SkeletonBlock(width: 200, height: 22, radius: 8)
-                    .padding(.top, 38)
-                VStack(alignment: .leading, spacing: 8) {
-                    SkeletonBlock(height: 8, radius: 4)
-                    SkeletonBlock(width: 110, height: 13)
+                HStack(alignment: .top, spacing: 12) {
+                    SkeletonBlock(width: 36, height: 36, radius: 12)
+                    VStack(alignment: .leading, spacing: 8) {
+                        SkeletonBlock(width: 230, height: 16)
+                        SkeletonBlock(width: 170, height: 13)
+                        SkeletonBlock(width: 190, height: 13)
+                    }
                 }
-                .padding(.top, 17)
+                .padding(.top, 38)
             }
             .padding(.horizontal, 24)
             .padding(.top, 28)
-            .padding(.bottom, 16)
-
-            // Kesehatan and Dompet
-            HStack(spacing: 10) {
-                SkeletonBlock(height: 48, radius: 24)
-                SkeletonBlock(height: 48, radius: 24)
-            }
-            .padding(.horizontal, 24)
             .padding(.bottom, 4)
 
             SectionDivider().padding(.top, 26)
 
             // Periode ini
             VStack(alignment: .leading, spacing: 0) {
-                SectionHeader(title: L("Periode ini"))
+                SectionHeader(title: PaydayCycle.current.label())
                 SkeletonBlock(height: 6, radius: 3)
                     .padding(.top, 14)
                 HStack {
                     HStack(spacing: 4) {
-                        Text(Lx("Masuk", en: "In")).foregroundStyle(Color.appTextSecondary)
+                        Text(Lx("Keluar", en: "Out")).foregroundStyle(Color.appTextSecondary)
                         SkeletonBlock(width: 44, height: 14)
                     }
                     Spacer()
                     HStack(spacing: 4) {
-                        Text(Lx("Keluar", en: "Out")).foregroundStyle(Color.appTextSecondary)
+                        Text(Lx("Masuk", en: "In")).foregroundStyle(Color.appTextSecondary)
                         SkeletonBlock(width: 44, height: 14)
                     }
                     Spacer()
@@ -497,13 +492,8 @@ struct DashboardView: View {
                 }
                 .font(.app(15))
                 .padding(.top, 12)
-                VStack(alignment: .leading, spacing: 6) {
-                    SkeletonBlock(width: 150, height: 30, radius: 8)
-                    Text(L("rata-rata / hari")).font(.app(13)).foregroundStyle(Color.appTextSecondary)
-                }
-                .padding(.top, 22)
                 SkeletonBlock(height: 260, radius: 14)
-                    .padding(.top, 18)
+                    .padding(.top, 22)
             }
             .padding(24)
             .padding(.vertical, 4)
@@ -558,59 +548,41 @@ struct DashboardView: View {
 
     // MARK: Summary
 
-    /// Big total: kas by default, kas + aset when Profil says so. Under it what can be spent per day and how far the
-    /// period has come.
+    /// Big total: kas by default, kas + aset when Profil says so. The label counts the wallets that are in that total
+    /// (cards never are); tapping it opens Dompet. Under it the pocket block.
     private var summarySection: some View {
         let showsWealth = viewModel.hasInvestments && homeBalanceMode == HomeBalanceMode.all.rawValue
+        let counted = viewModel.accounts.filter { $0.isActive && !$0.isCreditCard && (showsWealth || !$0.isInvestment) }.count
         return VStack(alignment: .leading, spacing: 0) {
-            Text("Total saldo")
-                .font(.app(15))
-                .foregroundStyle(Color.appTextSecondary)
-            HeroAmount(value: showsWealth ? viewModel.wealth : viewModel.balance, size: .hero,
-                       color: hasNoWallets ? .appTextTertiary : .appText,
-                       prefixColor: hasNoWallets ? .appTextTertiary : .appTextSecondary,
-                       isVisible: isBalanceVisible, weight: .ultraLight)
-                .padding(.top, 2)
-            if !hasNoWallets {
-                safeToSpendRow.padding(.top, 18)
-                periodProgress.padding(.top, 14)
+            Button { homePath.append(HomeRoute.wallets) } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text(counted > 0 ? L("Total saldo di %lld dompet", counted) : L("Total saldo"))
+                            .font(.app(15))
+                            .foregroundStyle(Color.appTextSecondary)
+                        if !hasNoWallets {
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(Color.appTextTertiary)
+                        }
+                    }
+                    HeroAmount(value: showsWealth ? viewModel.wealth : viewModel.balance, size: .hero,
+                               color: hasNoWallets ? .appTextTertiary : .appText,
+                               prefixColor: hasNoWallets ? .appTextTertiary : .appTextSecondary,
+                               isVisible: isBalanceVisible, weight: .ultraLight)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            // without a wallet the card below is the way in
+            .allowsHitTesting(!hasNoWallets)
+            .accessibilityHint(L("Buka Dompet"))
+            if !hasNoWallets { outlookBlock.padding(.top, 18) }
         }
         .padding(.horizontal, 24)
         .padding(.top, 28)
-        .padding(.bottom, hasNoWallets ? 24 : 16)
-    }
-
-    /// "Hari ke-12 dari 31", day by day.
-    private var periodProgress: some View {
-        let days = PaydayCycle.current.days()
-        let day = min(max(days.total - days.left, 1), days.total)
-        return VStack(alignment: .leading, spacing: 8) {
-            SegmentBar(value: Double(day) / Double(days.total), count: days.total, height: 8, spacing: 2, replays: false)
-            Text(L("Hari ke-%lld dari %lld", day, days.total))
-                .font(.app(13))
-                .foregroundStyle(Color.appTextSecondary)
-        }
-    }
-
-    /// Kesehatan and Dompet, each half the width (design 2a).
-    private var shortcutRow: some View {
-        HStack(spacing: 10) {
-            healthPill(viewModel.health)
-            walletsButton(compact: false)
-        }
-        .padding(.horizontal, 24)
-        .padding(.bottom, 4)
-    }
-
-    /// The pill that opens Kesehatan finansial; without a score yet it is an empty ring and the page says when one comes.
-    private func healthPill(_ health: FinancialHealth) -> some View {
-        NavigationLink { HealthDetailView(health: health).detailPage() } label: {
-            HealthPill(score: health.isAvailable ? health.score : nil)
-        }
-        .buttonStyle(PressScaleStyle())
-        .accessibilityLabel(L("Kesehatan finansial"))
-        .accessibilityValue(health.isAvailable ? "\(health.score)" : "")
+        .padding(.bottom, hasNoWallets ? 24 : 4)
     }
 
     // MARK: Attention
@@ -649,72 +621,79 @@ struct DashboardView: View {
     /// Rp amount honouring the eye toggle; negative gets a minus sign.
     private func maskedAmount(_ amount: Double, negative: Bool = false) -> String {
         guard isBalanceVisible else { return hiddenAmount }
-        return (negative ? "−" : "") + "Rp" + amount.formattedAsDigits()
+        return (negative && amount > 0 ? "−" : "") + "Rp" + amount.formattedAsDigits()
     }
 
-    /// "Bisa dipakai Rp45.000/hari": the total spread over the days left in the period; tap for the breakdown.
-    private var safeToSpendRow: some View {
-        let safe = viewModel.safeToSpend
-        func line(visible: Bool) -> Text {
-            // nothing left to spend reads Rp0; the sheet says how short the balance is
-            let isNegative = viewModel.safePerDay == nil
-            let value: String
-            if let perDay = viewModel.safePerDay {
-                value = visible ? "Rp" + perDay.formattedAsDigits() + "/" + L("hari") : hiddenAmount
-            } else {
-                value = visible ? "Rp0" : hiddenAmount
-            }
-            return Text(L("Bisa dipakai") + " ").foregroundStyle(Color.appTextSecondary)
-                + Text(value).fontWeight(.semibold).foregroundStyle(isNegative ? Color.appError : Color.appText)
-        }
-        // The visible text is laid out (hidden) in both states so the row keeps its height when masked.
-        let sizedLine = ZStack(alignment: .topLeading) {
-            line(visible: true).hidden()
-            line(visible: isBalanceVisible)
-        }
+    /// "Cukup sampai 24 Des, 3 hari lagi" with what is usually spent and what is safe per day; tap for the breakdown.
+    /// The title's colour says whether the money lasts, the face follows the health score.
+    private var outlookBlock: some View {
+        let outlook = viewModel.outlook
         return Button { showsSafeInfo = true } label: {
-            HStack(spacing: 10) {
-                Image(systemName: "checkmark.shield")
-                    .font(.system(size: 22))
-                    .foregroundStyle(Color.appPrimary)
-                sizedLine
-                    .font(.app(16))
+            HStack(alignment: .top, spacing: 12) {
+                PocketFace(level: viewModel.health.isAvailable ? viewModel.health.level : nil)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(outlookTitle(outlook))
+                        .font(.app(16, weight: .semibold))
+                        .foregroundStyle(outlook.isEnough ? Color.appPrimary : Color.appWarning)
+                    Group {
+                        if outlook.usualPerDay > 0 { outlookLine("Rata-ratamu %@.", outlook.usualPerDay, perDay: true) }
+                        if outlook.shortfall > 0 {
+                            outlookLine("Kurang %@ untuk tagihan.", outlook.shortfall)
+                        } else {
+                            outlookLine("Batas amannya %@.", outlook.perDay ?? 0, perDay: true)
+                        }
+                    }
+                    .font(.app(14))
+                    .foregroundStyle(Color.appTextSecondary)
                     .monospacedDigit()
-                    .multilineTextAlignment(.leading)
+                }
+                .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Color.appTextTertiary)
+                    .padding(.top, 4)
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityHint("Lihat rincian")
-        .sheet(isPresented: $showsSafeInfo) { safeToSpendSheet.presentationDetents([.medium]) }
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(L("Lihat rincian"))
+        .sheet(isPresented: $showsSafeInfo, onDismiss: {
+            guard opensHealth else { return }
+            opensHealth = false
+            homePath.append(HomeRoute.health)
+        }) { safeToSpendSheet }
     }
 
-    /// "Bisa dipakai": the per-day amount big, then what it is made of.
+    private func outlookTitle(_ outlook: SafeOutlook) -> String {
+        let last = PaydayCycle.current.lastDayLabel(), days = viewModel.daysLeftInPeriod
+        if !outlook.isEnough { return L("Belum cukup sampai %@", last) }
+        return days > 1 ? L("Cukup sampai %@, %lld hari lagi", last, days) : L("Cukup sampai %@, hari terakhir", last)
+    }
+
+    /// One sentence with its amount in bold; masked with the eye, on the same line height.
+    private func outlookLine(_ key: String, _ amount: Double, perDay: Bool = false) -> Text {
+        let value = isBalanceVisible ? "Rp" + amount.abbreviatedRupiah() + (perDay ? "/" + L("hari") : "") : "Rp" + hiddenAmount
+        var line = AttributedString(L(key, value))
+        if let range = line.range(of: value) {
+            line[range].font = .app(14, weight: .semibold)
+            line[range].foregroundColor = .appText
+        }
+        return Text(line)
+    }
+
+    /// "Batas aman": the per-day amount big, what it is made of, then the way to Kesehatan finansial.
     private var safeToSpendSheet: some View {
-        let safe = viewModel.safeToSpend
-        let perDay = viewModel.safePerDay
+        let outlook = viewModel.outlook
+        let perDay = outlook.perDay
         // never negative on screen: the shortfall is written out under the amount instead
         let big = perDay ?? 0
         return VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("Bisa dipakai")
-                    .font(.app(20, weight: .semibold))
-                    .foregroundStyle(Color.appText)
-                Spacer()
-                Button { showsSafeInfo = false } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(Color.appTextSecondary)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .accessibilityLabel(L("Tutup"))
-            }
-            .padding(.top, 12)
+            Text(L("Batas aman"))
+                .font(.app(15))
+                .foregroundStyle(Color.appTextSecondary)
+                .padding(.top, 28)
 
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(isBalanceVisible ? "Rp" + big.formattedAsDigits() : "Rp" + hiddenAmount)
@@ -739,8 +718,8 @@ struct DashboardView: View {
                     .padding(.top, 4)
             }
 
-            if perDay == nil && safe < 0 && isBalanceVisible {
-                Text(L("Kurang %@ untuk menutup tagihan di bawah.", "Rp" + abs(safe).formattedAsDigits()))
+            if outlook.shortfall > 0 && isBalanceVisible {
+                Text(L("Kurang %@ untuk menutup tagihan di bawah.", "Rp" + outlook.shortfall.formattedAsDigits()))
                     .font(.app(13))
                     .foregroundStyle(Color.appTextSecondary)
                     .padding(.top, 4)
@@ -749,13 +728,46 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: 0) {
                 safeRow(viewModel.hasInvestments ? L("Saldo kas") : L("Total saldo"), maskedAmount(viewModel.balance))
                 safeRow(L("Tagihan kartu kredit"), maskedAmount(viewModel.cardDueTotal, negative: true))
-                safeRow(L("Langganan bulan ini"), maskedAmount(viewModel.upcomingBillsTotal, negative: true))
+                safeRow(L("Langganan dari saldo"), maskedAmount(viewModel.upcomingBillsTotal, negative: true))
             }
             .padding(.top, 22)
+
+            healthRow.padding(.top, 16)
         }
         .padding(.horizontal, 24)
         .padding(.bottom, 24)
         .filterSheet { PrimaryButton(title: L("Mengerti")) { showsSafeInfo = false } }
+    }
+
+    /// The only place on Beranda that shows the score itself.
+    private var healthRow: some View {
+        let health = viewModel.health
+        return Button {
+            opensHealth = true
+            showsSafeInfo = false
+        } label: {
+            HStack(spacing: 12) {
+                PocketFace(level: health.isAvailable ? health.level : nil, size: 40)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L("Kesehatan finansial"))
+                        .font(.app(16, weight: .medium))
+                        .foregroundStyle(Color.appText)
+                    Text(health.isAvailable ? L("%lld dari 100, %@", health.score, health.label) : L("Belum ada skor"))
+                        .font(.app(14))
+                        .foregroundStyle(health.isAvailable ? health.level.color : Color.appTextSecondary)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Color.appTextTertiary)
+            }
+            .padding(14)
+            .background(Color.appFill, in: RoundedRectangle(cornerRadius: 16))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressScaleStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
     }
 
     private func safeRow(_ label: String, _ value: String) -> some View {
@@ -774,40 +786,6 @@ struct DashboardView: View {
     }
 
     private var hasNoWallets: Bool { !viewModel.accounts.contains(where: \.isActive) }
-
-    /// Animated pocket mark with "Dompet · N akun"; opens the Dompet page.
-    private func walletsButton(compact: Bool) -> some View {
-        Button {
-            homePath.append(HomeRoute.wallets)
-        } label: {
-            HStack(spacing: compact ? 6 : 8) {
-                WalletsMark()
-                    .scaleEffect(compact ? 0.88 : 1)
-                    .frame(width: compact ? 30 : 34, height: compact ? 30 : 34)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Dompet")
-                        .font(.app(14, weight: .semibold))
-                        .foregroundStyle(Color.appText)
-                    Text("\(viewModel.accounts.filter(\.isActive).count) akun")
-                        .font(.app(11))
-                        .foregroundStyle(Color.appTextSecondary)
-                }
-                Spacer(minLength: 0)
-                if !compact {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(Color(light: 0x8E8E93, dark: 0x8E8E93))
-                }
-            }
-            .padding(.leading, compact ? 6 : 8)
-            .padding(.trailing, compact ? 10 : 14)
-            .frame(maxWidth: .infinity)
-            .frame(height: 48)
-            .background(Color.appFill, in: Capsule())
-        }
-        .buttonStyle(PressScaleStyle())
-        .accessibilityLabel("Buka Dompet")
-    }
 
     /// "Masuk 12 jt"; Net is green when positive and red when negative.
     private func flowStat(_ label: String, _ amount: Double, signed: Bool = false) -> some View {
@@ -829,69 +807,37 @@ struct DashboardView: View {
 
     // MARK: Period
 
-    /// "Periode ini": money in and out, the average per day and the spending calendar.
+    /// The period by its dates: what of the income is spent, money out and in, and the spending calendar.
     private var periodSection: some View {
         let days = viewModel.dailyExpenses
-        let average = days.isEmpty ? 0 : days.reduce(0, +) / Double(days.count)
         let period = PaydayCycle.current.period(containing: Date())
         let totalDays = max(Calendar.current.dateComponents([.day], from: period.start, to: period.end).day ?? days.count, days.count)
         let spendingCalendar = PeriodStatistics.spendingCalendar(daily: days, totalDays: totalDays, startOfPeriod: period.start, previousTail: viewModel.leadingExpenses)
         return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
-                SectionHeader(title: L("Periode %@", PaydayCycle.current.label()))
+                SectionHeader(title: PaydayCycle.current.label())
                 NavigationLink("Statistik") { StatistikView(onOpenBudget: { selectedTab = .budget }).detailPage() }
                     .font(.app(15))
                     .foregroundStyle(Color.appPrimary)
             }
 
-            FlowSplitBar(income: viewModel.totalIncome, expense: viewModel.totalExpense)
+            SpentOfIncomeBar(income: viewModel.totalIncome, expense: viewModel.totalExpense)
                 .padding(.top, 14)
 
             HStack {
-                flowStat(Lx("Masuk", en: "In"), viewModel.totalIncome)
-                Spacer()
                 flowStat(Lx("Keluar", en: "Out"), viewModel.totalExpense)
+                Spacer()
+                flowStat(Lx("Masuk", en: "In"), viewModel.totalIncome)
                 Spacer()
                 flowStat("Net", viewModel.netCashflow, signed: true)
             }
             .padding(.top, 12)
 
-            countStat(average, label: L("rata-rata / hari")) { value in
-                isBalanceVisible ? value.rounded(.toNearestOrEven).formattedAsCurrency() : "Rp" + hiddenAmount
-            }
-            .padding(.top, 22)
-
             SpendingCalendarGrid(calendar: spendingCalendar, money: StatistikMoney(isVisible: isBalanceVisible))
-                .padding(.top, 18)
+                .padding(.top, 22)
         }
         .padding(24)
         .padding(.vertical, 4)
-        .onAppear(perform: replayChart)
-    }
-
-    private func countStat(_ value: Double, label: String, format: @escaping (Double) -> String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            CountingText(value: isChartShown ? value : 0, format: format)
-                .font(.app(28, weight: .light))
-                .tracking(-0.8)
-                .monospacedDigit()
-                .foregroundStyle(Color.appText)
-                .animation(.timingCurve(0.33, 1, 0.68, 1, duration: 1.1), value: isChartShown)
-            Text(label)
-                .font(.app(13))
-                .foregroundStyle(Color.appTextSecondary)
-        }
-    }
-
-    /// Plays the first time Beranda shows the chart; coming back from another tab or page keeps it as is.
-    private func replayChart() {
-        guard !isChartShown else { return }
-        var reset = SwiftUI.Transaction()
-        reset.disablesAnimations = true
-        withTransaction(reset) {
-            isChartShown = false
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { isChartShown = true }
     }
 
     // MARK: Budget
@@ -1048,242 +994,6 @@ struct DashboardView: View {
     }
 
     private static var shortDayFormatter: DateFormatter { TransactionDates.formatter("EEEE, d MMM") }
-}
-
-/// The Dompet pill's mark: the pocket pops in, then the cards rise and fan.
-/// Every 5 s the cards drop back in and rise again.
-private struct WalletsMark: View {
-    @State private var showsPocket = false
-    @State private var isOpen = false
-    @State private var isFanned = false
-
-    var body: some View {
-        PocketLogo(isOpen: isOpen, isFanned: isFanned, stagger: 0.12, duration: 0.9,
-                   pocketColor: .appBrand, isPlain: true)
-            .frame(width: 29, height: 29)
-            .opacity(showsPocket ? 1 : 0)
-            .animation(.easeInOut(duration: 0.3), value: showsPocket)
-            .scaleEffect(showsPocket ? 1 : 0.6, anchor: .bottom)
-            .animation(.timingCurve(0.3, 1.4, 0.5, 1, duration: 0.7), value: showsPocket)
-            .frame(width: 34, height: 34)
-            .accessibilityHidden(true)
-            .task { await play() }
-    }
-
-    private func play() async {
-        var reset = SwiftUI.Transaction()
-        reset.disablesAnimations = true
-        withTransaction(reset) {
-            showsPocket = false
-            isOpen = false
-            isFanned = false
-        }
-        let start = ContinuousClock.now
-        for (t, step) in [(0.15, 1), (0.65, 2), (1.25, 3)] {
-            try? await Task.sleep(until: start + .seconds(t), clock: .continuous)
-            guard !Task.isCancelled else { return }
-            switch step {
-            case 1: showsPocket = true
-            case 2: isOpen = true
-            default: isFanned = true
-            }
-        }
-        // Loops until the view goes away.
-        while !Task.isCancelled {
-            try? await Task.sleep(for: .seconds(5))
-            guard !Task.isCancelled else { return }
-            isOpen = false
-            isFanned = false
-            try? await Task.sleep(for: .seconds(1))
-            isOpen = true
-            try? await Task.sleep(for: .seconds(0.6))
-            isFanned = true
-        }
-    }
-}
-
-/// Kesehatan in the shortcut row: the score ring with its intro (arc fills, number, verdict) inside a pill as wide as Dompet.
-private struct HealthPill: View {
-    let score: Int?
-
-    private var value: Int { score ?? 0 }
-    private var color: Color { value >= 80 ? .appPrimary : value >= 60 ? .appWarning : .appError }
-
-    var body: some View {
-        HStack(spacing: 8) {
-            HealthRing(score: score, plain: true)
-                .scaleEffect(42.0 / 48.0)
-                .frame(width: 42, height: 42)
-            VStack(alignment: .leading, spacing: 1) {
-                Text("Kesehatan")
-                    .font(.app(14, weight: .semibold))
-                    .foregroundStyle(Color.appText)
-                Text(subtitle)
-                    .font(.app(11, weight: .medium))
-                    .foregroundStyle(score == nil ? Color.appTextSecondary : color)
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(Color(light: 0x8E8E93, dark: 0x8E8E93))
-        }
-        .padding(.leading, 3)
-        .padding(.trailing, 14)
-        .frame(maxWidth: .infinity)
-        .frame(height: 48)
-        .background(Color.appFill, in: Capsule())
-    }
-
-    private var subtitle: String {
-        guard score != nil else { return L("Belum ada skor") }
-        // the verdict from the score, shown even while the score is provisional
-        return switch value {
-        case 80...: L("Sehat")
-        case 60..<80: L("Cukup sehat")
-        case 40..<60: L("Perlu perhatian")
-        default: L("Perlu perbaikan")
-        }
-    }
-}
-
-/// Kesehatan finansial in the shortcut row, timed like the design (5a/5b): the arc fills to the score, the number
-/// shows, the arc clears, then a disc with the verdict pops in (a check drawn when healthy, an
-/// exclamation otherwise), and it settles back to the arc and the score. It plays once per launch; later it is
-/// only the settled ring.
-private struct HealthRing: View {
-    let score: Int?
-    /// Without its own disc, for the Kesehatan pill.
-    var plain = false
-
-    @MainActor private enum Intro { static var played = false }
-    @State private var start: Date?
-    @State private var done = Intro.played
-
-    /// 80 and up is healthy (green check); below that an exclamation, amber from 60 and red under it.
-    private var value: Int { score ?? 0 }
-    private var isHealthy: Bool { value >= 80 }
-    private var color: Color { isHealthy ? .appPrimary : value >= 60 ? .appWarning : .appError }
-    private let showsVerdict = true
-
-    var body: some View {
-        if score == nil {
-            Circle().stroke(Color.primary.opacity(0.12), lineWidth: 5)
-                .frame(width: 32, height: 32)
-                .overlay { Text("–").font(.app(14, weight: .bold)).foregroundStyle(Color.appTextTertiary) }
-                .frame(width: 48, height: 48)
-                .background(plain ? Color.clear : Color.appFill, in: Circle())
-        } else {
-            animated
-        }
-    }
-
-    private var animated: some View {
-        TimelineView(.animation(paused: done)) { context in
-            let t = done ? 99 : start.map { context.date.timeIntervalSince($0) } ?? 0
-            ring(t)
-        }
-        .frame(width: 48, height: 48)
-        .background(plain ? Color.clear : Color.appFill, in: Circle())
-        .task {
-            guard !done else { return }
-            Intro.played = true
-            start = Date()
-            try? await Task.sleep(for: .seconds(5.6))
-            done = true
-        }
-    }
-
-    /// Piecewise values over time, eased between keys like the CSS keyframes.
-    private func at(_ t: Double, _ keys: [(Double, Double)], out: Bool = false) -> Double {
-        guard let first = keys.first, let last = keys.last else { return 0 }
-        if t <= first.0 { return first.1 }
-        if t >= last.0 { return last.1 }
-        for i in 1..<keys.count where t <= keys[i].0 {
-            let (t0, v0) = keys[i - 1], (t1, v1) = keys[i]
-            let x = (t - t0) / (t1 - t0)
-            let eased = out ? 1 - pow(1 - x, 3) : x * x * (3 - 2 * x)
-            return v0 + (v1 - v0) * eased
-        }
-        return last.1
-    }
-
-    private func ring(_ t: Double) -> some View {
-        let numberOn = at(t, [(0.4, 0), (0.9, 1), (2.1, 1), (2.5, 0), (4.8, 0), (5.2, 1)])
-        let numberScale = at(t, [(0.4, 0.85), (0.9, 1), (2.1, 1), (2.5, 0.8), (4.8, 0.8), (5.2, 1)])
-        return ZStack {
-            arc(t)
-            Text("\(value)")
-                .font(.app(value >= 100 ? 11 : 14, weight: .bold))
-                .monospacedDigit()
-                .foregroundStyle(Color.appText)
-                .opacity(numberOn)
-                .scaleEffect(numberScale)
-            if showsVerdict { verdict(t) }
-        }
-    }
-
-    /// The score as a round-capped arc on a light track, filling up from the top.
-    private func arc(_ t: Double) -> some View {
-        let p = Double(min(max(value, 0), 100)) / 100
-        let fill = at(t, [(0.1, 0), (1.6, p), (2.4, p), (2.8, 0), (4.6, 0), (5.4, p)], out: true)
-        let track = at(t, [(2.4, 1), (2.8, 0), (4.6, 0), (5.0, 1)])
-        return ZStack {
-            Circle().stroke(color.opacity(0.15), lineWidth: 5).opacity(track)
-            Circle().trim(from: 0, to: fill)
-                .stroke(color, style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                .opacity(fill > 0.004 ? 1 : 0)
-        }
-        .rotationEffect(.degrees(-90))
-        .frame(width: 32, height: 32)
-    }
-
-    private func verdict(_ t: Double) -> some View {
-        let discOpacity = at(t, [(2.4, 0), (2.9, 1), (4.6, 1), (4.9, 0)], out: true)
-        let discScale = at(t, [(2.4, 0.4), (2.9, 1.1), (3.25, 1), (4.9, 1)], out: true)
-        let glyphOpacity = at(t, [(2.5, 0), (3.0, 1), (4.6, 1), (4.9, 0)], out: true)
-        let glyphScale = at(t, [(2.5, 0.5), (3.0, 1.15), (3.35, 1), (4.9, 1)], out: true)
-        let drawn = at(t, [(2.6, 0), (3.3, 1)], out: true)
-        return ZStack {
-            Circle().fill(color).frame(width: 38, height: 38)
-                .scaleEffect(discScale)
-                .opacity(discOpacity)
-            Group {
-                if isHealthy {
-                    VerdictCheck().trim(from: 0, to: drawn)
-                        .stroke(.white, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
-                } else {
-                    VerdictMark().stroke(.white, style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                    Circle().fill(.white).frame(width: 4.8, height: 4.8).offset(y: 9)
-                }
-            }
-            .frame(width: 40, height: 40)
-            .scaleEffect(glyphScale)
-            .opacity(glyphOpacity)
-        }
-    }
-}
-
-private struct VerdictCheck: Shape {
-    func path(in rect: CGRect) -> Path {
-        let k = rect.width / 40
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX + 13 * k, y: rect.minY + 21 * k))
-        path.addLine(to: CGPoint(x: rect.minX + 18 * k, y: rect.minY + 26 * k))
-        path.addLine(to: CGPoint(x: rect.minX + 27 * k, y: rect.minY + 15 * k))
-        return path
-    }
-}
-
-private struct VerdictMark: Shape {
-    func path(in rect: CGRect) -> Path {
-        let k = rect.width / 40
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX + 20 * k, y: rect.minY + 11 * k))
-        path.addLine(to: CGPoint(x: rect.minX + 20 * k, y: rect.minY + 23 * k))
-        return path
-    }
 }
 
 /// The Profil tab's avatar bitmap, kept until the initials or the photo change.

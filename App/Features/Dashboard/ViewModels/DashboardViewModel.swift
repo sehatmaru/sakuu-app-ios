@@ -53,8 +53,8 @@ final class DashboardViewModel: ObservableObject {
 
     /// Days left in the payday period, today counted.
     var daysLeftInPeriod: Int { PaydayCycle.current.days().left + 1 }
-    /// What can be spent per day until the period ends; nil when nothing is safe to spend.
-    var safePerDay: Double? { safeToSpend > 0 ? (safeToSpend / Double(daysLeftInPeriod)).rounded(.down) : nil }
+    /// What can be spent per day until the period ends, against what is usually spent.
+    var outlook: SafeOutlook { SafeOutlook(safeToSpend: safeToSpend, daysLeft: daysLeftInPeriod, usualPerDay: health.usualPerDay) }
 
     /// Balance minus what already has to leave it: for each card, what is still owed on the last statement plus the
     /// charges since its cut-off (billed on the next statement), and this month's subscriptions paid from a wallet.

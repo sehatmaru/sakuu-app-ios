@@ -1193,6 +1193,16 @@
         }
       }
     },
+    "%lld dari 100, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld out of 100, %@"
+          }
+        }
+      }
+    },
     "%lld dari 5": {
       "localizations": {
         "en": {
@@ -4143,6 +4153,46 @@
         }
       }
     },
+    "Batas aman": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safe limit"
+          }
+        }
+      }
+    },
+    "Batas aman %@ per hari, rata-rata belanjamu %@ per hari.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your safe limit is %@ a day, you usually spend %@ a day."
+          }
+        }
+      }
+    },
+    "Batas aman %@ per hari.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your safe limit is %@ a day."
+          }
+        }
+      }
+    },
+    "Batas amannya %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your safe limit is %@."
+          }
+        }
+      }
+    },
     "Batas budget tercapai": {
       "localizations": {
         "en": {
@@ -5149,6 +5199,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Could not hand over yet. Try again."
+          }
+        }
+      }
+    },
+    "Belum cukup sampai %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not enough until %@"
           }
         }
       }
@@ -7779,6 +7839,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fair"
+          }
+        }
+      }
+    },
+    "Cukup sampai %@, %lld hari lagi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enough until %@, %lld days left"
+          }
+        }
+      }
+    },
+    "Cukup sampai %@, hari terakhir": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enough until %@, the last day"
           }
         }
       }
@@ -15113,6 +15193,16 @@
         }
       }
     },
+    "Kurang %@ untuk tagihan.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ short for your bills."
+          }
+        }
+      }
+    },
     "Lacak limit, tagihan, dan jatuh tempo": {
       "localizations": {
         "en": {
@@ -15219,6 +15309,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Subscriptions and recurring bills"
+          }
+        }
+      }
+    },
+    "Langganan dari saldo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscriptions from balance"
           }
         }
       }
@@ -21109,6 +21209,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Average per transaction"
+          }
+        }
+      }
+    },
+    "Rata-ratamu %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You average %@."
           }
         }
       }
@@ -27489,6 +27599,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Total balance"
+          }
+        }
+      }
+    },
+    "Total saldo di %lld dompet": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Total balance in %lld wallet"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Total balance in %lld wallets"
+                }
+              }
+            }
           }
         }
       }

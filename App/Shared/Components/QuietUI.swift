@@ -68,6 +68,33 @@ struct FlowSplitBar: View {
     }
 }
 
+/// One bar as long as the period's income: what is spent dark, what is left green. All dark once spending reaches the
+/// income. (`FlowSplitBar` splits the same width between money in and money out.)
+struct SpentOfIncomeBar: View {
+    let income: Double
+    let expense: Double
+
+    var body: some View {
+        GeometryReader { geo in
+            HStack(spacing: 3) {
+                if income <= 0, expense <= 0 {
+                    RoundedRectangle(cornerRadius: 3).fill(Color.appDivider)
+                } else {
+                    if expense > 0 {
+                        RoundedRectangle(cornerRadius: 3).fill(Color.appExpense)
+                            .frame(width: expense >= income ? nil : max(3, (geo.size.width - 3) * expense / income))
+                    }
+                    if expense < income {
+                        RoundedRectangle(cornerRadius: 3).fill(Color.appPrimary)
+                    }
+                }
+            }
+        }
+        .frame(height: 6)
+        .accessibilityHidden(true)
+    }
+}
+
 /// 20pt section title with an optional trailing label or link.
 struct SectionHeader: View {
     let title: String
