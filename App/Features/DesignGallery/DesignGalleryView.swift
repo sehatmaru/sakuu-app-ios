@@ -90,9 +90,9 @@ struct DesignGalleryView: View {
                             ReleasePocket(paper: 0)
                             ReleasePocket(width: 60)
                         }
-                        ReleaseCards(cards: [ReleaseCard(icon: "house", title: "Satu kartu", detail: "Selebar ruang yang ada.")])
-                        ReleaseCards(cards: [ReleaseCard(icon: "mic", title: "Kolom catat", detail: "Tulis, foto, atau ucapkan. Selalu ada di bawah."),
-                                             ReleaseCard(title: "Tanpa ikon"), ReleaseCard(icon: "creditcard", title: "Kartu ketiga", detail: "Penjelasan.")])
+                        ReleaseCards(cards: [ReleaseCard(module: "home", title: "Satu kartu", detail: "Selebar ruang yang ada.")])
+                        ReleaseCards(cards: [ReleaseCard(module: "smart_tracker", title: "Kolom catat", detail: "Tulis, foto, atau ucapkan. Selalu ada di bawah."),
+                                             ReleaseCard(title: "Modul dari teks: Budget"), ReleaseCard(module: "subscription", title: "Kartu ketiga", detail: "Penjelasan.")])
                     }
                 }
                 section("Arus kas") {

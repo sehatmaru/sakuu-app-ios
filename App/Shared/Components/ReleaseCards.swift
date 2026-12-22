@@ -45,11 +45,9 @@ struct ReleaseCards: View {
 
     private func card(_ card: ReleaseCard) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let icon = card.icon, UIImage(systemName: icon) != nil {
-                Image(systemName: icon).font(.system(size: 22)).foregroundStyle(Color.appPrimaryText)
-                    .frame(width: 26, height: 26)
-                    .accessibilityHidden(true)
-            }
+            Image(systemName: card.icon).font(.system(size: 22)).foregroundStyle(Color.appPrimaryText)
+                .frame(width: 26, height: 26)
+                .accessibilityHidden(true)
             Spacer(minLength: 18)
             Text(verbatim: card.title).scaledFont(16, weight: .semibold).foregroundStyle(Color.appText)
             if let detail = card.detail, !detail.isEmpty {

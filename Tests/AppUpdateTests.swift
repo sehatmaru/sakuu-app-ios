@@ -90,13 +90,21 @@ final class AppUpdateTests: XCTestCase {
     }
 
     func testServerCardsWinAndFallBackToIndonesian() throws {
-        let indonesian: [[String: Any]] = [["icon": "mic", "title": "Kolom catat", "detail": "Tulis."]]
+        let indonesian: [[String: Any]] = [["module": "smart_tracker", "title": "Kolom catat", "detail": "Tulis."]]
         try inLanguage("en") {
             let both = try release(["notes_id": ["lama"], "cards_id": indonesian, "cards_en": [["title": "Quick entry"]]])
             XCTAssertEqual(both.cards, [ReleaseCard(title: "Quick entry")])
             XCTAssertEqual(try release(["notes_id": ["lama"], "cards_id": indonesian, "cards_en": [Any]()]).cards.first?.title, "Kolom catat")
             XCTAssertEqual(try release(["notes_id": ["lama"], "cards_id": NSNull()]).cards.first?.title, "lama")
         }
+    }
+
+    func testIconComesFromTheModule() {
+        XCTAssertEqual(ReleaseCard(module: "budgets", title: "Dompet").icon, ReleaseModule.budgets.icon)
+        XCTAssertEqual(ReleaseCard(module: "belum ada", title: "Filter kategori di Transaksi").icon, ReleaseModule.categories.icon)
+        XCTAssertEqual(ReleaseCard(title: "Laporan PDF baru", detail: "Ringkasan dan budget.").icon, ReleaseModule.export.icon)
+        XCTAssertEqual(ReleaseCard(title: "Siri in English").icon, ReleaseModule.smartTracker.icon)
+        XCTAssertEqual(ReleaseCard(title: "Lebih rapi").icon, ReleaseModule.whatsNew.icon)
     }
 
     func testHeadlineFallsBackToAFixThenTheVersion() throws {

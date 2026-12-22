@@ -2,15 +2,68 @@ import Foundation
 import SwiftUI
 import Supabase
 
+/// The part of Sakuu a new thing belongs to. It gives the card its icon, the one that part has elsewhere in the app.
+enum ReleaseModule: String, CaseIterable, Sendable {
+    case home, wallets, transactions, budgets, categories, statistics, smartTracker = "smart_tracker", workspace,
+         subscription, notifications, export, profile, whatsNew = "whats_new"
+
+    var icon: String {
+        switch self {
+        case .home: "house"
+        case .wallets: "wallet.bifold"
+        case .transactions: "list.bullet"
+        case .budgets: "chart.pie"
+        case .categories: "square.grid.2x2"
+        case .statistics: "chart.bar"
+        case .smartTracker: "sparkles"
+        case .workspace: "building.2"
+        case .subscription: "creditcard"
+        case .notifications: "bell"
+        case .export: "square.and.arrow.up"
+        case .profile: "person.crop.circle"
+        case .whatsNew: "party.popper"
+        }
+    }
+
+    /// Words that name the module in a note, in both languages.
+    private var words: [String] {
+        switch self {
+        case .home: ["beranda", "home"]
+        case .wallets: ["dompet", "saldo", "kantong", "wallet", "balance", "pocket"]
+        case .transactions: ["transaksi", "transaction"]
+        case .budgets: ["budget"]
+        case .categories: ["kategori", "categor"]
+        case .statistics: ["statistik", "insight", "statistic"]
+        case .smartTracker: ["siri", "smart tracker", "kolom catat", "draf", "quick entry"]
+        case .workspace: ["workspace"]
+        case .subscription: ["langganan", "sakuu pro", "subscription"]
+        case .notifications: ["notifikasi", "pengingat", "notification", "reminder"]
+        case .export: ["laporan", "ekspor", "pdf", "report", "export"]
+        case .profile: ["profil", "akun", "account"]
+        case .whatsNew: ["versi", "version"]
+        }
+    }
+
+    /// The module named first in `text`; Yang baru itself when none is.
+    static func named(in text: String) -> ReleaseModule {
+        let text = text.lowercased()
+        return allCases.compactMap { module in
+            module.words.compactMap { text.range(of: $0)?.lowerBound }.min().map { (module, $0) }
+        }.min { $0.1 < $1.1 }?.0 ?? .whatsNew
+    }
+}
+
 /// One new thing in a build, shown as a card.
 struct ReleaseCard: Codable, Equatable, Sendable {
-    /// An SF Symbol name; the card has no icon when it is missing or unknown.
-    var icon: String?
+    /// A `ReleaseModule` name; read from the words when it is missing or unknown.
+    var module: String?
     let title: String
     var detail: String?
 
-    init(icon: String? = nil, title: String, detail: String? = nil) {
-        self.icon = icon
+    var icon: String { (module.flatMap(ReleaseModule.init) ?? .named(in: title + " " + (detail ?? ""))).icon }
+
+    init(module: String? = nil, title: String, detail: String? = nil) {
+        self.module = module
         self.title = title
         self.detail = detail
     }
@@ -116,7 +169,7 @@ enum UpdateDecision: Equatable { case none, soft, blocking }
 
 /// The rules in one place, with no network or storage, so they can be tested.
 enum AppUpdatePolicy {
-    /// The shortest wait between two checks, and how long "Nanti saja" holds the sheet back.
+    /// The shortest wait between two checks, and how long "Lewati" holds the sheet back.
     static let interval: TimeInterval = 12 * 3600
 
     static func decide(current: Int, latest: Int, required: Int, snoozedUntil: Date?, now: Date) -> UpdateDecision {
