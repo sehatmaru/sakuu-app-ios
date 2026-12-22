@@ -872,10 +872,14 @@ struct DashboardView: View {
     private var budgetSection: some View {
         let sorted = Budget.mostUrgentFirst(viewModel.budgets)
         let shown = showAllBudgets ? sorted : Array(sorted.prefix(3))
+        let over = sorted.filter { $0.spent > $0.amount }.count
         return VStack(alignment: .leading, spacing: 0) {
             SectionHeader(
                 title: L("Budget"),
-                trailing: sorted.isEmpty ? nil : L("Sisa %@", isBalanceVisible ? max(0, viewModel.totalRemaining).formattedAsCurrency() : "Rp" + hiddenAmount)
+                // what is left over all budgets would hide that some have run out
+                trailing: sorted.isEmpty ? nil : over > 0 ? L("%lld lewat batas", over)
+                    : L("Sisa %@", isBalanceVisible ? max(0, viewModel.totalRemaining).formattedAsCurrency() : "Rp" + hiddenAmount),
+                trailingColor: over > 0 ? .appError : .appTextSecondary
             )
 
             if sorted.isEmpty {

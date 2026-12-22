@@ -2397,5 +2397,6 @@
   "kartu kredit": "credit card",
   "Besok": "Tomorrow",
   "%@, %lld hari lagi": "%@, in %lld days",
-  "Setelah %@": "After %@"
+  "Setelah %@": "After %@",
+  "%lld lewat batas": "%lld over the limit"
 }

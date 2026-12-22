@@ -1633,6 +1633,16 @@
         }
       }
     },
+    "%lld lewat batas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld over the limit"
+          }
+        }
+      }
+    },
     "%lld mendekati": {
       "localizations": {
         "en": {
