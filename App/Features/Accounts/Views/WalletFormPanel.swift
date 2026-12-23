@@ -15,8 +15,9 @@ struct WalletFormPanel: View {
             switch form.step {
             case .provider: logos
             case .name: naming
-            case .amount: figures
-            default: EmptyView()
+            case .network: networks
+            case .statementDay, .dueDay: days
+            case .limit, .amount: figures
             }
         }
         .padding(.horizontal, 20)
@@ -53,6 +54,13 @@ struct WalletFormPanel: View {
                     plate(.white.opacity(0.14)) { Image(systemName: "plus").font(.system(size: 18, weight: .medium)) }
                 }
             }
+        }
+    }
+
+    private var networks: some View {
+        tiles(count: WalletForm.networks.count) { index in
+            let network = WalletForm.networks[index]
+            tile(network.label) { form.pickNetwork(network.id) } plate: { LogoTile(logo: network.id, size: Self.tile, radius: 13) }
         }
     }
 
@@ -131,7 +139,7 @@ struct WalletFormPanel: View {
     // MARK: Figures
 
     @ViewBuilder private var figures: some View {
-        quickAmounts.padding(.bottom, 10)
+        Group { if form.type == .credit, form.step == .amount { billChoice } else { quickAmounts } }.padding(.bottom, 10)
         keys
         doneButton(form.step == .limit ? L("Lanjut") : form.type == .investment && form.amount == 0 ? L("Lewati") : L("Simpan"))
             .padding(.top, 10)
@@ -143,6 +151,16 @@ struct WalletFormPanel: View {
                 pill(Double(value).abbreviatedRupiah(), isOn: false, height: 38) { form.figure = value }
             }
         }
+    }
+
+    /// Whether the bank already billed what is owed; nothing to ask while nothing is.
+    private var billChoice: some View {
+        HStack(spacing: 8) {
+            pill(L("Sudah dicetak"), isOn: form.isPrinted, height: 38) { form.isPrinted = true }
+            pill(L("Belum dicetak"), isOn: !form.isPrinted, height: 38) { form.isPrinted = false }
+        }
+        .opacity(form.amount > 0 ? 1 : 0.4)
+        .disabled(form.amount == 0)
     }
 
     private var keys: some View {
@@ -161,6 +179,31 @@ struct WalletFormPanel: View {
             .accessibilityLabel(key == "del" ? L("Hapus") : key)
         }
         .padding(.horizontal, -4)
+    }
+
+    // MARK: Days
+
+    private var days: some View {
+        let picked = form.step == .statementDay ? form.statementDay : form.dueDay
+        let height = row(5, rest: 0, from: 44, to: 58)
+        return grid(count: 31, columns: 7) { index in
+            let day = index + 1, isOn = picked == day
+            Button { form.pickDay(day) } label: {
+                Text(verbatim: "\(day)").font(.app(18, weight: isOn ? .semibold : .regular)).monospacedDigit()
+                    .foregroundStyle(isOn ? Color.appPrimaryText : .white)
+                    .frame(width: 42, height: 42)
+                    .background(.white.opacity(isOn ? 1 : 0), in: Circle())
+                    .frame(maxWidth: .infinity).frame(height: height)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(L("Tanggal %lld", day))
+            .accessibilityAddTraits(isOn ? .isSelected : [])
+        }
+        .environment(\.colorScheme, .light)
+        .padding(.horizontal, -8)
+        .padding(.top, -4)
+        .sensoryFeedback(.selection, trigger: picked)
     }
 
     // MARK: Buttons
