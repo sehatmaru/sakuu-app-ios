@@ -186,7 +186,7 @@ struct DraftQueueView: View {
     /// or button never counts as a tap on it.
     @State private var swiping = false
     @State private var viewingImage: DraftImageItem?
-    @State private var sourceSheet: DraftImageItem?
+    @State private var sourceSheet: Draft?
     @State private var noticeItem: DraftImageItem?
     @State private var dragging = false
     @State private var exiting: UUID?
@@ -289,6 +289,7 @@ struct DraftQueueView: View {
     }
 
     /// One height for every card, state and kind: the tallest realistic content, capped so it fits small screens.
+    static let isSmall = UIScreen.main.bounds.height < 700
     private static var cardWidth: CGFloat { UIScreen.main.bounds.width }
     private static let baseCardHeight: CGFloat = 552
 
@@ -356,9 +357,7 @@ struct DraftQueueView: View {
         .sheet(item: $noticeItem) { item in
             if let d = store.drafts.first(where: { $0.id == item.id }) { noticeSheet(d) }
         }
-        .sheet(item: $sourceSheet) { item in
-            if let d = store.drafts.first(where: { $0.id == item.id }) { sourceSheetContent(d) }
-        }
+        .sheet(item: $sourceSheet) { sourceSheetContent($0) }
         .sheet(isPresented: $showsSaveAll) { saveAllSheet }
 .sheet(item: $periodChoice) { d in
     EarlySalarySheet(date: d.date) { choice in
@@ -572,7 +571,7 @@ struct DraftQueueView: View {
                          onOpen: { kind in if !swiping { sheet = DraftSheet(draftId: d.id, kind: kind) } },
                          onEdit: { change in if !swiping { edit(d.id, change) } },
                          onIssues: { if !swiping { noticeItem = DraftImageItem(id: d.id) } },
-                         onSource: { if !swiping { sourceSheet = DraftImageItem(id: d.id) } },
+                         onSource: { if !swiping { sourceSheet = d } },
                          onRead: { if !swiping { if aiOut { plusReason = .aiHelp } else { rescan(d) } } },
                          onIgnore: { if !swiping { ignore(d) } },
                          onSave: { if !swiping { save(d) } })
@@ -580,18 +579,30 @@ struct DraftQueueView: View {
             .id(d.id))
     }
 
-    /// AI read the words and found no money in or out: the form gives way to one sentence and two answers.
+    /// AI read the words and found no money in or out: the form gives way to the words themselves and two answers.
     private func notTransactionBody(_ d: Draft) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(L("AI tidak menemukan uang masuk atau keluar di teks ini. Sepertinya bukan transaksi."))
-                .font(.app(16)).foregroundStyle(Color.appTextSecondary).lineSpacing(3)
-            Spacer(minLength: 16)
-            SmartSheetFooter(primary: L("Abaikan draf"), secondary: L("Tetap catat"),
-                             onPrimary: { if !swiping { ignore(d) } },
-                             onSecondary: { withAnimation(.settle(0.3)) { _ = rescanEmpty.remove(d.id) } })
+        DraftCardShell(isSmall: Self.isSmall,
+                       source: DraftSource(draft: d, showsWords: false, onOpen: { if !swiping { sourceSheet = d } }),
+                       left: .init(title: L("Tetap catat")) { if !swiping { withAnimation(.settle(0.3)) { _ = rescanEmpty.remove(d.id) } } },
+                       right: .init(title: L("Abaikan")) { if !swiping { ignore(d) } }) {
+            VStack(alignment: .leading, spacing: 0) {
+                plainTitle(L("Bukan transaksi"))
+                Text("“" + d.words + "”")
+                    .font(.app(Self.isSmall ? 22 : 25, weight: .light)).tracking(-0.4).lineSpacing(3).lineLimit(6)
+                    .foregroundStyle(Color.appText)
+                    .padding(.top, Self.isSmall ? 14 : 26)
+                Text(L("AI tidak menemukan uang masuk atau keluar di teks ini."))
+                    .font(.app(15)).lineSpacing(2).foregroundStyle(Color.appTextSecondary)
+                    .padding(.top, 18)
+            }
         }
-        .padding(.horizontal, 24).padding(.top, 28).padding(.bottom, 16)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    /// Where the forms have their type tabs.
+    private func plainTitle(_ title: String) -> some View {
+        Text(title).font(.app(16, weight: .semibold)).foregroundStyle(Color.appText)
+            .frame(height: Self.isSmall ? 42 : 44)
+            .accessibilityAddTraits(.isHeader)
     }
 
     /// The sentence on the card names the first issue; here is each of them.
@@ -610,43 +621,46 @@ struct DraftQueueView: View {
         }
     }
 
-    /// The source of a draft: the picture it was read from (full height) or the words it was made from (as tall as the text).
+    /// The source of a draft: its picture, its words, or both. Title, source and time stay put while the rest scrolls.
     @ViewBuilder private func sourceSheetContent(_ d: Draft) -> some View {
-        let words = d.rawText?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let words = d.words
         let image = d.imageId.flatMap { DraftImageStore.image($0) }
-        let content = VStack(alignment: .leading, spacing: 12) {
-            Text(image != nil ? L("Gambar asli") : L("Teks asli")).font(.app(22, weight: .bold)).tracking(-0.3)
-            Text(sourceLine(d, reading: false)).font(.app(14)).foregroundStyle(Color.appTextSecondary)
-            if let why = d.fallbackReason { Text(L("Dibaca tanpa AI · %@", why)).font(.app(13)).foregroundStyle(Color.appTextSecondary) }
-            if let image {
-                Image(uiImage: image).resizable().scaledToFit()
-                    .frame(maxWidth: .infinity)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.appDivider, lineWidth: 1))
-                    .padding(.top, 4)
-            } else if !words.isEmpty {
-                HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: "quote.opening").font(.system(size: 12, weight: .heavy)).foregroundStyle(Color.appTextTertiary).padding(.top, 3)
-                    Text(words).font(.system(size: 14, design: .monospaced)).foregroundStyle(Color.appText).textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+        let content = LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
+            Section {
+                VStack(alignment: .leading, spacing: 16) {
+                    if let image {
+                        Image(uiImage: image).resizable().scaledToFit()
+                            .frame(maxWidth: .infinity)
+                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.appDivider, lineWidth: 1))
+                    }
+                    if !words.isEmpty {
+                        Text(words).font(.system(size: 14, design: .monospaced)).lineSpacing(4).foregroundStyle(Color.appText).textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
+                .padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 24)
+            } header: {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(image != nil ? L("Gambar asli") : L("Teks asli")).font(.app(22, weight: .bold)).tracking(-0.3).foregroundStyle(Color.appText)
+                    Text(sourceLine(d)).font(.app(14)).foregroundStyle(Color.appTextSecondary)
+                    if let why = d.fallbackReason { Text(L("Dibaca tanpa AI · %@", why)).font(.app(13)).foregroundStyle(Color.appTextSecondary) }
+                }
+                .padding(.horizontal, 24).padding(.top, 22).padding(.bottom, 10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.appBackground)
             }
         }
-        .foregroundStyle(Color.appText)
-        .padding(.horizontal, 24).padding(.top, 22).padding(.bottom, 24)
-        .frame(maxWidth: .infinity, alignment: .leading)
         let close = PrimaryButton(title: L("Tutup")) { sourceSheet = nil }
         if image != nil { content.filterSheet(fullHeight: true) { close } } else { content.filterSheet { close } }
     }
 
-    /// "Notifikasi BCA · Masuk 09.41 · AI": shown when the source icon is tapped.
-    private func sourceLine(_ d: Draft, reading: Bool) -> String {
-        if reading { return L("Membaca dengan AI") }
+    /// "Notifikasi BCA · Masuk 09.41 · AI".
+    private func sourceLine(_ d: Draft) -> String {
         let reader = d.reader.map { $0 == .ai ? " · AI" : " · " + L("Aturan") } ?? ""
         return d.sourceLabel + " · " + Self.arrival(d.createdAt) + reader
     }
 
-    /// "Notifikasi BCA sudah tercatat sebagai cicilan iPhone 15": information only, with Batalkan (K5).
     private func cardView(_ item: StackItem) -> some View {
         switch item {
         case .draft(let d): AnyView(card(d))
@@ -661,93 +675,43 @@ struct DraftQueueView: View {
         }
     }
 
-    private static let noticeGray = Color(light: 0x5F5E5A, dark: 0x4A4944)
-
-    /// "Notifikasi myBCA sudah tercatat sebagai tagihan berulang Spotify": a card at the front of the stack, same size as
-    /// a draft. Information only: Mengerti dismisses it for good, Batalkan hands the notification back as a draft (K5).
+    /// A notification that is already a recurring bill or an installment. Information only: Mengerti dismisses it for good,
+    /// Batalkan hands the notification back as a draft (K5).
     private func noticeCard(_ n: SkippedNotice) -> some View {
-        let d = n.draft
+        let d = n.draft, amount = Int(d.amount ?? 0)
         let (kind, name): (String, String) = switch n.match {
         case .installment(let t): (L("cicilan"), t)
         case .bill(let b): (L("tagihan berulang"), b)
         }
-        return VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 8) {
-                    Label(L("Sudah tercatat"), systemImage: "checkmark.circle")
-                        .font(.app(14, weight: .semibold)).foregroundStyle(.white)
-                        .padding(.horizontal, 14).frame(height: 36)
-                        .background(Color.white.opacity(0.22), in: Capsule())
-                    Spacer(minLength: 0)
-                    Label(DateFormatter.arrivalTime.string(from: n.at), systemImage: "clock")
-                        .font(.app(12, weight: .medium)).monospacedDigit().foregroundStyle(.white.opacity(0.92))
-                }
-                if let amount = d.amount {
-                    HStack(alignment: .top, spacing: 2) {
-                        Text("Rp").font(.app(16, weight: .medium)).opacity(0.85).padding(.top, 6)
-                        Text(amount.formattedAsDigits())
-                            .font(.app(amount.formattedAsDigits().count > 7 ? 38 : 46, weight: .light)).tracking(-1.5).monospacedDigit()
-                            .lineLimit(1).minimumScaleFactor(0.5)
-                    }
-                    .foregroundStyle(.white)
-                }
-            }
-            .padding(.horizontal, 24).padding(.vertical, 16)
-            .frame(maxWidth: .infinity, minHeight: 176, maxHeight: 176, alignment: .topLeading)
-            .background(Self.noticeGray, in: RoundedRectangle(cornerRadius: 32))
+        return DraftCardShell(isSmall: Self.isSmall,
+                              source: DraftSource(draft: d, onOpen: { if !swiping { sourceSheet = d } }),
+                              left: .init(title: L("Batalkan")) { if !swiping { withAnimation(.settle(0.3)) { store.cancelNotice(n) } } },
+                              right: .init(title: L("Mengerti")) { if !swiping { withAnimation(.settle(0.3)) { store.dismissNotice(n) } } }) {
             VStack(alignment: .leading, spacing: 0) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        noticeRow(L("Judul"), name)
-                        noticeRow(L("Tanggal"), Self.dateLabel(d.date), icon: "calendar")
-                        HStack(alignment: .top, spacing: 12) {
-                            Text(L("Notifikasi")).font(.app(15)).foregroundStyle(Color.appTextSecondary)
-                                .frame(width: 76, alignment: .leading)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(d.sourceName ?? d.sourceLabel).font(.app(16, weight: .medium)).foregroundStyle(Color.appText)
-                                if let words = d.rawText?.trimmingCharacters(in: .whitespacesAndNewlines), !words.isEmpty {
-                                    Text(words).font(.app(14)).foregroundStyle(Color.appTextSecondary).lineLimit(2)
-                                }
-                            }
-                            Spacer(minLength: 0)
-                        }
-                        .padding(.vertical, 13)
-                        richText(L("Sudah ada di %@ **%@**, jadi notifikasi ini tidak dibuat draf agar tidak tercatat dua kali. Bukan itu? Ketuk **Batalkan**.", kind, name))
-                            .font(.app(14)).foregroundStyle(Color.appText).lineSpacing(2)
-                            .padding(.horizontal, 14).padding(.vertical, 12)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color.stGreen.opacity(0.14), in: RoundedRectangle(cornerRadius: 14))
-                            .overlay(alignment: .leading) { Capsule().fill(Color.stGreen).frame(width: 3).padding(.vertical, 8) }
-                            .padding(.top, 14)
-                    }
-                }
-                .scrollBounceBehavior(.basedOnSize).scrollIndicators(.hidden)
-                Spacer(minLength: 8)
+                plainTitle(L("Sudah tercatat"))
                 HStack(spacing: 12) {
-                    Button { if !swiping { withAnimation(.settle(0.3)) { store.cancelNotice(n) } } } label: {
-                        Text("Batalkan").font(.app(16, weight: .medium)).foregroundStyle(Color.appTextSecondary)
-                            .padding(.horizontal, 12).frame(height: 48)
-                    }
-                    .buttonStyle(.plain)
-                    Button { if !swiping { withAnimation(.settle(0.3)) { store.dismissNotice(n) } } } label: {
-                        Text("Mengerti").font(.app(17, weight: .semibold)).foregroundStyle(.white)
-                            .frame(maxWidth: .infinity).frame(height: 48)
-                            .background(Color.appPrimary, in: Capsule())
-                    }
-                    .buttonStyle(PressScaleStyle())
+                    FormAmount(amount: amount, isTyping: false, fixedSize: DraftCard.amountSize(amount, most: Self.isSmall ? 46 : 54))
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(L("Nominal Rp%@", amount.formatted()))
+                    Spacer(minLength: 0)
+                    BudgetPocket(icon: "checkmark", left: 1, color: .appPrimary, width: Self.isSmall ? 60 : 72)
                 }
+                .frame(height: Self.isSmall ? 60 : 72)
+                .padding(.top, Self.isSmall ? 4 : 8)
+                Text.filling(L("Sudah ada di %1$@ %2$@, jadi tidak dicatat dua kali."), (kind, false), (name, true))
+                    .font(.app(15)).lineSpacing(2).foregroundStyle(Color.appTextSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, minHeight: 42, alignment: .topLeading)
+                    .padding(.top, 4)
+                HStack(spacing: 10) {
+                    Image(systemName: "calendar").font(.system(size: 17)).foregroundStyle(Color.appTextSecondary).frame(width: 22)
+                    Text(TransactionDates.dayName(d.date, weekday: false)).font(.app(16, weight: .medium)).foregroundStyle(Color.appText)
+                }
+                .frame(height: 46)
+                .padding(.top, 14)
             }
-            .padding(.horizontal, 24).padding(.top, 20).padding(.bottom, 16)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 32))
         .id(n.id)
-    }
-
-    /// Same row as the draft fields, without the chevron.
-    private func noticeRow(_ label: String, _ value: String, icon: String? = nil) -> some View {
-        DetailRow(label: label, value: value, icon: icon, showsChevron: false, height: 48)
-            .padding(.horizontal, -24).padding(.trailing, 4)
     }
 
     // MARK: Sheets
@@ -916,13 +880,6 @@ struct DraftQueueView: View {
         return L("Masuk %@ %@", DateFormatter.shortDay.string(from: date), time)
     }
 
-    private static func dateLabel(_ date: Date) -> String {
-        let cal = Calendar.current
-        let day = DateFormatter.shortDay.string(from: date)
-        if cal.isDateInToday(date) { return L("Hari ini") + ", " + day }
-        if cal.isDateInYesterday(date) { return L("Kemarin") + ", " + day }
-        return day
-    }
 }
 
 extension DateFormatter {

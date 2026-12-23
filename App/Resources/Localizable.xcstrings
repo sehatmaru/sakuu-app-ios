@@ -2705,16 +2705,6 @@
         }
       }
     },
-    "AI tidak menemukan uang masuk atau keluar di teks ini. Sepertinya bukan transaksi.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AI found no money in or out in this text. It doesn't look like a transaction."
-          }
-        }
-      }
-    },
     "ASET": {
       "localizations": {
         "en": {
@@ -2731,16 +2721,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ignore"
-          }
-        }
-      }
-    },
-    "Abaikan draf": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ignore draft"
           }
         }
       }
@@ -7143,6 +7123,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Never the raw image"
+          }
+        }
+      }
+    },
+    "Bukan transaksi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not a transaction"
           }
         }
       }
@@ -25293,16 +25283,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Already in %1$@ %2$@, so it isn't recorded twice."
-          }
-        }
-      }
-    },
-    "Sudah ada di %@ **%@**, jadi notifikasi ini tidak dibuat draf agar tidak tercatat dua kali. Bukan itu? Ketuk **Batalkan**.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Already in %@ **%@**, so this notification was not made into a draft to avoid recording it twice. Not that one? Tap **Batalkan**."
           }
         }
       }

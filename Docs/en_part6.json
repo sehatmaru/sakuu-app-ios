@@ -1620,7 +1620,6 @@
   "Judul transaksi": "Transaction title",
   "cicilan": "installment",
   "tagihan berulang": "recurring bill",
-  "Sudah ada di %@ **%@**, jadi notifikasi ini tidak dibuat draf agar tidak tercatat dua kali. Bukan itu? Ketuk **Batalkan**.": "Already in %@ **%@**, so this notification was not made into a draft to avoid recording it twice. Not that one? Tap **Batalkan**.",
   "Tambah Shortcut": "Add Shortcut",
   "Apa yang dilakukan Shortcut ini": "What this Shortcut does",
   "Pasang Shortcut **%@**.": "Add the **%@** Shortcut.",
@@ -2253,9 +2252,7 @@
   "Pengumuman": "Announcements",
   "Kabar dan pembaruan dari Sakuu": "News and updates from Sakuu",
   "Hapus nama": "Clear name",
-  "AI tidak menemukan uang masuk atau keluar di teks ini. Sepertinya bukan transaksi.": "AI found no money in or out in this text. It doesn't look like a transaction.",
   "Tetap catat": "Keep it",
-  "Abaikan draf": "Ignore draft",
   "Pengingat catat harian": "Daily reminder",
   "Hanya kalau hari itu belum ada catatan": "Only when nothing is recorded that day",
   "Jam": "Time",
@@ -2565,5 +2562,6 @@
   "Jatah habis": "Out of quota",
   "Tidak bisa disimpan sebelum lengkap.": "It can't be saved until it's complete.",
   "Belum ada draf yang lengkap": "No complete drafts yet",
-  "Sudah ada di %1$@ %2$@, jadi tidak dicatat dua kali.": "Already in %1$@ %2$@, so it isn't recorded twice."
+  "Sudah ada di %1$@ %2$@, jadi tidak dicatat dua kali.": "Already in %1$@ %2$@, so it isn't recorded twice.",
+  "Bukan transaksi": "Not a transaction"
 }
