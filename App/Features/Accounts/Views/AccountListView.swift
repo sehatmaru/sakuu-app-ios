@@ -178,7 +178,7 @@ struct AccountListView: View {
             .navigationDestination(for: WalletSubscriptionsRoute.self) { route in
                 WalletSubscriptionsView(account: route.account,
                                         subscriptions: viewModel.subscriptions.filter { $0.accountId == route.account.id },
-                                        categories: categories)
+                                        categories: categories, usedCategoryIds: viewModel.subscriptions.compactMap(\.categoryId))
                     .detailPage()
             }
             .navigationDestination(for: String.self) { route in

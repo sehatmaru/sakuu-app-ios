@@ -2547,5 +2547,20 @@
   "%1$@, lebih %2$@.": "%1$@, by %2$@.",
   "Total utang jadi %1$@, sisa limit %2$@.": "Total debt becomes %1$@, limit left %2$@.",
   "Total utang jadi %@.": "Total debt becomes %@.",
-  "Melebihi limit kredit": "Over the credit limit"
+  "Melebihi limit kredit": "Over the credit limit",
+  "Tagihan baru": "New bill",
+  "Nama tagihan, misalnya Netflix": "Bill name, like Netflix",
+  "Tiap tahun, %@": "Every year, %@",
+  "Dicatat sendiri dari %1$@ tiap tanggal %2$lld.": "Recorded on its own from %1$@ on day %2$lld.",
+  "Dicatat sendiri dari %@ tiap tahun.": "Recorded on its own from %@ every year.",
+  "Dicatat sendiri dari %1$@. Total jadi %2$@ sebulan.": "Recorded on its own from %1$@. The total becomes %2$@ a month.",
+  "Isi nominalnya dulu.": "Enter the amount first.",
+  "Tulis namanya dulu.": "Write the name first.",
+  "%1$@ %2$@. Lebih %3$@.": "%1$@ %2$@. Over by %3$@.",
+  "Dijeda.": "Paused.",
+  "Tidak dicatat sampai diaktifkan lagi.": "Not recorded until you resume it.",
+  "Tagihan ditambahkan": "Bill added",
+  "Tagihan dijeda": "Bill paused",
+  "Tagihan diaktifkan": "Bill resumed",
+  "Tagihan dihapus": "Bill deleted"
 }

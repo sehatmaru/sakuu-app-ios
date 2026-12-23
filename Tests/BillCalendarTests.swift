@@ -39,4 +39,30 @@ final class BillCalendarTests: XCTestCase {
         XCTAssertEqual(month([]).day(of: fromTransaction), 10)
         XCTAssertNil(month([], offset: -1).day(of: fromTransaction))
     }
+
+    func testAYearlyBillKeepsItsMonth() {
+        let now = date(2026, 12, 24)
+        func next(_ day: Int, _ bill: CardSubscription?) -> DateComponents {
+            Calendar.current.dateComponents([.year, .month, .day], from: AddSubscriptionView.nextDate(day: day, for: bill, from: now))
+        }
+        func ymd(_ y: Int, _ m: Int, _ d: Int) -> DateComponents { DateComponents(year: y, month: m, day: d) }
+        XCTAssertEqual(next(20, bill("y", "2027-03-05", yearly: true)), ymd(2027, 3, 20))
+        XCTAssertEqual(next(31, bill("y", "2027-02-05", yearly: true)), ymd(2027, 2, 28))
+        // passed already: a year later
+        XCTAssertEqual(next(10, bill("y", "2026-12-28", yearly: true)), ymd(2027, 12, 10))
+        XCTAssertEqual(next(24, bill("y", "2026-12-28", yearly: true)), ymd(2026, 12, 24))
+        // the day was not changed
+        XCTAssertEqual(next(5, bill("y", "2027-03-05", yearly: true)), ymd(2027, 3, 5))
+        // monthly ones move to the next such day, as before
+        XCTAssertEqual(next(10, bill("m", "2027-01-05")), ymd(2027, 1, 10))
+        XCTAssertEqual(next(31, nil), ymd(2026, 12, 31))
+    }
+
+    func testFourPocketsTakeTheMostUsedThenAPickedOne() {
+        let all = ["a", "b", "c", "d", "e"].map { Category(id: $0, name: $0, icon: nil, color: nil, type: .expense, systemKey: nil) }
+        let row = all.mostUsed(among: ["d", "d", "c", "gone"])
+        XCTAssertEqual(row.map(\.id), ["d", "c", "a", "b"])
+        XCTAssertEqual(row.pocketRow(with: all[4]).map(\.id), ["d", "c", "a", "e"])
+        XCTAssertEqual(row.pocketRow(with: all[0]).map(\.id), ["d", "c", "a", "b"])
+    }
 }

@@ -9,13 +9,32 @@ enum TransactionField: String, Identifiable {
 extension [Category] {
     /// The four pockets under the amount: used most for this type first, then the rest of the user's list.
     func mostUsed(for type: Transaction.TransactionType, in history: [Transaction]) -> [Category] {
-        let top = mostUsedIds(for: type, in: history).compactMap { id in first { $0.id == id } }
+        leading(with: mostUsedIds(for: type, in: history))
+    }
+
+    /// The same from the categories of anything else, one id per use.
+    func mostUsed(among ids: [String]) -> [Category] { leading(with: mostUsedIds(among: ids)) }
+
+    /// The four in the row. One picked outside them takes the last place.
+    func pocketRow(with extra: Category?) -> [Category] {
+        var row = Array(prefix(4))
+        guard let extra, !row.contains(where: { $0.id == extra.id }) else { return row }
+        if row.count == 4 { row[3] = extra } else { row.append(extra) }
+        return row
+    }
+
+    private func leading(with ids: [String]) -> [Category] {
+        let top = ids.compactMap { id in first { $0.id == id } }
         return top + filter { item in !top.contains { $0.id == item.id } }.prefix(4 - top.count)
     }
 
     func mostUsedIds(for type: Transaction.TransactionType, in history: [Transaction]) -> [String] {
+        mostUsedIds(among: history.filter { $0.type == type }.compactMap(\.categoryId))
+    }
+
+    private func mostUsedIds(among ids: [String]) -> [String] {
         let allowed = Set(map(\.id))
-        let counts = history.filter { $0.type == type }.compactMap(\.categoryId).filter(allowed.contains)
+        let counts = ids.filter(allowed.contains)
             .reduce(into: [String: Int]()) { $0[$1, default: 0] += 1 }
         return counts.sorted { ($0.value, $1.key) > ($1.value, $0.key) }.prefix(4).map(\.key)
     }
@@ -269,26 +288,8 @@ struct TransactionForm<More: View>: View {
     }
 
     private var number: some View {
-        // the longer the number, the smaller, so the pocket keeps its place
-        let size: CGFloat = amount >= 100_000_000 ? 36 : amount >= 10_000_000 ? 41 : amount >= 1_000_000 ? 46 : 54
         let isIncome = type == .income
-        return HStack(alignment: .top, spacing: 0) {
-            Text((isIncome && amount > 0 ? "+" : sign) + "Rp")
-                .font(.app(21)).foregroundStyle(isIncome ? Color.appPrimaryText : .appTextSecondary)
-                .padding(.top, 9).padding(.trailing, 4)
-            HStack(spacing: 3) {
-                Text(Double(amount).formattedAsDigits())
-                    .font(.app(size, weight: .ultraLight))
-                    .tracking(-2.2)
-                    .foregroundStyle(amount == 0 ? Color.appTextTertiary : isIncome ? .appPrimaryText : .appText)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .contentTransition(.numericText())
-                if isTyping { AmountCursor().opacity(isDone ? 0 : 1) }
-            }
-            .frame(height: 62)
-        }
-        .monospacedDigit()
+        return FormAmount(amount: amount, sign: isIncome && amount > 0 ? "+" : sign, tint: isIncome ? .appPrimaryText : nil, isTyping: isTyping, hidesCursor: isDone)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(L("Nominal Rp%@", amount.formatted()))
         .accessibilityAddTraits(onAmount == nil ? [] : .isButton)
@@ -327,49 +328,16 @@ struct TransactionForm<More: View>: View {
     // MARK: Categories
 
     private var shownCategories: [Category] {
-        var row = Array(frequent.prefix(4))
-        let isOutside = category.map { picked in !row.contains { $0.id == picked.id } } ?? false
-        guard let extra = isOutside ? category : guest, !row.contains(where: { $0.id == extra.id }),
-              extra.type == (type == .income ? .income : .expense) else { return row }
-        if row.count == 4 { row[3] = extra } else { row.append(extra) }
-        return row
+        let isOutside = category.map { picked in !frequent.prefix(4).contains { $0.id == picked.id } } ?? false
+        let extra = isOutside ? category : guest
+        return frequent.pocketRow(with: extra?.type == (type == .income ? .income : .expense) ? extra : nil)
     }
 
     private var categoryRow: some View {
-        let row = shownCategories
-        return HStack(alignment: .top, spacing: 0) {
-            ForEach(row) { item in
-                let isOn = item.id == category?.id
-                let pocket = !isOn ? BudgetPocket(icon: item.icon ?? "tag", left: 0, color: .appPrimary, width: 50, isPlain: true)
-                    : type == .income ? BudgetPocket(icon: item.icon ?? "tag", left: 1, color: .appPrimary, width: 50, duration: 0.35)
-                    : expensePocket(item, width: 50)
-                pocketButton(pocket, item.name, isOn: isOn) { onCategory(item) }
-            }
-            pocketButton(BudgetPocket(icon: "chevron.down", left: nil, color: .appPrimary, width: 50), Lx("Lainnya", en: "More"), isOn: false) { onOpen(.category) }
-                .accessibilityLabel(L("Semua kategori"))
-            ForEach(row.count..<4, id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
+        CategoryPockets(categories: shownCategories, selectedId: category?.id, onPick: onCategory, onMore: { onOpen(.category) }) { item in
+            type == .income ? BudgetPocket(icon: item.icon ?? "tag", left: 1, color: .appPrimary, width: 50, duration: 0.35) : expensePocket(item, width: 50)
         }
-        .padding(.horizontal, -10)
         .animation(.easeOut(duration: 0.06), value: categoryShake)
-    }
-
-    private func pocketButton(_ pocket: BudgetPocket, _ name: String, isOn: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 7) {
-                pocket.offset(y: isOn ? -4 : 0)
-                Text(name)
-                    .font(.app(12, weight: isOn ? .semibold : .regular))
-                    .foregroundStyle(isOn ? Color.appText : .appTextSecondary)
-                    .lineLimit(1)
-                    .padding(.horizontal, 3)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.top, 4)
-            .contentShape(Rectangle())
-            .animation(reduceMotion ? nil : .settle(0.3), value: isOn)
-        }
-        .buttonStyle(PressScaleStyle())
-        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     private func readOnlyCategory(_ category: Category) -> some View {
@@ -433,6 +401,82 @@ struct TransactionForm<More: View>: View {
         // not `.disabled`: that greys out text that is only there to be read
         .allowsHitTesting(!isReadOnly && !isShort)
         .accessibilityRemoveTraits(isReadOnly || isShort ? .isButton : [])
+    }
+}
+
+// MARK: - Amount and categories
+
+/// The thin number at the top of a form: the longer, the smaller, so the pocket beside it keeps its place.
+struct FormAmount: View {
+    let amount: Int
+    var sign = ""
+    /// nil is ink, with a grey Rp and a grey zero.
+    var tint: Color?
+    let isTyping: Bool
+    var hidesCursor = false
+
+    var body: some View {
+        let size: CGFloat = amount >= 100_000_000 ? 36 : amount >= 10_000_000 ? 41 : amount >= 1_000_000 ? 46 : 54
+        HStack(alignment: .top, spacing: 0) {
+            Text(sign + "Rp")
+                .font(.app(21)).foregroundStyle(tint ?? .appTextSecondary)
+                .padding(.top, 9).padding(.trailing, 4)
+            HStack(spacing: 3) {
+                Text(Double(amount).formattedAsDigits())
+                    .font(.app(size, weight: .ultraLight))
+                    .tracking(-2.2)
+                    .foregroundStyle(amount == 0 ? Color.appTextTertiary : tint ?? .appText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .contentTransition(.numericText())
+                if isTyping { AmountCursor().opacity(hidesCursor ? 0 : 1) }
+            }
+            .frame(height: 62)
+        }
+        .monospacedDigit()
+    }
+}
+
+/// Up to four categories as pockets of 50, and "Lainnya". The picked one stands 4 higher in the pocket its form gives it.
+struct CategoryPockets: View {
+    let categories: [Category]
+    let selectedId: String?
+    let onPick: (Category) -> Void
+    let onMore: () -> Void
+    let picked: (Category) -> BudgetPocket
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            ForEach(categories) { item in
+                let isOn = item.id == selectedId
+                button(isOn ? picked(item) : BudgetPocket(icon: item.icon ?? "tag", left: 0, color: .appPrimary, width: 50, isPlain: true),
+                       item.name, isOn: isOn) { onPick(item) }
+            }
+            button(BudgetPocket(icon: "chevron.down", left: nil, color: .appPrimary, width: 50), Lx("Lainnya", en: "More"), isOn: false, action: onMore)
+                .accessibilityLabel(L("Semua kategori"))
+            ForEach(min(categories.count, 4)..<4, id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
+        }
+        .padding(.horizontal, -10)
+    }
+
+    private func button(_ pocket: BudgetPocket, _ name: String, isOn: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 7) {
+                pocket.offset(y: isOn ? -4 : 0)
+                Text(name)
+                    .font(.app(12, weight: isOn ? .semibold : .regular))
+                    .foregroundStyle(isOn ? Color.appText : .appTextSecondary)
+                    .lineLimit(1)
+                    .padding(.horizontal, 3)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 4)
+            .contentShape(Rectangle())
+            .animation(reduceMotion ? nil : .settle(0.3), value: isOn)
+        }
+        .buttonStyle(PressScaleStyle())
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
 
