@@ -2551,5 +2551,10 @@
   "%@ dipulihkan": "%@ restored",
   "Pulihkan %@": "Restore %@",
   "Utang %@": "Debt %@",
-  "Arsip": "Archive"
+  "Arsip": "Archive",
+  "Sudah dicatat": "Recorded",
+  "tiap tahun": "yearly",
+  "Dicatat otomatis sebagai pengeluaran di tanggalnya.": "Recorded as an expense on the day, automatically.",
+  "Tidak ada tagihan. Ketuk + untuk menambah di tanggal ini.": "No bills. Tap + to add one on this day.",
+  "Belum ada tagihan. Ketuk + untuk menambah.": "No bills yet. Tap + to add one."
 }

@@ -1831,16 +1831,6 @@
         }
       }
     },
-    "%lld tagihan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld bills"
-          }
-        }
-      }
-    },
     "%lld tagihan belum dibayar · ingatkan besok": {
       "localizations": {
         "en": {
@@ -5151,6 +5141,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No bill yet"
+          }
+        }
+      }
+    },
+    "Belum ada tagihan. Ketuk + untuk menambah.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No bills yet. Tap + to add one."
           }
         }
       }
@@ -9427,6 +9427,16 @@
         }
       }
     },
+    "Dicatat otomatis sebagai pengeluaran di tanggalnya.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded as an expense on the day, automatically."
+          }
+        }
+      }
+    },
     "Dicatat otomatis sebagai pengeluaran saat kamu membuka Sakuu di tanggal itu. Tidak bisa digabung dengan Cicilan 0%.": {
       "localizations": {
         "en": {
@@ -13243,16 +13253,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Due today"
-          }
-        }
-      }
-    },
-    "Jatuh tempo kartu": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Card due date"
           }
         }
       }
@@ -25527,6 +25527,16 @@
         }
       }
     },
+    "Sudah dicatat": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded"
+          }
+        }
+      }
+    },
     "Sudah dicatat otomatis": {
       "localizations": {
         "en": {
@@ -25887,16 +25897,6 @@
         }
       }
     },
-    "Tagihan dicatat otomatis sebagai pengeluaran saat kamu membuka Sakuu di tanggal tagih. Kalau baru dibuka setelahnya, tetap dicatat dengan tanggal tagihnya.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bills are recorded automatically as an expense when you open Sakuu on the billing date. If you open it later, they're still recorded with the billing date."
-          }
-        }
-      }
-    },
     "Tagihan dicatat sebagai utang dan tidak mengurangi total saldo.": {
       "localizations": {
         "en": {
@@ -26093,16 +26093,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add more with Sakuu Pro"
-          }
-        }
-      }
-    },
-    "Tambah di tanggal %lld": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add on day %lld"
           }
         }
       }
@@ -27847,22 +27837,22 @@
         }
       }
     },
-    "Tidak ada tagihan di tanggal ini": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No bills on this date"
-          }
-        }
-      }
-    },
     "Tidak ada tagihan sampai %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "No bills until %@"
+          }
+        }
+      }
+    },
+    "Tidak ada tagihan. Ketuk + untuk menambah di tanggal ini.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No bills. Tap + to add one on this day."
           }
         }
       }
@@ -31391,6 +31381,16 @@
         }
       }
     },
+    "tiap tahun": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "yearly"
+          }
+        }
+      }
+    },
     "tiap tgl %lld": {
       "localizations": {
         "en": {
@@ -31479,16 +31479,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "that starts empty."
-          }
-        }
-      }
-    },
-    "· tiap tahun": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "· every year"
           }
         }
       }

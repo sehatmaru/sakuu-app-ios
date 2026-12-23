@@ -1033,7 +1033,7 @@ private struct DeleteWalletSheet: View {
     }
 }
 
-private extension ToolbarContent {
+extension ToolbarContent {
     /// iOS 26 puts a glass capsule behind every bar button.
     @ToolbarContentBuilder func withoutGlass() -> some ToolbarContent {
         if #available(iOS 26, *) { sharedBackgroundVisibility(.hidden) } else { self }
