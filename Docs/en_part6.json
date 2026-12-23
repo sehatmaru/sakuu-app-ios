@@ -144,7 +144,6 @@
   "Terakhir diperbarui": "Last updated",
   "Tidak bisa antar Investasi": "Can’t go between investments",
   "Total aset": "Total assets",
-  "Total aset %@": "Total assets %@",
   "Total aset akan berkurang %@": "Total assets will drop by %@",
   "Total aset sekarang %@. Pulihkan dari Dompet › Diarsipkan.": "Total assets are now %@. Restore from Wallets › Archived.",
   "Total kekayaan": "Net worth",
@@ -1757,12 +1756,8 @@
   "Untung %@": "Gain %@",
   "Nilai = modal": "Value = capital",
   "lainnya": "others",
-  "Kas %lld%% · Investasi %lld%%": "Cash %lld%% · Investments %lld%%",
-  "Kas ••%% · Investasi ••%%": "Cash ••%% · Investments ••%%",
   "Tempo %@": "Due %@",
   "%lld kartu": "%lld cards",
-  "%lld%% dari limit %@ · Sisa %@": "%lld%% of %@ limit · %@ left",
-  "••%% dari limit %@ · Sisa %@": "••%% of %@ limit · %@ left",
   "%lld draf masuk ke Draf": "%lld draft(s) added to Drafts",
   "Transaksi yang kamu simpan, dan hitungan jatah AI selama AI menyala. Kalimat asli yang kamu ketik, ucapkan, atau bagikan, gambar yang kamu pilih beserta teks yang terbaca darinya, serta teks notifikasi dan Siri, tetap di HP sampai drafnya kamu simpan atau buang. Draf yang tidak kamu proses hilang sendiri setelah 30 hari. Tidak ada yang tercatat sebelum kamu ketuk Simpan.": "Transactions you save, your AI quota count while AI is on. The original sentence you type, say or share, the picture you choose and the text read from it, and the notification and Siri text, stay on the phone until you save or drop the draft. Drafts you do not process disappear after 30 days. Nothing is recorded until you tap Save.",
   "Transaksi yang kamu simpan, dan hitungan jatah AI selama AI menyala. Server Sakuu tidak menyimpan kalimat yang dikirim ke AI. Kalimat asli yang kamu ketik, ucapkan, atau bagikan, gambar yang kamu pilih beserta teks yang terbaca darinya, serta teks notifikasi dan Siri, tetap di HP sampai drafnya kamu simpan atau buang. Draf yang tidak kamu proses hilang sendiri setelah 30 hari. Tidak ada yang tercatat sebelum kamu ketuk Simpan.": "Transactions you save, your AI quota count while AI is on. The original sentence you type, say or share, the picture you choose and the text read from it, and the notification and Siri text, stay on the phone until you save or drop the draft. Drafts you do not process disappear after 30 days. Nothing is recorded until you tap Save. Sakuu's server does not store the sentence sent to AI.",
@@ -2490,5 +2485,10 @@
   "%lld dari 100": "%lld out of 100",
   "Saldo hari ini %1$@, perkiraan sisa %2$@ di %3$@": "Balance today %1$@, estimated %2$@ left on %3$@",
   "Saldo hari ini %1$@, perkiraan habis sekitar %2$@": "Balance today %1$@, estimated to run out around %2$@",
-  "Perkiraan": "Estimate"
+  "Perkiraan": "Estimate",
+  "Saldo minus": "Negative balance",
+  "Sisa limit %@": "%@ limit left",
+  "Tutup semua": "Collapse all",
+  "Buka semua": "Expand all",
+  "%1$@, %2$lld dompet, %3$@": "%1$@, %2$lld wallets, %3$@"
 }

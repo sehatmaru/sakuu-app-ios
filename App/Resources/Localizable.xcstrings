@@ -151,6 +151,28 @@
         }
       }
     },
+    "%1$@, %2$lld dompet, %3$@": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$@, %2$lld wallet, %3$@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$@, %2$lld wallets, %3$@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%1$lld dari %2$lld ditagih": {
       "localizations": {
         "en": {
@@ -2009,16 +2031,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld%% of the %@ limit"
-          }
-        }
-      }
-    },
-    "%lld%% dari limit %@ · Sisa %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld%% of %@ limit · %@ left"
           }
         }
       }
@@ -6921,6 +6933,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open wallet"
+          }
+        }
+      }
+    },
+    "Buka semua": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expand all"
           }
         }
       }
@@ -13905,16 +13927,6 @@
         }
       }
     },
-    "Kas %lld%% · Investasi %lld%%": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cash %lld%% · Investments %lld%%"
-          }
-        }
-      }
-    },
     "Kas + aset": {
       "localizations": {
         "en": {
@@ -13961,16 +13973,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cash only"
-          }
-        }
-      }
-    },
-    "Kas ••%% · Investasi ••%%": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cash ••%% · Investments ••%%"
           }
         }
       }
@@ -22705,6 +22707,16 @@
         }
       }
     },
+    "Saldo minus": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Negative balance"
+          }
+        }
+      }
+    },
     "Saldo pas untuk tagihannya, tidak ada sisa.": {
       "localizations": {
         "en": {
@@ -24671,6 +24683,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remaining limit"
+          }
+        }
+      }
+    },
+    "Sisa limit %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ limit left"
           }
         }
       }
@@ -28175,16 +28197,6 @@
         }
       }
     },
-    "Total aset %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Total assets %@"
-          }
-        }
-      }
-    },
     "Total aset akan berkurang %@": {
       "localizations": {
         "en": {
@@ -29037,6 +29049,16 @@
         }
       }
     },
+    "Tutup semua": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collapse all"
+          }
+        }
+      }
+    },
     "Tutup tumpukan": {
       "localizations": {
         "en": {
@@ -29543,16 +29565,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Debt"
-          }
-        }
-      }
-    },
-    "Utang %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Debt %@"
           }
         }
       }
@@ -31187,16 +31199,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "“Hey Siri, record in Sakuu”"
-          }
-        }
-      }
-    },
-    "••%% dari limit %@ · Sisa %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "••%% of %@ limit · %@ left"
           }
         }
       }

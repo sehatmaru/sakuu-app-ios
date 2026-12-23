@@ -256,55 +256,6 @@ struct InvestmentChartView: View {
     }
 }
 
-// MARK: - Alokasi (Fitur 7 US2)
-
-/// One thin segmented bar under "Total aset" and each wallet's share. Colours are the app's own, none of them
-/// red, so a share never reads as a verdict.
-struct InvestmentAllocationView: View {
-    let allocation: InvestmentAllocation
-    let isBalanceVisible: Bool
-    /// Each wallet's own card colour, so a share matches its card below.
-    var colors: [String: Color] = [:]
-
-    private static let palette: [Color] = [.appInvestment, .appPrimary, .appText, .appTextTertiary, .appSecondary, .appWarning]
-    private func color(_ index: Int) -> Color {
-        colors[allocation.slices[index].id] ?? Self.palette[index % Self.palette.count]
-    }
-
-    /// The two biggest shares and the rest: "Bibit 70% · Stockbit 26% · lainnya 4%".
-    private var summary: String {
-        let slices = allocation.slices
-        func pct(_ f: Double) -> String { isBalanceVisible ? InvestmentSummary.percentText(f) : "••%" }
-        let shown = slices.count > 3 ? Array(slices.prefix(2)) : slices
-        var parts = shown.map { "\($0.name) \(pct($0.fraction))" }
-        if slices.count > 3 { parts.append(L("lainnya") + " " + pct(slices.dropFirst(2).reduce(0) { $0 + $1.fraction })) }
-        return parts.joined(separator: " · ")
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            GeometryReader { geo in
-                HStack(spacing: 2) {
-                    if isBalanceVisible {
-                        ForEach(Array(allocation.slices.enumerated()), id: \.element.id) { index, slice in
-                            RoundedRectangle(cornerRadius: 2).fill(color(index))
-                                .frame(width: max(2, (geo.size.width - CGFloat(allocation.slices.count - 1) * 2) * slice.fraction))
-                        }
-                    } else {
-                        RoundedRectangle(cornerRadius: 2).fill(Color.appDivider)
-                    }
-                }
-            }
-            .frame(height: 8)
-            Text(summary)
-                .font(.app(13)).foregroundStyle(Color.appTextSecondary).monospacedDigit()
-                .lineLimit(1).minimumScaleFactor(0.8)
-                .padding(.top, 8)
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
 // MARK: - Perbarui nilai (design 5)
 
 /// The investment's new worth, typed on the number pad. Applies straight away: the difference is logged as an

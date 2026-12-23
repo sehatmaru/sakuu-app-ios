@@ -87,17 +87,17 @@ struct AccountListView: View {
 
     private struct WalletGroup: Identifiable {
         let type: Account.AccountType
-        let title: String
         let accounts: [Account]
         var id: Account.AccountType { type }
     }
 
     private var groups: [WalletGroup] {
         let active = viewModel.accounts.filter(\.isActive)
-        let titled: [(Account.AccountType, String)] = [(.bank, L("Bank")), (.ewallet, L("E-Wallet")), (.cash, L("Cash")), (.credit, L("Kartu kredit")), (.investment, L("Investasi"))]
-        return titled.compactMap { type, title in
-            let accounts = active.filter { $0.type == type }.sorted { $0.isDefault && !$1.isDefault }
-            return accounts.isEmpty ? nil : WalletGroup(type: type, title: title, accounts: accounts)
+        let main = mainWalletID
+        return [Account.AccountType.bank, .ewallet, .cash, .credit, .investment].compactMap { type in
+            let accounts = active.filter { $0.type == type }
+            let ordered = accounts.filter { $0.id == main } + accounts.filter { $0.id != main }
+            return ordered.isEmpty ? nil : WalletGroup(type: type, accounts: ordered)
         }
     }
 
@@ -132,7 +132,7 @@ struct AccountListView: View {
                         }
                     }
                 }
-                .padding(.bottom, 88) // clears the floating +
+                .padding(.bottom, 40)
                 .animation(.easeInOut(duration: 0.3), value: viewModel.hasLoadedOnce)
             }
             .scrollDisabled(isOverlayOn)
@@ -357,32 +357,24 @@ struct AccountListView: View {
         }
     }
 
-    /// 13c: each group is a title, two peeking card edges and a card.
+    /// Three pockets with two cards each, in the shape of the real ones.
     private var skeletonContent: some View {
-        VStack(spacing: 30) {
+        VStack(spacing: 18) {
             ForEach(0..<3, id: \.self) { _ in
-                VStack(spacing: 0) {
-                    HStack {
-                        SkeletonBlock(width: 96, height: 18, radius: 6)
-                        Spacer()
-                        SkeletonBlock(width: 70, height: 13)
+                ZStack(alignment: .top) {
+                    ForEach(0..<2, id: \.self) { index in
+                        SkeletonBlock(height: WalletStrip.fullHeight, radius: WalletStrip.radius)
+                            .background { RoundedRectangle(cornerRadius: WalletStrip.radius + 1.5).fill(Color.appBackground).padding(-1.5) }
+                            .padding(.top, CGFloat(index) * StackPlace.strip)
                     }
-                    .frame(height: 36)
-                    UnevenRoundedRectangle(topLeadingRadius: 12, topTrailingRadius: 12)
-                        .fill(Color.appFill.opacity(0.6))
-                        .frame(height: 10)
-                        .padding(.horizontal, 12)
-                        .padding(.top, 12)
-                    UnevenRoundedRectangle(topLeadingRadius: 12, topTrailingRadius: 12)
-                        .fill(Color.appFill)
-                        .frame(height: 10)
-                        .padding(.horizontal, 6)
-                    SkeletonBlock(height: 150, radius: 16)
+                    SkeletonBlock(height: StackPlace.pocketHeight, radius: 30)
+                        .background { RoundedRectangle(cornerRadius: 31.5).fill(Color.appBackground).padding(-1.5) }
+                        .padding(.top, 2 * StackPlace.strip)
                 }
             }
         }
         .padding(.horizontal, 24)
-        .padding(.top, 12)
+        .padding(.top, 24)
         .accessibilityLabel("Memuat")
     }
 
@@ -430,9 +422,7 @@ struct AccountListView: View {
 
     // MARK: Hero
 
-    private var activeCards: [Account] { groups.first { $0.type == .credit }?.accounts ?? [] }
-
-    /// Total saldo rolling in, plus one box summing every credit card (design 3a, v14).
+    /// Total saldo rolling in.
     private var hero: some View {
         let hasAssets = viewModel.accounts.contains { $0.isActive && $0.isInvestment }
         // With an investment wallet the big number is Total kekayaan; without one nothing changes.
@@ -457,16 +447,10 @@ struct AccountListView: View {
             }
             .foregroundStyle(Color.appText)
             .padding(.top, 4)
-
-            if hasAssets, viewModel.totalBalance + viewModel.assetsTotal > 0 {
-                compositionBar(cash: max(viewModel.totalBalance, 0), assets: max(viewModel.assetsTotal, 0))
-                    .padding(.top, 14)
-            }
-
         }
         .padding(.horizontal, 24)
-        .padding(.top, 6)
-        .padding(.bottom, 14)
+        .padding(.top, 16)
+        .padding(.bottom, 6)
         .onAppear { playOdometer(after: 0.3) }
     }
 
@@ -489,83 +473,6 @@ struct AccountListView: View {
             ? (summary.percent.map { sign + Int(abs(($0 * 1000).rounded() / 10)).formatted() + "%" } ?? sign + abs(summary.gain).formattedAsCurrency())
             : "••••"
         return (symbol, text)
-    }
-
-    /// Cash against investments, in the same thin segmented style as the Investasi group's bar.
-    private func compositionBar(cash: Double, assets: Double) -> some View {
-        let sum = cash + assets
-        let cashShare = sum > 0 ? cash / sum : 0
-        let cashPct = Int((cashShare * 100).rounded()), assetPct = 100 - cashPct
-        return VStack(alignment: .leading, spacing: 8) {
-            GeometryReader { geo in
-                HStack(spacing: 2) {
-                    if isBalanceVisible {
-                        if cash > 0 {
-                            RoundedRectangle(cornerRadius: 2).fill(Color.appTextTertiary)
-                                .frame(width: max(2, (geo.size.width - 2) * cashShare))
-                        }
-                        if assets > 0 { RoundedRectangle(cornerRadius: 2).fill(Color.appInvestment) }
-                    } else {
-                        RoundedRectangle(cornerRadius: 2).fill(Color.appDivider)
-                    }
-                }
-            }
-            .frame(height: 8)
-            Text(isBalanceVisible ? L("Kas %lld%% · Investasi %lld%%", cashPct, assetPct) : String(format: L("Kas ••%% · Investasi ••%%")))
-                .font(.app(13)).foregroundStyle(Color.appTextSecondary).monospacedDigit()
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    /// Under the Kartu kredit title, like the Investasi bar: how much of the combined limit is used.
-    private var creditUsage: some View {
-        let debt = activeCards.reduce(0) { $0 + max($1.balance, 0) }
-        let limit = activeCards.reduce(0) { $0 + ($1.creditLimit ?? 0) }
-        let left = masked(max(limit - debt, 0))
-        // each card's share of the combined limit, biggest first
-        let used = activeCards.map { (card: $0, share: limit > 0 ? min(max($0.balance, 0) / limit, 1) : 0) }
-            .sorted { $0.share > $1.share }
-        func pct(_ f: Double) -> String { isBalanceVisible ? "\(Int((f * 100).rounded()))%" : "••%" }
-        let text: String
-        if used.count == 1 {
-            text = isBalanceVisible
-                ? L("%lld%% dari limit %@ · Sisa %@", Int(((used.first?.share ?? 0) * 100).rounded()), masked(limit), left)
-                : L("••%% dari limit %@ · Sisa %@", masked(limit), left)
-        } else {
-            let shown = used.count > 3 ? Array(used.prefix(2)) : used
-            var parts = shown.map { "\($0.card.name) \(pct($0.share))" }
-            if used.count > 3 { parts.append(L("lainnya") + " " + pct(used.dropFirst(2).reduce(0) { $0 + $1.share })) }
-            text = (parts + [L("Sisa %@", left)]).joined(separator: " · ")
-        }
-        return VStack(alignment: .leading, spacing: 0) {
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color.appDivider)
-                    HStack(spacing: 2) {
-                        if isBalanceVisible {
-                            ForEach(Array(used.enumerated()), id: \.element.card.id) { _, item in
-                                Rectangle().fill(item.card.walletColor)
-                                    .frame(width: max(2, geo.size.width * (odometerOn ? item.share : 0)))
-                            }
-                        }
-                    }
-                    .clipShape(Capsule())
-                    .animation(.timingCurve(0.16, 1, 0.3, 1, duration: 1.1).delay(0.5), value: odometerOn)
-                }
-            }
-            .frame(height: 8)
-            Text(text)
-                .font(.app(13)).foregroundStyle(Color.appTextSecondary).monospacedDigit()
-                .lineLimit(1).minimumScaleFactor(0.8)
-                .padding(.top, 8)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    /// The bill still owed, or for a card with nothing owed, the next cycle's due day.
-    private func dueDate(of card: Account) -> Date? {
-        guard let statement = viewModel.statement(for: card, transactions: accountTransactions[card.id] ?? []) else { return nil }
-        return statement.remaining >= 1 ? statement.dueDate : CreditStatement.billing(forPurchaseOn: Date(), card: card).due
     }
 
     /// Resets the odometer at once, then rolls it in after `delay`.
@@ -593,72 +500,16 @@ struct AccountListView: View {
     // MARK: Stacks
 
     private func groupSection(_ group: WalletGroup) -> some View {
-        let isOpen = openGroups.contains(group.type)
-        let total = group.accounts.reduce(0) { $0 + $1.balance }
-        return VStack(alignment: .leading, spacing: 0) {
-            Button {
-                setGroup(group.type, open: !isOpen)
-            } label: {
-                HStack(alignment: .firstTextBaseline) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(group.title)
-                            .font(.app(20, weight: .semibold))
-                            .tracking(-0.2)
-                            .foregroundStyle(Color.appText)
-                        Text("\(group.accounts.count)")
-                            .font(.app(13))
-                            .foregroundStyle(Color.appTextTertiary)
-                    }
-                    Spacer()
-                    Text(group.type == .credit ? L("Utang %@", masked(total))
-                         : group.type == .investment ? L("Total aset %@", masked(total)) : masked(total))
-                        .font(.app(13))
-                        .foregroundStyle(Color.appTextSecondary)
-                        .monospacedDigit()
-                }
-                .contentShape(Rectangle())
+        WalletStack(type: group.type, accounts: group.accounts, mainID: mainWalletID, isBalanceVisible: isBalanceVisible,
+                    statement: { viewModel.statement(for: $0, transactions: accountTransactions[$0.id] ?? []) },
+                    onToggle: {}, onOpen: openDetail)
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).minY } action: { [cardTops] top in
+                for (index, account) in group.accounts.enumerated() { cardTops.values[account.id] = top + CGFloat(index) * StackPlace.strip }
             }
-            .buttonStyle(.plain)
-            .allowsHitTesting(group.accounts.count >= 2)
-            .accessibilityHint(group.accounts.count < 2 ? "" : isOpen ? L("Tutup tumpukan") : L("Buka tumpukan"))
-            .padding(.bottom, group.type == .credit || (group.type == .investment && InvestmentAllocation(accounts: group.accounts) != nil) ? 4 : 12)
-
-            if group.type == .credit {
-                creditUsage.padding(.bottom, 14)
-            }
-
-            if group.type == .investment, let allocation = InvestmentAllocation(accounts: group.accounts) {
-                InvestmentAllocationView(allocation: allocation, isBalanceVisible: isBalanceVisible,
-                                         colors: Dictionary(uniqueKeysWithValues: group.accounts.map { ($0.id, $0.walletColor) }))
-                    .padding(.bottom, 14)
-            }
-
-            VStack(spacing: 0) {
-                ForEach(Array(group.accounts.enumerated()), id: \.element.id) { index, account in
-                    WalletCard(
-                        account: account,
-                        showsStripAmount: !isOpen && index != group.accounts.count - 1,
-                        isBalanceVisible: isBalanceVisible,
-                        isMain: account.id == mainWalletID,
-                        investmentPill: investmentPill(for: account)
-                    )
-                    .frame(height: cardHeight)
-                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).minY } action: { [cardTops] top in
-                        cardTops.values[account.id] = top
-                    }
-                    .padding(.top, index == 0 ? 0 : isOpen ? 12 : stripHeight - cardHeight)
-                    .zIndex(Double(index))
-                    .onTapGesture { openDetail(account) }
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityHint(L("Buka dompet"))
-                }
-            }
-            // Not 0: a fully transparent layer isn't rendered, so every card (two shadows each) was drawn for the first time
-            // in the frame the overlay closed, a 75 ms stall that grows with the number of wallets.
             .opacity(isOverlayOn ? 0.001 : 1)
-        }
-        .padding(.horizontal, 24)
-        .padding(.top, group.type == groups.first?.type ? 12 : 26)
+            .padding(.horizontal, 24)
+            // the default wallet's label stands out above its card
+            .padding(.top, group.accounts.first?.id == mainWalletID ? 32 : 18)
     }
 
     /// The card Beranda asked for: lifted to its detail once, after the cards have settled in place.
@@ -1273,6 +1124,9 @@ extension Account {
         return WalletIcon.resolve(icon)?.color ?? .appPrimary
     }
 
+    /// Text on the card: white, or dark on a bright brand colour.
+    var cardInk: Color { walletColor.isLight ? Color(hex: "1C1C1E") : .white }
+
     var walletShortName: String {
         WalletIcon.resolve(icon)?.shortName ?? String(name.prefix(4)).uppercased()
     }
@@ -1297,8 +1151,12 @@ extension Account {
 
     var typeSymbol: String { isInvestment && icon == "emas" ? "dollarsign.circle" : type.cardSymbol }
 
-    var typeLabel: String {
-        switch type {
+    var typeLabel: String { type.title }
+}
+
+extension Account.AccountType {
+    var title: String {
+        switch self {
         case .cash: L("Cash")
         case .bank: L("Bank")
         case .ewallet: L("E-Wallet")
@@ -1306,9 +1164,7 @@ extension Account {
         case .investment: L("Investasi")
         }
     }
-}
 
-extension Account.AccountType {
     /// Outline symbol drawn large and faint in the card's corner.
     var cardSymbol: String {
         switch self {
@@ -1329,12 +1185,14 @@ struct CardSurface: View {
     let symbol: String
     var symbolTilted = false
 
+    static let sweep = LinearGradient(stops: [.init(color: .white.opacity(0.18), location: 0), .init(color: .white.opacity(0), location: 0.55)],
+                                      startPoint: .topLeading, endPoint: .bottomTrailing)
+
     var body: some View {
         RoundedRectangle(cornerRadius: 22)
             .fill(color)
             .overlay(
-                LinearGradient(stops: [.init(color: .white.opacity(0.18), location: 0), .init(color: .white.opacity(0), location: 0.55)],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                Self.sweep
                     .clipShape(RoundedRectangle(cornerRadius: 22))
             )
             .overlay(alignment: .bottomTrailing) {
@@ -1359,14 +1217,16 @@ struct CardLogoBox: View {
     let logo: String?
     let symbol: String
     let color: Color
+    var size = CGSize(width: 46, height: 30)
+    var radius: CGFloat = 8
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 8)
+        RoundedRectangle(cornerRadius: radius)
             .fill(.white)
-            .frame(width: 46, height: 30)
+            .frame(width: size.width, height: size.height)
             .overlay {
                 if let logo {
-                    Image(logo).resizable().scaledToFit().frame(width: 34, height: 18)
+                    Image(logo).resizable().scaledToFit().frame(width: size.width - 12, height: size.height - 12)
                 } else {
                     Image(systemName: symbol)
                         .font(.system(size: 15, weight: .bold))
@@ -1438,8 +1298,7 @@ struct WalletCard: View {
     /// Investment wallets, on the open card: label and value lines under the name.
     var investmentFacts: [(String, String)] = []
 
-    /// Text on the card: white, or dark on a bright brand colour.
-    private var ink: Color { account.walletColor.isLight ? Color(hex: "1C1C1E") : .white }
+    private var ink: Color { account.cardInk }
 
     private var amountText: String {
         if account.needsCardDetails { return "—" }

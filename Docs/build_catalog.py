@@ -18,6 +18,7 @@ PLURAL = {"%lld hari lagi": ("%lld day left", "%lld days left"),
           "%lld periode lalu": ("%lld past period", "%lld past periods"),
           "untuk %lld hari": ("for %lld day", "for %lld days"),
           "%lld akun": ("%lld account", "%lld accounts"),
+          "%1$@, %2$lld dompet, %3$@": ("%1$@, %2$lld wallet, %3$@", "%1$@, %2$lld wallets, %3$@"),
           "Buka Dompet, %lld dompet": ("Open Wallets, %lld wallet", "Open Wallets, %lld wallets"),
           "Total saldo · %lld akun": ("Total balance · %lld account", "Total balance · %lld accounts")}
 for k, (one, other) in PLURAL.items():
