@@ -1,16 +1,24 @@
 import SwiftUI
 
 /// The Sakuu pocket with a face that follows the Kesehatan finansial score: laughing, smiling, flat, sad, or asleep while
-/// there is no score. It wakes up once per launch and then stays still. Drawn on the design's 52 pt grid.
+/// there is no score. It wakes up once per launch and then stays still, or each time it appears with `wakesEveryTime`. Drawn on the design's 52 pt grid.
 struct PocketFace: View {
     /// nil = no score yet.
     let level: FinancialHealth.Level?
-    var size: CGFloat = 36
+    let size: CGFloat
 
     @MainActor private enum Intro { static var played = false }
     /// 0 no face, 1 eyes shut, 2 eyes open, 3 the real expression.
-    @State private var stage = Intro.played ? 3 : 0
+    @State private var stage: Int
+    private let wakesEveryTime: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(level: FinancialHealth.Level?, size: CGFloat = 36, wakesEveryTime: Bool = false) {
+        self.level = level
+        self.size = size
+        self.wakesEveryTime = wakesEveryTime
+        _stage = State(initialValue: Intro.played && !wakesEveryTime ? 3 : 0)
+    }
 
     var body: some View {
         PocketDrawing(level: level, stage: stage, size: size)
@@ -19,8 +27,10 @@ struct PocketFace: View {
     }
 
     private func wakeUp() async {
-        guard !Intro.played else { return }
-        Intro.played = true
+        if !wakesEveryTime {
+            guard !Intro.played else { return }
+            Intro.played = true
+        }
         guard !reduceMotion else { stage = 3; return }
         let start = ContinuousClock.now
         for (ms, next) in [(150, 1), (300, 2), (500, 3)] {

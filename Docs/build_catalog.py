@@ -16,6 +16,7 @@ PLURAL = {"%lld hari lagi": ("%lld day left", "%lld days left"),
           "%lld kategori": ("%lld category", "%lld categories"),
           "%lld filter": ("%lld filter", "%lld filters"),
           "%lld periode lalu": ("%lld past period", "%lld past periods"),
+          "untuk %lld hari": ("for %lld day", "for %lld days"),
           "%lld akun": ("%lld account", "%lld accounts"),
           "Buka Dompet, %lld dompet": ("Open Wallets, %lld wallet", "Open Wallets, %lld wallets"),
           "Total saldo · %lld akun": ("Total balance · %lld account", "Total balance · %lld accounts")}

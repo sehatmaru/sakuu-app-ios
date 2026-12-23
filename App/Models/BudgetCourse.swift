@@ -104,14 +104,8 @@ struct BudgetCourse {
     /// `totals` averaged with the days around them (Gauss, sigma 1.9, 6 days each way), for the shape of the line only.
     /// Past both ends the data is mirrored, so the line starts at 0, ends exactly on the total and never goes down.
     var line: [Double] {
-        let last = lastDay
-        func at(_ day: Int) -> Double {
-            day < 0 ? -at(-day - 1) : day > last ? 2 * totals[last] - at(2 * last - day) : totals[day]
-        }
-        let weights = (-6...6).map { (offset: $0, weight: exp(-Double($0 * $0) / (2 * 1.9 * 1.9))) }
-        let sum = weights.reduce(0) { $0 + $1.weight }
-        var smooth = totals.indices.map { day in max(0, weights.reduce(0) { $0 + $1.weight * at(day + $1.offset) } / sum) }
-        smooth[last] = totals[last]
+        var smooth = Smoothing.gauss(totals, growsFromZero: true).map { max(0, $0) }
+        smooth[lastDay] = totals[lastDay]
         return smooth
     }
 }

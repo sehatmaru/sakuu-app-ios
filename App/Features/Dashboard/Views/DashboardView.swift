@@ -672,7 +672,12 @@ struct DashboardView: View {
             guard opensHealth else { return }
             opensHealth = false
             homePath.append(HomeRoute.health)
-        }) { safeToSpendSheet }
+        }) {
+            SafeLimitSheet(viewModel: viewModel, isVisible: isBalanceVisible) {
+                opensHealth = true
+                showsSafeInfo = false
+            }
+        }
     }
 
     private func outlookTitle(_ outlook: SafeOutlook) -> String {
@@ -690,108 +695,6 @@ struct DashboardView: View {
             line[range].foregroundColor = .appText
         }
         return Text(line)
-    }
-
-    /// "Batas aman": the per-day amount big, what it is made of, then the way to Kesehatan finansial.
-    private var safeToSpendSheet: some View {
-        let outlook = viewModel.outlook
-        let perDay = outlook.perDay
-        // never negative on screen: the shortfall is written out under the amount instead
-        let big = perDay ?? 0
-        return VStack(alignment: .leading, spacing: 0) {
-            Text(L("Batas aman"))
-                .font(.app(15))
-                .foregroundStyle(Color.appTextSecondary)
-                .padding(.top, 28)
-
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(isBalanceVisible ? "Rp" + big.formattedAsDigits() : "Rp" + hiddenAmount)
-                    .font(.app(44, weight: .light))
-                    .tracking(-1.6)
-                    .foregroundStyle(perDay == nil ? Color.appError : Color.appText)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                if perDay != nil {
-                    Text("/" + L("hari"))
-                        .font(.app(17))
-                        .foregroundStyle(Color.appTextSecondary)
-                }
-            }
-            .monospacedDigit()
-            .padding(.top, 2)
-
-            if perDay != nil {
-                Text(L("untuk %lld hari sampai %@", viewModel.daysLeftInPeriod, PaydayCycle.current.lastDayLabel()))
-                    .font(.app(13))
-                    .foregroundStyle(Color.appTextSecondary)
-                    .padding(.top, 4)
-            }
-
-            if outlook.shortfall > 0 && isBalanceVisible {
-                Text(L("Kurang %@ untuk menutup tagihan di bawah.", "Rp" + outlook.shortfall.formattedAsDigits()))
-                    .font(.app(13))
-                    .foregroundStyle(Color.appTextSecondary)
-                    .padding(.top, 4)
-            }
-
-            VStack(alignment: .leading, spacing: 0) {
-                safeRow(viewModel.hasInvestments ? L("Saldo kas") : L("Total saldo"), maskedAmount(viewModel.balance))
-                safeRow(L("Tagihan kartu kredit"), maskedAmount(viewModel.cardDueTotal, negative: true))
-                safeRow(L("Langganan dari saldo"), maskedAmount(viewModel.upcomingBillsTotal, negative: true))
-            }
-            .padding(.top, 22)
-
-            healthRow.padding(.top, 16)
-        }
-        .padding(.horizontal, 24)
-        .padding(.bottom, 24)
-        .filterSheet { PrimaryButton(title: L("Mengerti")) { showsSafeInfo = false } }
-    }
-
-    /// The only place on Beranda that shows the score itself.
-    private var healthRow: some View {
-        let health = viewModel.health
-        return Button {
-            opensHealth = true
-            showsSafeInfo = false
-        } label: {
-            HStack(spacing: 12) {
-                PocketFace(level: health.isAvailable ? health.level : nil, size: 40)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L("Kesehatan finansial"))
-                        .font(.app(16, weight: .medium))
-                        .foregroundStyle(Color.appText)
-                    Text(health.isAvailable ? L("%lld dari 100, %@", health.score, health.label) : L("Belum ada skor"))
-                        .font(.app(14))
-                        .foregroundStyle(health.isAvailable ? health.level.color : Color.appTextSecondary)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color.appTextTertiary)
-            }
-            .padding(14)
-            .background(Color.appSheetField, in: RoundedRectangle(cornerRadius: 16))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PressScaleStyle())
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-    }
-
-    private func safeRow(_ label: String, _ value: String) -> some View {
-        HStack {
-            Text(label)
-                .font(.app(15))
-                .foregroundStyle(Color.appTextSecondary)
-            Spacer()
-            Text(value)
-                .font(.app(16))
-                .foregroundStyle(Color.appText)
-                .monospacedDigit()
-        }
-        .padding(.vertical, 14)
-        .rowSeparator()
     }
 
     private var hasNoWallets: Bool { !viewModel.accounts.contains(where: \.isActive) }

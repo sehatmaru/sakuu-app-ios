@@ -56,7 +56,7 @@ Semua di `App/Shared/Components/` kecuali dicatat. Kolom "Kapan" adalah aturan p
 | `TransactionDayHeader`, `TransactionListRow` | `Features/Transactions/Views/TransactionListView.swift` | Kepala hari 13 sekunder dengan total, dan baris yang bisa digeser untuk hapus. Dipakai daftar dan hasil cari |
 | `RangeCalendar(from:to:onTap:)` | `Features/Transactions/Views/TransactionFilterSheet.swift` | Satu bulan untuk memilih rentang: ketuk awal, lalu akhir. Ujung `appText`, di antaranya `appSheetField` |
 | `HomeHero`, `WalletsPocket` | `Features/Dashboard/Views/HomeHero.swift` | Total Beranda dengan kantong samping mengintip 36 pt di tepi kanan (tinggi 54, area ketuk 44x60). Ketuk saldo atau kantong, atau tarik kantong ke kiri 84 pt, membuka Dompet. Petunjuk sekali per peluncuran sampai tarikan pertama berhasil, mati saat Reduce Motion |
-| `PocketFace(level:size:)` | `PocketFace.swift` | Wajah kantong yang mengikuti `FinancialHealth.Level`: 80 ke atas tertawa (hijau), 60 senyum (oranye), 40 datar, di bawahnya cemberut (merah), nil terpejam (abu). 36 di Beranda, 40 di sheet. Bangun sekali per peluncuran (0,5 dtk), langsung diam dengan Reduce Motion |
+| `PocketFace(level:size:wakesEveryTime:)` | `PocketFace.swift` | Wajah kantong yang mengikuti `FinancialHealth.Level`: 80 ke atas tertawa (hijau), 60 senyum (oranye), 40 datar, di bawahnya cemberut (merah), nil terpejam (abu). 36 di Beranda, 60 di sheet batas aman. Bangun sekali per peluncuran (0,5 dtk), atau setiap kali muncul dengan `wakesEveryTime`; langsung diam dengan Reduce Motion |
 | `PocketDrawing(level:stage:size:color:stitch:)` | `PocketFace.swift` | Gambar kantong saja, tanpa aturan skor. Dipakai `PocketFace` dan `DraftsDoneView` |
 | `ReleaseCards(cards:inSheet:)` | `ReleaseCards.swift` | Hal baru satu versi, satu kartu per hal: `appFill`, radius 20, tinggi minimum 152, semua sama tinggi. Digeser mendatar, lebar 208 (sheet 224, `appSheetField`); satu kartu saja selebar ruang. Ikon ikut modul (`ReleaseModule`: Dompet, Transaksi, Budget, dan seterusnya), sama dengan ikon modul itu di app. Teks ikut ukuran teks HP |
 | `ReleasePocket(paper:width:)` | `ReleaseCards.swift` | Kantong dengan secarik kertas untuk "Yang baru": 44 di halaman, 60 di sheet. `paper` 0 = kertas tersembunyi. Tanpa wajah, wajah hanya `PocketFace` |
@@ -69,6 +69,8 @@ Semua di `App/Shared/Components/` kecuali dicatat. Kolom "Kapan" adalah aturan p
 | `BudgetPeriodStrip(items:picked:isLoading:isVisible:onPick:onReachEnd:)` | `BudgetPeriodStrip.swift` | Baris kantong 36 untuk memilih periode, terbaru di kiri. Kartu 112, yang terpilih berlatar `appFill` radius 18. Dipakai Detail budget dan Riwayat budget |
 | `BudgetTile`, `BudgetCardView`, `BudgetLayoutSwitch` | `BudgetListView.swift` | Satu budget sebagai kantong atau baris, dan tombol penggantinya. Dipakai Budget dan Riwayat budget, pilihannya sama (`budgetShowsList`) |
 | `BudgetCourseChart(course:isEstimate:isVisible:picked:)` | `BudgetCourseChart.swift` | Total belanja satu budget yang tumbuh selama periode, dengan garis batas titik-titik. `appText` di bawah batas, `appError` di atasnya. Bentuk garis dihaluskan (`BudgetCourse.line`), semua angka tetap data asli. Geser ke samping memilih hari lewat `picked`. Label batas pindah ke bawah kanan saat garis lewat batas lebih awal. Garis tergambar dari kiri ke kanan 0,7 dtk saat muncul, diam saat Reduce Motion. Satu elemen VoiceOver dengan ringkasan dan grafik suara |
+| `BalanceCourseChart(course:isVisible:)` | `BalanceCourseChart.swift` | Saldo kas selama periode (garis utuh `appText`) dan perkiraannya sampai akhir periode (putus-putus, `appPrimary` kalau cukup, `appWarning` kalau habis lebih dulu). Sumbu mulai dari 0. Satu garis halus yang dipotong di hari ini, jadi tidak ada patahan (`BalanceCourse.line`); semua angka tetap data asli. Geser ke samping memilih hari. Garis tergambar 0,7 dtk, lalu titik, bayangan, dan perkiraan memudar masuk; diam saat Reduce Motion. Dipakai di `SafeLimitSheet` |
+| `ChartBubble(title:detail:x:)` | `ChartBubble.swift` | Label gelap di atas grafik yang mengikuti jari dan tidak keluar dari tepi grafik. Dipakai grafik budget dan grafik saldo |
 | `IconSwitch(options:selection:icon:)` | `QuietUI.swift` | Kapsul `appFill` berisi dua ikon untuk ganti tampilan: grafik atau kalender di Beranda, kantong atau daftar di Budget. Area ketuk 44 |
 | `scaledFont(_:weight:)` | `ReleaseCards.swift` | `Font.app` yang ikut ukuran teks HP (Dynamic Type). `Font.app` sendiri tetap |
 | `SpentBar(total:spent:)` | `QuietUI.swift` | Arus kas Beranda dan ringkasan Budget, tinggi 6: lebar penuh = pemasukan atau total budget, `appExpense` terpakai, `appPrimary` sisa. |
@@ -91,7 +93,7 @@ Semua di `App/Shared/Components/` kecuali dicatat. Kolom "Kapan" adalah aturan p
 
 ## Data
 
-`HeroAmount` (`isShort` untuk "50 jt"), `CountingText`, `OdometerText` (angka bergerak) di `QuietUI.swift`. Angka memakai digit lebar tetap.
+`HeroAmount` (`isShort` untuk "50 jt", ukuran `fitted` mengecil 54, 47, 43 menurut jumlah digit), `CountingText`, `OdometerText` (angka bergerak) di `QuietUI.swift`. Angka memakai digit lebar tetap.
 
 ## Navigasi dan kerangka
 

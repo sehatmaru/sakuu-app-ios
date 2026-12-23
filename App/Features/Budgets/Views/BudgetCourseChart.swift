@@ -10,7 +10,6 @@ struct BudgetCourseChart: View {
     @Binding var picked: Int?
 
     private static let top: CGFloat = 34, bottom: CGFloat = 26
-    @State private var bubbleWidth: CGFloat = 0
     @State private var startWidth: CGFloat = 0
     /// The line draws itself from left to right once per appearance of a period.
     @State private var hasDrawn = false
@@ -151,23 +150,8 @@ struct BudgetCourseChart: View {
     private func bubble(_ day: Int) -> some View {
         let names = course.transactions(onDay: day).map { $0.shortName ?? Lx("Transaksi", en: "Transaction") }
         let detail = names.count > 2 ? L("%@ dan %lld lainnya", names[0], names.count - 1) : names.joined(separator: ", ")
-        return GeometryReader { geo in
-            VStack(spacing: 0) {
-                Text(TransactionDates.dayMonth.string(from: course.date(ofDay: day)) + ", " + short(course.totals[day]))
-                    .font(.app(13)).monospacedDigit()
-                if !detail.isEmpty { Text(detail).font(.app(12)).opacity(0.7) }
-            }
-            .lineLimit(1)
-            .foregroundStyle(Color.appBackground)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .background(Color.appText, in: RoundedRectangle(cornerRadius: 12))
-            .frame(maxWidth: 260)
-            .fixedSize()
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { bubbleWidth = $0 }
-            .offset(x: min(max(geo.size.width * share(day) - bubbleWidth / 2, 0), geo.size.width - bubbleWidth), y: -10)
-        }
-        .allowsHitTesting(false)
+        return ChartBubble(title: TransactionDates.dayMonth.string(from: course.date(ofDay: day)) + ", " + short(course.totals[day]),
+                           detail: detail, x: share(day))
     }
 }
 
