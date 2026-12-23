@@ -112,12 +112,13 @@ struct ProfileView: View {
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity)
                             .padding(.top, 18)
-                            .padding(.bottom, 96) // room for the capture bar
+                            .padding(.bottom, 16)
                             .stEnter(8)
                     }
                     .padding(.horizontal, 24)
                 }
             }
+            .scrollsToTopOnTabTap()
             .background(Color.appBackground)
             .fadesUnderBars()
             .toolbar(.hidden, for: .navigationBar)

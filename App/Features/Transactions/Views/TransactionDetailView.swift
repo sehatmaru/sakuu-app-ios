@@ -139,7 +139,7 @@ struct TransactionDetailView: View {
                        confirmTitle: L("Buang")) { isConfirmingDiscard = false; dismiss() }
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
-        .background(KeepSwipeBack())
+        .background(KeepSwipeBack(isOn: !isDirty))
         .hidesTabBarWhilePushed()
         .onChange(of: categoryId) { _, _ in asksForCategory = false }
         .task { await loadContext() }
@@ -584,15 +584,45 @@ struct TransactionDetailView: View {
     }
 }
 
-/// A page with its own header hides the system bar, which also switches the edge-swipe back off: turn it back on.
+/// A page with its own header hides the system bar, which also switches the swipe back off: turn it back on.
 private struct KeepSwipeBack: UIViewControllerRepresentable {
-    final class Host: UIViewController {
+    /// False while there are unsaved changes, so a swipe cannot drop them.
+    let isOn: Bool
+
+    /// Answers for both back gestures while the page is up: the one from the edge and, on iOS 26, the one that starts
+    /// inside the page. UIKit refuses the second one when the back button is hidden.
+    final class Host: UIViewController, UIGestureRecognizerDelegate {
+        var isOn = true
+        private weak var stack: UINavigationController?
+        private weak var contentDelegate: UIGestureRecognizerDelegate?
+
         override func viewDidAppear(_ animated: Bool) {
             super.viewDidAppear(animated)
-            navigationController?.interactivePopGestureRecognizer?.delegate = nil
-            navigationController?.interactivePopGestureRecognizer?.isEnabled = true
+            guard stack == nil, let navigationController else { return }
+            stack = navigationController
+            navigationController.interactivePopGestureRecognizer?.delegate = self
+            navigationController.interactivePopGestureRecognizer?.isEnabled = true
+            if #available(iOS 26, *) {
+                contentDelegate = navigationController.interactiveContentPopGestureRecognizer?.delegate
+                navigationController.interactiveContentPopGestureRecognizer?.delegate = self
+                navigationController.interactiveContentPopGestureRecognizer?.isEnabled = true
+            }
+        }
+
+        override func viewDidDisappear(_ animated: Bool) {
+            super.viewDidDisappear(animated)
+            stack?.interactivePopGestureRecognizer?.delegate = stack
+            if #available(iOS 26, *) { stack?.interactiveContentPopGestureRecognizer?.delegate = contentDelegate }
+            stack = nil
+        }
+
+        func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+            guard isOn, let stack, stack.viewControllers.count > 1, stack.transitionCoordinator == nil else { return false }
+            guard gesture !== stack.interactivePopGestureRecognizer, let pan = gesture as? UIPanGestureRecognizer else { return true }
+            // inside the page only from its left margin: the type swipe and the pockets own the rest
+            return pan.location(in: pan.view).x - pan.translation(in: pan.view).x < 44
         }
     }
     func makeUIViewController(context: Context) -> Host { Host() }
-    func updateUIViewController(_ uiViewController: Host, context: Context) {}
+    func updateUIViewController(_ host: Host, context: Context) { host.isOn = isOn }
 }

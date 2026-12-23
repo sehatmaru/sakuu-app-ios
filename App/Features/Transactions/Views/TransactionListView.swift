@@ -117,7 +117,7 @@ struct TransactionListView: View {
 
                     Section {
                         rows
-                        Color.clear.frame(height: 96).flatRow() // room for the capture bar
+                        Color.clear.frame(height: 16).flatRow()
                     } header: {
                         WeekCalendar(days: viewModel.days, focus: focus, flow: flow, isVisible: isBalanceVisible,
                                      onPick: { pick($0, proxy) }, onSwipe: { swipe(to: $0, proxy) })

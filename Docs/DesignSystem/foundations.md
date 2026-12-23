@@ -76,7 +76,7 @@ Pola berulang:
 - Isi dalam kartu: horizontal **16**, vertikal 12-20.
 - Tinggi baris daftar: 48-68 (baris Profil minimal 48, baris Workspace 68).
 - Tinggi tombol: **52** (utama), area ketuk minimal **44**.
-- Ruang bawah di atas tombol bawah layar: 8 atas, 12 bawah; ruang bawah daftar bertab 96 (menyisakan tombol ✦ mengambang).
+- Ruang bawah di atas tombol bawah layar: 8 atas, 12 bawah; ruang bawah halaman tab 16 setelah baris terakhir (ruang bar sudah di area aman).
 
 ## Radius
 

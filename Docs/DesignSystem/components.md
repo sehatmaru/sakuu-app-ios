@@ -45,8 +45,8 @@ Semua di `App/Shared/Components/` kecuali dicatat. Kolom "Kapan" adalah aturan p
 | `TransactionRowView` | `TransactionRowView.swift` | Baris transaksi. `showsDayOnly` untuk daftar satu kategori: di bawah nama hanya tanggal, avatar hanya untuk catatan orang lain. `isDense` untuk halaman Transaksi: jarak atas bawah 11 (biasa 14), avatar hanya untuk catatan orang lain. Kolom kanan selebar isinya, paling lebar 190 (transfer dan bayar tagihan paling sempit 150); nama transaksi dipotong paling akhir |
 | `NoticeCard` | `NoticeCard.swift` | Kartu notice Beranda: lencana bulat, judul, pesan, maksimal dua aksi, tutup. Radius 24, tanpa garis dan bayangan, nada = tint 9% (`critical` merah, `warning` oranye, `neutral` hijau) |
 | `SectionHeader` | `QuietUI.swift` | Judul seksi |
-| Kolom catat (`SmartTrackerHomeOverlay`) | `SmartTrackerHome.swift` | Kapsul Liquid Glass tinggi 56 di atas tab bar, di semua tab; tombol dan gambar kecil lingkaran 40 (`captureCircle`). Naik ke atas keyboard saat menulis, sembunyi saat kolom lain memakai keyboard dan di halaman yang didorong |
-| `glassCapsule()`, `fadesUnderBars()` | `AppTabBar.swift` | Kaca iOS 26 dengan warna abu di mode gelap (`regularMaterial` di iOS 18-25); isi halaman tab memudar di belakang kolom catat dan tab bar. Ruang bawah halaman tab: 96 |
+| Kolom catat (`SmartTrackerHomeOverlay`) | `SmartTrackerHome.swift` | Kapsul Liquid Glass tinggi 56, margin 16, jarak 8 di atas tab, di semua tab. Diam: +, kolom ketik, gambar, mikrofon, lalu draf kalau ada; begitu ada teks, gambar dan mikrofon diganti tombol kirim. Tombol dan gambar kecil lingkaran 40 (`captureCircle`). Naik ke atas keyboard saat menulis, sembunyi saat kolom lain memakai keyboard dan di halaman yang didorong |
+| `glassCapsule()`, `fadesUnderBars()` | `AppTabBar.swift` | Kaca iOS 26 dengan warna abu di mode gelap (`regularMaterial` di iOS 18-25, warna padat dengan garis saat Reduce Transparency); isi halaman tab blur (iOS 26 `safeAreaBar`, sebelumnya `ultraThinMaterial` bermask, padat saat Reduce Transparency) dan memudar di belakang kolom catat dan tab. Ruang bar sudah termasuk di area aman halaman; tambahkan 16 setelah baris terakhir |
 | `fillsBehindKeyboard()` | `AppTabBar.swift` | Latar halaman yang punya kolom ketik, sampai ke belakang sudut bulat keyboard. `.background(Color.appBackground)` berhenti di tepi keyboard dan sudutnya jadi hitam di mode gelap |
 | `ExpandButton` | `QuietUI.swift` | Kapsul `appFill` tinggi 44: "Lihat semua (N)" / "Tampilkan lebih sedikit", membuka daftar di tempat |
 | `SpendingCalendarGrid(home:)` | `SpendingCalendarGrid.swift` | Tanpa `home` = Statistik. Dengan `home` = Beranda: hari bisa dipilih, seminggu atau seperiode, tinggi sel 50 (Statistik 42), tanggal 12, nominal 11, radius 10, tanpa legenda |
@@ -96,10 +96,10 @@ Semua di `App/Shared/Components/` kecuali dicatat. Kolom "Kapan" adalah aturan p
 
 | Komponen | File | Catatan |
 |---|---|---|
-| `AppTabBar` | `AppTabBar.swift` | Tab bawah; tab adalah setara, tidak bergeser |
+| `TabRow`, `BottomBarGated` | `AppTabBar.swift` | Empat tab bernama tanpa wadah, tinggi 52, jarak antar tab 78 di tengah layar, 22 dari tepi bawah (6 tanpa home indicator). Aktif: ikon terisi `appPrimaryText` dengan lonjong tinggi 52, lebar minimal 74 atau nama + 24, yang bergeser 0,32 dtk; halaman tidak bergeser. Tab dan kolom catat sembunyi dan kembali bersama |
+| `TabIcon`, `TabPhoto` | `TabIcon.swift` | Ikon tab 25 di kotak 24, garis 1,7, tiga jahitan; aktif = terisi dengan jahitan berlubang. Foto profil dipotong bentuk kantong Budget |
 | `detailPage(addLabel:onAdd:)` | `AppTabBar.swift` | Halaman detail dengan tombol tambah mengambang |
 | `ScreenHeader` | `QuietUI.swift` | Judul besar 34, kembali hijau opsional |
-| Tombol ✦ Smart Tracker | (di shell) | Mengambang; beri ruang 96 di bawah daftar |
 | `ToastHost` / `toastHost()` | `ToastCenter.swift` | Pasang sekali di akar |
 
 ## Aturan membuat komponen baru

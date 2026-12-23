@@ -7663,12 +7663,12 @@
         }
       }
     },
-    "Catat, kopi 25rb gopay": {
+    "Catat, kopi 25rb": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Record, coffee 25k gopay"
+            "value": "Record, coffee 25k"
           }
         }
       }

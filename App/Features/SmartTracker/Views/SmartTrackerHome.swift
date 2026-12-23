@@ -1,13 +1,17 @@
 import PhotosUI
 import SwiftUI
 
-/// Smart Tracker's capture bar: one Liquid Glass capsule that always sits over the tab bar, on every tab. A picture, one
-/// sentence, the microphone, and the way to Konfirmasi transaksi with the number of drafts. It rises over the keyboard while
+/// Smart Tracker's capture bar: one Liquid Glass capsule that always sits over the tabs. The + for the form, one sentence,
+/// a picture, the microphone, and the way to Konfirmasi transaksi with the number of drafts. It rises over the keyboard while
 /// typing and says what it is doing while a sentence or a picture is read (X stops that).
 struct SmartTrackerHomeOverlay: View {
     let userId: String
     /// Nothing recorded yet (design 3a): a tip points at the capsule.
     var isFresh = false
+    /// False while a page covers the tabs. The bar stays alive but out of sight, and starts over when it leaves.
+    var isShown = true
+    /// The + opens the add-transaction form.
+    var onAdd: () -> Void
     var onOpenQueue: () -> Void
     @ObservedObject private var store = DraftStore.shared
     /// The tip over the capsule is shown until it is first used, then never again.
@@ -86,8 +90,8 @@ struct SmartTrackerHomeOverlay: View {
                 }
                 capsule
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, focused ? 8 : Self.floorGap)
+            .padding(.horizontal, 16)
+            .padding(.bottom, focused ? 8 : BottomBar.captureFloor)
             .opacity(keyboardIsUp && !focused ? 0 : 1)
             .allowsHitTesting(!keyboardIsUp || focused)
         }
@@ -108,8 +112,11 @@ struct SmartTrackerHomeOverlay: View {
             guard isFocused else { return }
             if WorkspaceStore.shared.allowsWriting() { tipSeen = true } else { focused = false }
         }
-        .onAppear {
-            if SmartButtonGate.shared.opensBarOnShow {
+        .onChange(of: isShown) { _, isShown in
+            if !isShown {
+                stopVoice()
+                if !isThinking { close() }
+            } else if SmartButtonGate.shared.opensBarOnShow {
                 SmartButtonGate.shared.opensBarOnShow = false
                 open()
             }
@@ -143,7 +150,8 @@ struct SmartTrackerHomeOverlay: View {
                                  focused = true
                              })
         }
-        .task {
+        .task(id: isShown) {
+            guard isShown else { return }
             await NotificationManager.shared.requestPermissionIfNeeded()
             await store.refreshReferenceData(userId: userId)
         }
@@ -157,14 +165,6 @@ struct SmartTrackerHomeOverlay: View {
         store.add(input.drafts.map { var d = $0; if d.rawText == nil, input.source != .photo, !words.isEmpty { d.rawText = words }; return d })
         Haptics.add()
         ToastCenter.shared.show(L("%lld draf masuk ke Draf", input.drafts.count))
-    }
-
-    /// Distance from the safe area to the capsule. The tab bar floats higher on phones with a home indicator; with
-    /// none (iPhone SE) it sits lower, so the capsule stays clear of it with the same gap.
-    private static var floorGap: CGFloat {
-        let safe = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-            .first?.keyWindow?.safeAreaInsets.bottom ?? 0
-        return safe > 0 ? 54 : 86
     }
 
     // MARK: Capsule
@@ -196,12 +196,12 @@ struct SmartTrackerHomeOverlay: View {
             trailing
         }
         .padding(.horizontal, 8)
-        .frame(height: 56)
+        .frame(height: BottomBar.captureHeight)
         .glassCapsule()
         .overlay { if retryHint { Capsule().strokeBorder(Color.stGreen, lineWidth: 1.5) } }
     }
 
-    /// The picture menu; while something is read or went wrong, what it is about.
+    /// The + for the form; while something is read or went wrong, what it is about.
     @ViewBuilder private var leading: some View {
         if voice.isListening || heardNothing {
             Button { stopVoice() } label: { Image(systemName: "xmark").captureCircle() }
@@ -217,18 +217,26 @@ struct SmartTrackerHomeOverlay: View {
         } else if notice == .cameraOff {
             Image(systemName: "camera.slash").captureCircle().accessibilityHidden(true)
         } else {
-            Menu {
-                Button { startImage(camera: true) } label: { Label("Kamera", systemImage: "camera") }
-                Button { startImage(camera: false) } label: { Label("Galeri", systemImage: "photo.on.rectangle") }
-            } label: {
-                Image(systemName: "photo").captureCircle()
-                    // a Plus feature stays visible, with a small green dot instead of a lock (design 7a)
-                    .overlay(alignment: .topTrailing) {
-                        if !plus.isPlus { Circle().fill(Color.appPrimary).frame(width: 9, height: 9).offset(x: -1, y: 1) }
-                    }
-            }
-            .accessibilityLabel(L("Catat dari gambar"))
+            Button {
+                focused = false
+                onAdd()
+            } label: { Image(systemName: "plus").captureCircle() }
+                .accessibilityLabel(L("Tambah transaksi"))
         }
+    }
+
+    private var imageMenu: some View {
+        Menu {
+            Button { startImage(camera: true) } label: { Label("Kamera", systemImage: "camera") }
+            Button { startImage(camera: false) } label: { Label("Galeri", systemImage: "photo.on.rectangle") }
+        } label: {
+            Image(systemName: "photo").captureCircle()
+                // a Plus feature stays visible, with a small green dot instead of a lock (design 7a)
+                .overlay(alignment: .topTrailing) {
+                    if !plus.isPlus { Circle().fill(Color.appPrimary).frame(width: 9, height: 9).offset(x: -1, y: 1) }
+                }
+        }
+        .accessibilityLabel(L("Catat dari gambar"))
     }
 
     @ViewBuilder private var middle: some View {
@@ -260,7 +268,7 @@ struct SmartTrackerHomeOverlay: View {
             case .cameraOff: status(L("Kamera belum diizinkan"), L("Ubah di Pengaturan iPhone"))
             }
         } else {
-            TextField("", text: $text, prompt: Text(L("Catat, kopi 25rb gopay")).foregroundStyle(Color.appTextSecondary))
+            TextField("", text: $text, prompt: Text(store.drafts.isEmpty ? L("Catat, kopi 25rb") : L("Catat cepat")).foregroundStyle(Color.appTextSecondary))
                 .font(.app(16))
                 .foregroundStyle(Color.appText)
                 .tint(Color.stGreen)
@@ -291,6 +299,7 @@ struct SmartTrackerHomeOverlay: View {
             Button { submit(text, source: .typed) } label: { Self.sendMark }
             .accessibilityLabel(L("Buat draf"))
         } else {
+            if notice == nil, !heardNothing { imageMenu }
             // with the camera off, voice is still a way to record (design 4)
             Button { startVoice() } label: { Image(systemName: "mic").captureCircle() }
                 .accessibilityLabel(L("Catat dengan suara"))
@@ -370,7 +379,7 @@ struct SmartTrackerHomeOverlay: View {
     // MARK: Actions
 
     private func open() {
-        guard WorkspaceStore.shared.allowsWriting() else { return }
+        guard isShown, WorkspaceStore.shared.allowsWriting() else { return }
         focused = true
     }
 
@@ -631,7 +640,7 @@ extension Notification.Name {
 }
 
 /// Pages that cover the bottom of the screen (Konfirmasi transaksi, its sheets, Smart Tracker settings) hide the
-/// capture bar while they are open, so it never sits on top of their buttons.
+/// capture bar and the tabs while they are open, so they never sit on top of their buttons.
 @MainActor
 final class SmartButtonGate: ObservableObject {
     static let shared = SmartButtonGate()
@@ -640,17 +649,6 @@ final class SmartButtonGate: ObservableObject {
     var opensBarOnShow = false
     func hide() { hiders += 1 }
     func show() { hiders = max(0, hiders - 1) }
-}
-
-/// Shows its content only while no page hides the button. It watches the gate itself, so the screen that holds it is
-/// not re-evaluated each time a page opens or closes.
-struct SmartButtonGated<Content: View>: View {
-    @ObservedObject private var gate = SmartButtonGate.shared
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        if gate.hiders == 0 { content() }
-    }
 }
 
 /// One page's hold on the button. Idempotent, so releasing early (when the pop begins) and again when the page is
@@ -669,7 +667,7 @@ private struct HidesSmartButton: ViewModifier {
         content
             .onAppear { hold.hold() }
             .onDisappear { hold.release() }
-            // a pushed page lets go as soon as the pop begins, so the button comes back with the tab bar
+            // a pushed page lets go as soon as the pop begins, so the bar comes back with the page under it
             .background(PopWatcher(onPopBegins: { hold.release() }, onPopCancelled: { hold.hold() }))
     }
 }
