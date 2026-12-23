@@ -2490,5 +2490,18 @@
   "Sisa limit %@": "%@ limit left",
   "Tutup semua": "Collapse all",
   "Buka semua": "Expand all",
-  "%1$@, %2$lld dompet, %3$@": "%1$@, %2$lld wallets, %3$@"
+  "%1$@, %2$lld dompet, %3$@": "%1$@, %2$lld wallets, %3$@",
+  "Detail wallet": "Wallet detail",
+  "Bulan ini keluar %1$@, masuk %2$@.": "%1$@ out and %2$@ in this month.",
+  "Belum ada transaksi bulan ini.": "No transactions this month yet.",
+  "Belum ada transaksi di dompet ini.": "No transactions in this wallet yet.",
+  "Saldonya minus.": "The balance is negative.",
+  "Ketuk angkanya kalau keliru.": "Tap the amount if it's wrong.",
+  "%1$@ atau %2$@ dari modal %3$@.": "%1$@, or %2$@ of the %3$@ invested.",
+  "Belum ada perubahan dari modal %@.": "No change from the %@ invested.",
+  "Nilainya di atas modal.": "It is worth more than you invested.",
+  "Nilainya di bawah modal.": "It is worth less than you invested.",
+  "Terakhir %@": "Last %@",
+  "Utang, sisa limit %@": "Debt, %@ limit left",
+  "%1$lld tagihan, %2$@ sebulan": "%1$lld bills, %2$@ a month"
 }

@@ -411,15 +411,17 @@ struct AmountCursor: View {
 extension Text {
     /// `format` with its %1$@, %2$@ … filled in; the strong ones stand out. A translation may put them in another order.
     static func filling(_ format: String, _ parts: (text: String, isStrong: Bool)..., strong: Color = .appText) -> Text {
+        filling(format, parts.map { $0.isStrong ? Text(verbatim: $0.text).fontWeight(.semibold).foregroundStyle(strong) : Text(verbatim: $0.text) })
+    }
+
+    static func filling(_ format: String, _ parts: [Text]) -> Text {
         let slots = parts.enumerated()
             .compactMap { index, part in format.range(of: "%\(index + 1)$@").map { (range: $0, part: part) } }
             .sorted { $0.range.lowerBound < $1.range.lowerBound }
         var result = Text(verbatim: "")
         var rest = format[...]
         for (range, part) in slots {
-            let value = Text(verbatim: part.text)
-            result = result + Text(verbatim: String(format[rest.startIndex..<range.lowerBound]))
-                + (part.isStrong ? value.fontWeight(.semibold).foregroundStyle(strong) : value)
+            result = result + Text(verbatim: String(format[rest.startIndex..<range.lowerBound])) + part
             rest = format[range.upperBound...]
         }
         return result + Text(verbatim: String(rest))

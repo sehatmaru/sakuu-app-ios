@@ -121,6 +121,16 @@
         }
       }
     },
+    "%1$@ atau %2$@ dari modal %3$@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, or %2$@ of the %3$@ invested."
+          }
+        }
+      }
+    },
     "%1$@ masih bisa pakai %2$@ setelah ini.": {
       "localizations": {
         "en": {
@@ -189,6 +199,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld periods, then back to %2$@"
+          }
+        }
+      }
+    },
+    "%1$lld tagihan, %2$@ sebulan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld bills, %2$@ a month"
           }
         }
       }
@@ -5055,6 +5075,16 @@
         }
       }
     },
+    "Belum ada perubahan dari modal %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No change from the %@ invested."
+          }
+        }
+      }
+    },
     "Belum ada pola yang bisa dibaca.": {
       "localizations": {
         "en": {
@@ -5135,12 +5165,32 @@
         }
       }
     },
+    "Belum ada transaksi bulan ini.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No transactions this month yet."
+          }
+        }
+      }
+    },
     "Belum ada transaksi di %@. Pilih periode lain.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "No transactions in %@. Pick another period."
+          }
+        }
+      }
+    },
+    "Belum ada transaksi di dompet ini.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No transactions in this wallet yet."
           }
         }
       }
@@ -7037,6 +7087,16 @@
         }
       }
     },
+    "Bulan ini keluar %1$@, masuk %2$@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ out and %2$@ in this month."
+          }
+        }
+      }
+    },
     "Bulan lalu": {
       "localizations": {
         "en": {
@@ -8873,6 +8933,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "By continuing, you agree to the "
+          }
+        }
+      }
+    },
+    "Detail wallet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wallet detail"
           }
         }
       }
@@ -14967,6 +15037,16 @@
         }
       }
     },
+    "Ketuk angkanya kalau keliru.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the amount if it's wrong."
+          }
+        }
+      }
+    },
     "Ketuk belakang": {
       "localizations": {
         "en": {
@@ -18483,6 +18563,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Value can’t be negative. Enter 0 if the asset is gone."
+          }
+        }
+      }
+    },
+    "Nilainya di atas modal.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is worth more than you invested."
+          }
+        }
+      }
+    },
+    "Nilainya di bawah modal.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is worth less than you invested."
           }
         }
       }
@@ -22787,6 +22887,16 @@
         }
       }
     },
+    "Saldonya minus.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The balance is negative."
+          }
+        }
+      }
+    },
     "Salin": {
       "localizations": {
         "en": {
@@ -26757,6 +26867,16 @@
         }
       }
     },
+    "Terakhir %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last %@"
+          }
+        }
+      }
+    },
     "Terakhir dipakai": {
       "localizations": {
         "en": {
@@ -29605,6 +29725,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Card debt equals %lld%% of monthly income, %@."
+          }
+        }
+      }
+    },
+    "Utang, sisa limit %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Debt, %@ limit left"
           }
         }
       }

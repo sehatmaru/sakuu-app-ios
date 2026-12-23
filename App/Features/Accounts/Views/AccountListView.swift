@@ -38,30 +38,16 @@ struct AccountListView: View {
     @State private var scrollShift = ScrollShift()
     @State private var scrolledBack: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// The detail overlay is on screen (also while cards fly back into their stacks).
-    @State private var isOverlayOn = false
-    /// Card lifted to the top; nil while the overlay opens or closes.
-    @State private var selectedID: String?
+    /// The wallet whose page is open, also while it opens and closes.
+    @State private var openID: String?
+    /// Goes to true as its page opens and to false as it starts to close.
+    @State private var isPageUp = false
     @State private var deleting: Account?
-    /// Scroll offset of the open card's detail; the card moves with it.
-    @State private var detailScrollY: CGFloat = 0
-    @State private var detailScrollPosition = ScrollPosition(edge: .top)
-    /// Last opened card, keeps the detail content filled while it fades out.
-    @State private var lastSelectedID: String?
     @State private var stackTops = StackTops()
-    @State private var transferFrom: Account?
     /// Perbarui nilai for an investment wallet.
     @State private var updatingValue: Account?
     /// "Mau diingatkan?", once, after the first investment wallet is made.
     @ObservedObject private var notificationRouter = NotificationRouter.shared
-    /// Setor ke aset / Tarik dari aset, started from an investment wallet.
-    @State private var assetTransfer: AssetTransferRoute?
-
-    struct AssetTransferRoute: Identifiable {
-        let account: Account
-        let mode: AddTransactionView.AssetMode
-        var id: String { account.id + (mode == .deposit ? "-in" : "-out") }
-    }
     @State private var payCard: Account?
     /// Catat tagihan: a bill that was already paid, opened from the overdue block.
     @State private var recordCard: Account?
@@ -71,7 +57,6 @@ struct AccountListView: View {
     /// K36: the wallet being moved to a shared Workspace, asking which one.
     @State private var moving: Account?
     @ObservedObject private var workspaceStore = WorkspaceStore.shared
-    @State private var makingMain: Account?
     /// Rolls the hero's numbers in; replayed when the page opens and when a card closes.
     @State private var odometerOn = false
 
@@ -81,12 +66,6 @@ struct AccountListView: View {
     }
 
     private static let space = "dompet"
-    // Detail layout from design 5a, in points.
-    private let detailCardTop: CGFloat = 8
-    private let cardAnimation = Animation.timingCurve(0.2, 0.9, 0.25, 1, duration: 0.54)
-
-    private let cardHeight = WalletStrip.cardHeight
-
     private struct WalletGroup: Identifiable {
         let type: Account.AccountType
         let accounts: [Account]
@@ -125,9 +104,6 @@ struct AccountListView: View {
                             emptyState.padding(.top, 120)
                         } else {
                             hero
-                                .opacity(selectedID == nil ? 1 : 0)
-                                .offset(y: selectedID == nil ? 0 : -12)
-                                .animation(.settle(0.46), value: selectedID)
                         }
                         ForEach(groups) { group in
                             groupSection(group)
@@ -138,20 +114,19 @@ struct AccountListView: View {
                 .animation(.easeInOut(duration: 0.3), value: viewModel.hasLoadedOnce)
                 .scrollShift(scrollShift, total: scrolledBack)
             }
-            .scrollDisabled(isOverlayOn)
-            .allowsHitTesting(!isOverlayOn)
-            .accessibilityHidden(isOverlayOn)
+            .scrollDisabled(openID != nil)
+            .allowsHitTesting(openID == nil)
+            .accessibilityHidden(openID != nil)
 
-            if isOverlayOn {
-                detailOverlay
+            if let account = allCards.first(where: { $0.id == openID }) {
+                page(account)
             }
 
-            // cards fade out under the buttons; an open detail has its own look up there
+            // cards fade out under the buttons
             LinearGradient(colors: [.appBackground, .appBackground.opacity(0)], startPoint: .top, endPoint: .bottom)
                 .frame(height: 16)
+                .opacity(isPageUp ? 0 : 1)
                 .background(alignment: .top) { Color.appBackground.ignoresSafeArea(edges: .top).frame(height: 0) }
-                .opacity(selectedID == nil ? 1 : 0)
-                .animation(.easeOut(duration: 0.26), value: selectedID == nil)
                 .allowsHitTesting(false)
             }
             .coordinateSpace(.named(Self.space))
@@ -162,36 +137,12 @@ struct AccountListView: View {
             .toolbarBackground(.hidden, for: .navigationBar)
             // the page draws its own plain back button
             .navigationBarBackButtonHidden()
-            // The edge swipe closes the open card (back to the list) instead of leaving the page.
-            .background { KeepSwipeBack(isOn: selectedID == nil) }
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 20).onEnded { value in
-                    guard selectedID != nil, value.startLocation.x < 40, value.translation.width > 70,
-                          abs(value.translation.height) < 80 else { return }
-                    closeDetail()
-                }
-            )
+            // the edge swipe closes the open wallet instead of leaving the page
+            .background { KeepSwipeBack(isOn: openID == nil) }
             .toolbar { toolbarItems }
             .detailPage()
             .navigationDestination(for: Account.self) { account in
                 walletDetail(account).detailPage()
-            }
-            .navigationDestination(for: WalletHistoryRoute.self) { route in
-                if route.account.isCreditCard {
-                    CardHistoryView(account: route.account,
-                                    statement: viewModel.statement(for: route.account, transactions: accountTransactions[route.account.id] ?? []),
-                                    transactions: accountTransactions[route.account.id] ?? [], categories: categories,
-                                    accounts: viewModel.accounts, isBalanceVisible: isBalanceVisible)
-                        .detailPage()
-                } else if route.account.isInvestment {
-                    InvestmentHistoryView(account: route.account, transactions: accountTransactions[route.account.id] ?? [],
-                                          accounts: viewModel.accounts, isBalanceVisible: isBalanceVisible)
-                        .detailPage()
-                } else {
-                WalletHistoryView(account: route.account, transactions: accountTransactions[route.account.id] ?? [],
-                                  categories: categories, accounts: viewModel.accounts, isBalanceVisible: isBalanceVisible)
-                    .detailPage()
-                }
             }
             .navigationDestination(for: WalletSubscriptionsRoute.self) { route in
                 WalletSubscriptionsView(account: route.account,
@@ -209,13 +160,11 @@ struct AccountListView: View {
             .onAppear {
                 if startsAdding { showAddWallet = true }
             }
-            // The open wallet was deleted or archived (e.g. from Ubah): close its overlay instead of
-            // leaving a blank page on top of the list.
+            // the open wallet was deleted or archived: its page goes with it
             .onChange(of: allCards.map(\.id)) { _, ids in
-                guard let open = selectedID ?? (isOverlayOn ? lastSelectedID : nil), !ids.contains(open) else { return }
-                selectedID = nil
-                lastSelectedID = nil
-                isOverlayOn = false
+                guard let openID, !ids.contains(openID) else { return }
+                self.openID = nil
+                isPageUp = false
                 playOdometer(after: 0.3)
             }
             .task {
@@ -242,13 +191,7 @@ struct AccountListView: View {
                     message: L("%@ pindah dengan saldo terakhir, tanpa riwayat. Dompet lama diarsipkan. Pindah ini satu arah.", account.name),
                     options: moveTargets.map { target in .init(title: target.displayName, workspace: target) { move(account, to: target) } })
             }
-            .sheet(item: $makingMain) { account in
-                MakeMainWalletSheet(name: account.name, previous: viewModel.accounts.first(where: \.isDefault)?.name) {
-                    makingMain = nil
-                    makeDefault(account)
-                }
-            }
-                .fullScreenCover(item: $payCard) { card in
+            .fullScreenCover(item: $payCard) { card in
                 if let statement = viewModel.statement(for: card, transactions: accountTransactions[card.id] ?? []) {
                     PayCardBillSheet(card: card, statement: statement, wallets: viewModel.accounts,
                                      onPaid: { _, _, _ in ToastCenter.shared.show(L("Pembayaran tercatat")) })
@@ -279,25 +222,6 @@ struct AccountListView: View {
             .onChange(of: notificationRouter.pendingInvestmentId) { _, _ in openReminderTarget() }
             .onChange(of: viewModel.accounts.count) { _, _ in openReminderTarget(); openRequestedCard() }
             .onAppear { openReminderTarget(); openRequestedCard() }
-            .fullScreenCover(item: $assetTransfer) { route in
-                if let userId = authViewModel.currentUser?.id {
-                    AddTransactionView(categories: categories, accounts: viewModel.accounts, userId: userId, onSave: {},
-                                       initialType: .transfer, locksType: true, initialAccount: route.account, initialAssetMode: route.mode)
-                }
-            }
-            .fullScreenCover(item: $transferFrom) { account in
-                if let userId = authViewModel.currentUser?.id {
-                    AddTransactionView(
-                        categories: categories,
-                        accounts: viewModel.accounts,
-                        userId: userId,
-                        onSave: {},
-                        initialType: .transfer,
-                        locksType: true,
-                        initialAccount: account
-                    )
-                }
-            }
             .fullScreenCover(isPresented: $showAddWallet) {
                 if let userId = authViewModel.currentUser?.id {
                     AddWalletView(isLimited: { FreeLimits.isWalletLimited($0, in: viewModel.accounts, isPlus: plus.isPlus) },
@@ -322,21 +246,18 @@ struct AccountListView: View {
 
     // MARK: Header
 
-    /// Plain icons on the list; while a card's detail is open, only its back chevron.
+    /// Plain icons. On a wallet's page only back stays, beside the page's title.
     @ToolbarContentBuilder
     private var toolbarItems: some ToolbarContent {
-        if selectedID != nil {
-            // Back on the left; Tutup and Edit are pinned at the bottom.
-            ToolbarItem(placement: .topBarLeading) {
-                Button(action: closeDetail) { Image(systemName: "chevron.left") }
-                    .tint(Color.appText)
-                    .accessibilityLabel("Kembali")
+        ToolbarItem(placement: .topBarLeading) {
+            barButton(L("Kembali")) { if openID != nil { closePage() } else if !path.isEmpty { path.removeLast() } } icon: { Image(systemName: "chevron.left") }
+        }
+        .withoutGlass()
+        if isPageUp {
+            ToolbarItem(placement: .principal) {
+                Text("Detail wallet").font(.app(17, weight: .semibold)).foregroundStyle(Color.appText).accessibilityAddTraits(.isHeader)
             }
         } else {
-            ToolbarItem(placement: .topBarLeading) {
-                barButton(L("Kembali")) { if !path.isEmpty { path.removeLast() } } icon: { Image(systemName: "chevron.left") }
-            }
-            .withoutGlass()
             ToolbarItem(placement: .topBarTrailing) {
                 HStack(spacing: 0) {
                     if !viewModel.hasLoadedOnce || !groups.isEmpty {
@@ -479,27 +400,6 @@ struct AccountListView: View {
         .onAppear { playOdometer(after: 0.3) }
     }
 
-    /// "+4%" with a trend arrow, or the rupiah gain/loss when there is no capital to take a percentage of.
-    /// "Modal disetor" and "Terakhir diperbarui", shown on the open investment card.
-    private func investmentFacts(for account: Account) -> [(String, String)] {
-        guard account.isInvestment else { return [] }
-        let summary = InvestmentSummary(account: account, transactions: accountTransactions[account.id] ?? [])
-        return [(L("Modal disetor"), InvestmentUI.money(summary.capital, visible: isBalanceVisible)),
-                (L("Terakhir diperbarui"),
-                 summary.lastUpdated.map { InvestmentUI.shortDate($0) + " · " + InvestmentUI.daysAgo($0) } ?? "—")]
-    }
-
-    private func investmentPill(for account: Account) -> (symbol: String, text: String)? {
-        guard account.isInvestment else { return nil }
-        let summary = InvestmentSummary(account: account, transactions: accountTransactions[account.id] ?? [])
-        let symbol = summary.gain > 0 ? "chart.line.uptrend.xyaxis" : summary.gain < 0 ? "chart.line.downtrend.xyaxis" : "minus"
-        let sign = summary.gain > 0 ? "+" : summary.gain < 0 ? "−" : ""
-        let text = isBalanceVisible
-            ? (summary.percent.map { sign + Int(abs(($0 * 1000).rounded() / 10)).formatted() + "%" } ?? sign + abs(summary.gain).formattedAsCurrency())
-            : "••••"
-        return (symbol, text)
-    }
-
     /// Resets the odometer at once, then rolls it in after `delay`.
     private func playOdometer(after delay: Double) {
         var reset = SwiftUI.Transaction()
@@ -508,28 +408,14 @@ struct AccountListView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { odometerOn = true }
     }
 
-    private static var dayMonth: DateFormatter {
-        let f = DateFormatter()
-        f.dateFormat = "d MMM"
-        f.locale = AppLanguage.locale
-        return f
-    }
-
-    private static var monthName: DateFormatter {
-        let f = DateFormatter()
-        f.dateFormat = "MMMM"
-        f.locale = AppLanguage.locale
-        return f
-    }
-
     // MARK: Stacks
 
     private func groupSection(_ group: WalletGroup) -> some View {
         let isOpen = !closedTypes.contains(group.type)
         return WalletStack(type: group.type, accounts: group.accounts, mainID: mainWalletID, isOpen: isOpen, isBalanceVisible: isBalanceVisible,
-                    liftedID: isOverlayOn ? lastSelectedID : nil,
+                    liftedID: openID,
                     statement: { viewModel.statement(for: $0, transactions: accountTransactions[$0.id] ?? []) },
-                    onToggle: { toggle(group) }, onOpen: openDetail)
+                    onToggle: { toggle(group) }, onOpen: { openPage($0) })
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).minY } action: { [stackTops] top in
                 stackTops.values[group.type] = top
             }
@@ -538,14 +424,11 @@ struct AccountListView: View {
             .padding(.top, group.accounts.first?.id == mainWalletID ? 32 : 18)
     }
 
-    /// The card Beranda asked for: lifted to its detail once, after the cards have settled in place.
+    /// The card Beranda asked for: its page is there at once, without the way up from the list.
     private func openRequestedCard() {
         guard !didOpenCard, let id = opensCardId, let account = allCards.first(where: { $0.id == id }) else { return }
         didOpenCard = true
-        Task {
-            try? await Task.sleep(for: .milliseconds(500))
-            openDetail(account)
-        }
+        openPage(account, animated: false)
     }
 
     /// Tapping the reminder opens Perbarui nilai of that wallet, once the wallets have loaded.
@@ -577,177 +460,49 @@ struct AccountListView: View {
     /// All active cards in page order.
     private var allCards: [Account] { groups.flatMap(\.accounts) }
 
-    private func openDetail(_ account: Account) {
-        guard !isOverlayOn else { return }
-        lastSelectedID = account.id
-        selectedID = nil
-        isOverlayOn = true // the overlay's onAppear lifts the card
-    }
-
-    private func closeDetail() {
-        selectedID = nil
-        playOdometer(after: 0.45)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.57) {
-            if selectedID == nil { isOverlayOn = false }
+    private func openPage(_ account: Account, animated: Bool = true) {
+        guard openID == nil else { return }
+        withAnimation(animated ? .easeOut(duration: 0.2) : nil) {
+            openID = account.id
+            isPageUp = true
         }
     }
 
-    /// The tapped card between its strip in the stack and the full card under the header. Its bottom edge follows the
-    /// card or pocket in front of it, so nothing jumps when it takes over from the strip and hands back to it.
-    @ViewBuilder
-    private func liftedCard(_ account: Account, isUp: Bool) -> some View {
-        if let group = groups.first(where: { $0.type == account.type }),
-           let index = group.accounts.firstIndex(where: { $0.id == account.id }) {
-            let isOpen = !closedTypes.contains(group.type)
-            let isLast = index == group.accounts.count - 1
-            let place = StackPlace(index: index, count: group.accounts.count, leadsWithMain: group.accounts.first?.id == mainWalletID, isOpen: isOpen)
-            // the one in front starts 1.5 higher, with its outline
-            let outline = CardOutline(corner: isUp ? 22 : WalletStrip.radius, edge: isUp ? 22 : -(isLast ? 15.5 : WalletStrip.radius + 1.5))
-            ZStack(alignment: .top) {
-                WalletStrip(account: account, isMain: account.id == mainWalletID,
-                            statement: viewModel.statement(for: account, transactions: accountTransactions[account.id] ?? []),
-                            isBalanceVisible: isBalanceVisible, height: cardHeight)
-                WalletCard(account: account, showsStripAmount: false, isBalanceVisible: isBalanceVisible,
-                           isMain: account.id == mainWalletID, investmentPill: investmentPill(for: account),
-                           investmentFacts: isUp ? investmentFacts(for: account) : [], castsShadow: false)
-                    .frame(height: cardHeight)
-                    .opacity(isUp ? 1 : 0)
-            }
-            .frame(height: isUp ? cardHeight : (isOpen ? StackPlace.strip : StackPlace.peek) - 1.5, alignment: .top)
-            .clipShape(outline)
-            .background {
-                outline.stroke(Color.appBackground, lineWidth: 3).opacity(isUp ? 0 : 1)
-                outline.fill(account.walletColor)
-                    .shadow(color: .black.opacity(isUp ? 0.08 : 0), radius: 1, y: 1)
-                    .shadow(color: .black.opacity(isUp ? 0.28 : 0), radius: 15, y: 14)
-            }
-            .scaleEffect(isUp ? 1 : place.scale, anchor: .top)
-            .opacity(isUp || place.isShown ? 1 : 0)
-            .padding(.horizontal, 24)
-            .offset(y: isUp ? detailCardTop - detailScrollY : (stackTops.values[group.type] ?? 0) + place.y)
-            .animation(cardAnimation, value: selectedID)
-            // an open card lets drags through, so the page scrolls from anywhere
-            .allowsHitTesting(false)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityHint(L("Tutup detail"))
+    private func closePage() {
+        guard isPageUp else { return }
+        withAnimation(.easeOut(duration: 0.2)) {
+            isPageUp = false
+            openID = nil
         }
+        playOdometer(after: 0.3)
     }
 
-    /// Design 5a: the page fades out, the tapped card lifts under the header, and the detail fades in under it.
-    private var detailOverlay: some View {
-        let shown = selectedID != nil
-        let card = allCards.first { $0.id == (selectedID ?? lastSelectedID) }
-        return GeometryReader { _ in
-            ZStack(alignment: .top) {
-                Color.appBackground
-                    .ignoresSafeArea()
-                    .opacity(shown ? 1 : 0)
-                    .animation(.easeOut(duration: 0.26), value: shown)
-
-                if let account = card {
-                    let contentTop = detailCardTop + cardHeight + 20
-                    // The whole page scrolls: the card is positioned over a spacer and follows the scroll offset.
-                    ScrollView {
-                        VStack(spacing: 0) {
-                            // the card floats above this spacer with hit testing off, so a tap lands here and the page still scrolls
-                            Color.clear.frame(height: contentTop)
-                                .contentShape(Rectangle())
-                                .onTapGesture { if shown { closeDetail() } }
-                            detailContent(account, isOpen: shown)
-                                .padding(.horizontal, 24)
-                                .padding(.bottom, 122)
-                        }
-                    }
-                    .refreshable { await runRefresh { await refreshWallets() } }
-                    .scrollIndicators(.hidden)
-                    .scrollBounceBehavior(.always)
-                    .scrollPosition($detailScrollPosition)
-                    .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, offset in
-                        detailScrollY = offset
-                    }
-                    .onChange(of: selectedID) { _, id in
-                        if id != nil { detailScrollPosition.scrollTo(edge: .top) }
-                    }
-                    .opacity(shown ? 1 : 0)
-                    .offset(y: shown ? 0 : 18)
-                    .animation(.timingCurve(0.2, 0.9, 0.25, 1, duration: 0.46).delay(shown ? 0.2 : 0), value: selectedID)
-                    .allowsHitTesting(shown)
-                }
-
-                if let account = card { liftedCard(account, isUp: shown) }
-
-                if shown, let account = card {
-                    SmartSheetFooter(primary: L("Ubah"), ink: true, secondary: L("Tutup"),
-                                     onPrimary: { path.append(account) }) { closeDetail() }
-                        .padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 24)
-                        .frame(maxWidth: .infinity)
-                        .background(Color.appBackground)
-                        .frame(maxHeight: .infinity, alignment: .bottom)
-                        .transition(.opacity)
+    private func page(_ account: Account) -> some View {
+        let transactions = accountTransactions[account.id] ?? []
+        return WalletDetailView(
+            account: account, transactions: transactions,
+            subscriptions: viewModel.subscriptions.filter { $0.accountId == account.id }, categories: categories, accounts: viewModel.accounts,
+            statement: viewModel.statement(for: account, transactions: transactions), isMain: account.id == mainWalletID,
+            canMove: !account.isCreditCard && !moveTargets.isEmpty, isBalanceVisible: isBalanceVisible,
+            onRefresh: refreshWallets) { action in
+                switch action {
+                case .edit: path.append(account)
+                case .subscriptions: path.append(WalletSubscriptionsRoute(account: account))
+                case .move: moving = account
+                case .updateValue: updatingValue = account
+                case .archive: archiving = account
+                case .delete: deleting = account
                 }
             }
-        }
-        // Span to the screen bottom so the footer sits 24 pt from the screen edge.
-        .ignoresSafeArea(.container, edges: .bottom)
-        .onAppear { selectedID = lastSelectedID }
-    }
-
-    /// Design 1a: four actions, the bill, the main-wallet switch and the way into the
-    /// wallet's recurring bills.
-    private func detailContent(_ account: Account, isOpen: Bool) -> some View {
-        let statement = viewModel.statement(for: account, transactions: accountTransactions[account.id] ?? [])
-        if account.isInvestment {
-            return AnyView(VStack(alignment: .leading, spacing: 0) {
-                InvestmentDetailContent(
-                    account: account, transactions: accountTransactions[account.id] ?? [], isBalanceVisible: isBalanceVisible)
-                listSection(L("Aktivitas")) {
-                    listRow("arrow.triangle.2.circlepath", L("Perbarui nilai"), tint: .appPrimary) { updatingValue = account }
-                    listRow("arrow.left.arrow.right", L("Transfer")) { transferFrom = account }
-                    listRow("clock.arrow.circlepath", L("Riwayat")) { path.append(WalletHistoryRoute(account: account)) }
-                }
-                listSection(L("Lainnya")) {
-                    moveRow(account)
-                    listRow("archivebox", L("Arsipkan"), chevron: false) { archiving = account }
-                    listRow("trash", L("Hapus dompet"), chevron: false, destructive: true) { deleting = account }
-                }
-            })
-        }
-        if account.isCreditCard {
-            return AnyView(VStack(alignment: .leading, spacing: 0) {
-                CardDetailContent(
-                    card: account, statement: statement,
-                    subscriptions: viewModel.subscriptions.filter { $0.accountId == account.id },
-                    isBalanceVisible: isBalanceVisible,
-                    onPay: { payCard = account }, onRecord: { recordCard = account },
-                    onSubscriptions: { path.append(WalletSubscriptionsRoute(account: account)) },
-                    onHistory: { path.append(WalletHistoryRoute(account: account)) })
-                listSection(L("Aktivitas")) {
-                    listRow("clock.arrow.circlepath", L("Riwayat")) { path.append(WalletHistoryRoute(account: account)) }
-                    subscriptionsRow(account)
-                }
-                listSection(L("Lainnya")) {
-                    listRow("archivebox", L("Arsipkan"), chevron: false) { archiving = account }
-                    listRow("trash", L("Hapus dompet"), chevron: false, destructive: true) { deleting = account }
-                }
-            })
-        }
-        return AnyView(VStack(alignment: .leading, spacing: 0) {
-            if let statement {
-                billBox(statement, card: account)
+            .background(Color.appBackground)
+            // its own strip beside the rows, so a swipe back never presses one
+            .overlay(alignment: .leading) {
+                Color.clear.frame(width: 20).contentShape(Rectangle())
+                    .gesture(DragGesture(minimumDistance: 20).onEnded { value in
+                        if value.translation.width > 70, abs(value.translation.height) < 80 { closePage() }
+                    })
             }
-
-            listSection(L("Aktivitas"), first: statement == nil) {
-                listRow("arrow.left.arrow.right", L("Transfer")) { transferFrom = account }
-                listRow("clock.arrow.circlepath", L("Riwayat")) { path.append(WalletHistoryRoute(account: account)) }
-                if account.type != .cash { subscriptionsRow(account) }
-            }
-            listSection(L("Pengaturan")) { mainRow(account) }
-            listSection(L("Lainnya")) {
-                moveRow(account)
-                listRow("archivebox", L("Arsipkan"), chevron: false) { archiving = account }
-                listRow("trash", L("Hapus dompet"), chevron: false, destructive: true) { deleting = account }
-            }
-        })
+            .transition(.opacity)
     }
 
     /// Shared Workspaces a wallet of Workspace Pribadi can move into (K36): not read-only, not waiting to be deleted.
@@ -756,14 +511,8 @@ struct AccountListView: View {
         return workspaceStore.shared.filter { !$0.isReadOnly && $0.daysUntilDeletion == nil }
     }
 
-    @ViewBuilder private func moveRow(_ account: Account) -> some View {
-        if !account.isCreditCard, !moveTargets.isEmpty {
-            listRow("arrow.right.square", L("Pindahkan ke Workspace"), chevron: false) { moving = account }
-        }
-    }
-
     private func move(_ account: Account, to target: Workspace) {
-        closeDetail()
+        closePage()
         Task {
             try? await Task.sleep(for: .milliseconds(600))
             do {
@@ -778,231 +527,6 @@ struct AccountListView: View {
         }
     }
 
-    private func subscriptionsRow(_ account: Account) -> some View {
-        let active = viewModel.subscriptions.filter { $0.accountId == account.id && $0.isActive }
-        let monthly = active.reduce(0) { $0 + $1.monthlyAmount }
-        return listRow("repeat", L("Tagihan berulang"),
-                       detail: active.isEmpty ? L("Belum ada") : L("%lld tagihan · %@/bulan", active.count, masked(monthly))) {
-            path.append(WalletSubscriptionsRoute(account: account))
-        }
-    }
-
-    private func listSection<Content: View>(_ title: String, first: Bool = false,
-                                            @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(title).font(.app(13, weight: .semibold)).foregroundStyle(Color.appTextSecondary)
-                .padding(.top, first ? 18 : 26).padding(.bottom, 2)
-            content()
-        }
-    }
-
-    /// One plain row of the wallet detail: icon, title, optional detail line, hairline underneath.
-    private func listRow(_ icon: String, _ title: String, detail: String? = nil, value: String? = nil, chevron: Bool = true,
-                         destructive: Bool = false, tint: Color? = nil, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 14) {
-                Image(systemName: icon).font(.system(size: 20))
-                    .foregroundStyle(destructive ? Color(hex: "D93636") : tint ?? Color.appTextSecondary).frame(width: 24)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.app(17)).foregroundStyle(destructive ? Color(hex: "D93636") : Color.appText)
-                    if let detail {
-                        Text(detail).font(.app(13)).foregroundStyle(Color.appTextSecondary).monospacedDigit()
-                    }
-                }
-                Spacer(minLength: 8)
-                if let value { Text(value).font(.app(15)).foregroundStyle(Color.appTextSecondary) }
-                if chevron {
-                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.appTextTertiary)
-                }
-            }
-            .frame(minHeight: 56)
-            .overlay(alignment: .bottom) { Rectangle().fill(Color.appBorder.opacity(0.5)).frame(height: 0.5) }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(RowPressStyle())
-    }
-
-    /// The last statement: a warm question once it is overdue (Pengingat Tagihan 2f), a quiet
-    /// "Lunas" once paid (2g), otherwise what's owed with a tap to pay.
-    @ViewBuilder
-    private func billBox(_ statement: CreditStatement, card: Account) -> some View {
-        if statement.status == .overdue {
-            overdueBillBox(statement, card: card)
-        } else if statement.status == .paid {
-            paidBillBox(statement, card: card)
-        } else {
-            standardBillBox(statement, card: card)
-        }
-    }
-
-    private func overdueBillBox(_ statement: CreditStatement, card: Account) -> some View {
-        let paid = statement.paid >= 1 ? L("Sudah dibayar %@.", masked(statement.paid)) + " " : ""
-        let ink = Color(light: 0xC2410C, dark: 0xFFA05C)
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 8) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L("Tagihan cut-off %@", Self.dayMonth.string(from: statement.statementDate)))
-                        .font(.app(13))
-                        .foregroundStyle(Color.appTextSecondary)
-                    Text(masked(statement.remaining))
-                        .font(.app(20, weight: .semibold))
-                        .tracking(-0.3)
-                        .foregroundStyle(Color.appText)
-                        .monospacedDigit()
-                }
-                Spacer(minLength: 8)
-                Label {
-                    Text("Lewat jatuh tempo")
-                } icon: {
-                    Image(systemName: "clock.fill").font(.system(size: 11, weight: .bold))
-                }
-                .font(.app(12, weight: .semibold))
-                .foregroundStyle(ink)
-                .lineLimit(1)
-                .fixedSize()
-                .padding(.horizontal, 10)
-                .frame(height: 24)
-                .background(Color(light: 0xFFE6D5, dark: 0x4A2A14), in: Capsule())
-            }
-            Text(paid + L("Jatuh tempo %@. Kalau sudah kamu bayar di luar Sakuu, catat supaya terpakai dan status kartu tetap akurat.", Self.dayMonth.string(from: statement.dueDate)))
-                .font(.app(14))
-                .foregroundStyle(Color.appBody)
-                .lineSpacing(2)
-                .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 8) {
-                Button { payCard = card } label: {
-                    Text("Bayar sekarang")
-                        .font(.app(15, weight: .medium))
-                        .foregroundStyle(Color.appText)
-                        .frame(maxWidth: .infinity, minHeight: 40)
-                        .background(Color.appBackground, in: Capsule())
-                        .overlay(Capsule().stroke(Color.appText.opacity(0.06), lineWidth: 1))
-                }
-                Button { recordCard = card } label: {
-                    Text("Sudah, catat")
-                        .font(.app(15, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 40)
-                        .background(Color.appPrimary, in: Capsule())
-                }
-            }
-            .buttonStyle(PressScaleStyle())
-        }
-        .padding(.horizontal, 16)
-        .padding(.top, 14)
-        .padding(.bottom, 16)
-        .background(Color(light: 0xFFF6EE, dark: 0x2A1E15), in: RoundedRectangle(cornerRadius: 16))
-    }
-
-    private func paidBillBox(_ statement: CreditStatement, card: Account) -> some View {
-        let payments = (accountTransactions[card.id] ?? []).filter {
-            $0.date > statement.statementDate
-                && (($0.type == .transfer && $0.counterpartyAccountId == card.id) || ($0.type == .cardPayment && $0.accountId == card.id))
-        }
-        let paidOn = payments.map(\.date).max()
-        return Button { path.append(WalletHistoryRoute(account: card)) } label: {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L("Tagihan cut-off %@", Self.dayMonth.string(from: statement.statementDate)))
-                        .font(.app(13))
-                        .foregroundStyle(Color.appTextSecondary)
-                    Text("Lunas")
-                        .font(.app(20, weight: .semibold))
-                        .tracking(-0.3)
-                        .foregroundStyle(Color.appText)
-                }
-                Spacer(minLength: 8)
-                if let paidOn {
-                    Label(L("Dibayar %@", Self.dayMonth.string(from: paidOn)), systemImage: "checkmark.circle.fill")
-                        .font(.app(13))
-                        .foregroundStyle(Color.appPrimary)
-                }
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color.appTextTertiary)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-            .background(Color(light: 0xF7F7F8, dark: 0x2A2A2A), in: RoundedRectangle(cornerRadius: 16))
-            .contentShape(RoundedRectangle(cornerRadius: 16))
-        }
-        .buttonStyle(PressScaleStyle())
-    }
-
-    /// What's owed on the last statement; tap to pay it.
-    private func standardBillBox(_ statement: CreditStatement, card: Account) -> some View {
-        // Nothing printed yet but the card has debt: show what the next statement will bill.
-        let upcoming = statement.status == .none && statement.unbilled >= 1
-        let owes = statement.remaining >= 1 || upcoming
-        // Named for the month it falls due: a 30 Sep cut-off due 20 Okt is the October bill.
-        let month = Self.monthName.string(from: upcoming ? CreditStatement.billing(forPurchaseOn: Date(), card: card).due : statement.dueDate)
-        let (status, color): (String, Color) = switch statement.status {
-        case .overdue: (L("Lewat jatuh tempo"), .appError)
-        case .unpaid, .partial: (L("Jatuh tempo %@", Self.dayMonth.string(from: statement.dueDate)), Color(hex: "C2410C"))
-        case .paid: (L("Terima kasih"), .appPrimary)
-        case .none: (upcoming ? L("Cetak %@", Self.dayMonth.string(from: statement.nextStatementDate)) : L("Belum ada tagihan"), .appTextSecondary)
-        }
-        return Button { payCard = card } label: {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L("Tagihan %@", month))
-                        .font(.app(13))
-                        .foregroundStyle(Color.appTextSecondary)
-                    Text(owes ? masked(upcoming ? statement.unbilled : statement.remaining) : statement.status == .paid ? L("Lunas") : "Rp0")
-                        .font(.app(20, weight: .semibold))
-                        .tracking(-0.3)
-                        .foregroundStyle(Color.appText)
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                }
-                Spacer(minLength: 8)
-                Text(status)
-                    .font(.app(13))
-                    .foregroundStyle(color)
-                    .multilineTextAlignment(.trailing)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color.appTextTertiary)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-            .background(Color(light: 0xF7F7F8, dark: 0x2A2A2A), in: RoundedRectangle(cornerRadius: 16))
-            .contentShape(RoundedRectangle(cornerRadius: 16))
-        }
-        .buttonStyle(PressScaleStyle())
-        .animation(.settle(0.4), value: statement.remaining + statement.unbilled)
-    }
-
-    /// A status row, not a switch: there is always one main wallet, so it can't be turned off. On another wallet,
-    /// tapping it opens the confirmation sheet.
-    private func mainRow(_ account: Account) -> some View {
-        let isMain = account.id == mainWalletID
-        return Button { if !isMain { makingMain = account } } label: {
-            HStack(spacing: 14) {
-                Image(systemName: isMain ? "star.fill" : "star").font(.system(size: 20))
-                    .foregroundStyle(isMain ? Color.appPrimary : Color.appTextSecondary).frame(width: 24)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(isMain ? L("Dompet default") : L("Jadikan dompet default")).font(.app(17)).foregroundStyle(Color.appText)
-                    if !isMain {
-                        Text("Dipilih otomatis saat mencatat transaksi").font(.app(13)).foregroundStyle(Color.appTextSecondary)
-                    }
-                }
-                Spacer(minLength: 8)
-                if isMain {
-                    Image(systemName: "checkmark").font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.appPrimary)
-                        .transition(.scale(scale: 0.4).combined(with: .opacity))
-                }
-            }
-            .frame(minHeight: 56)
-            .overlay(alignment: .bottom) { Rectangle().fill(Color.appBorder.opacity(0.5)).frame(height: 0.5) }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(RowPressStyle())
-        .disabled(isMain)
-        .animation(.spring(duration: 0.45, bounce: 0.35), value: isMain)
-        .sensoryFeedback(.success, trigger: isMain) { _, now in now }
-    }
-
     /// The main wallet, switched at once while a change is saving.
     private var mainWalletID: String? {
         pendingDefaultID ?? viewModel.accounts.first(where: \.isDefault)?.id
@@ -1010,7 +534,7 @@ struct AccountListView: View {
 
     /// Closes the detail first so the card settles back, then it leaves the list.
     private func archive(_ account: Account) {
-        closeDetail()
+        closePage()
         Task {
             try? await Task.sleep(for: .milliseconds(600))
             if await viewModel.toggleAccountArchive(id: account.id) {
@@ -1021,28 +545,13 @@ struct AccountListView: View {
 
     /// Closes the detail, then deletes the wallet; a wallet with transactions is archived instead (the sheet offers it).
     private func remove(_ account: Account) {
-        closeDetail()
+        closePage()
         Task {
             try? await Task.sleep(for: .milliseconds(600))
             if await viewModel.removeAccount(id: account.id) {
                 ToastCenter.shared.show(L("%@ dihapus", account.name))
             }
         }
-    }
-
-    private func makeDefault(_ account: Account) {
-        guard let userId = authViewModel.currentUser?.id else { return }
-        pendingDefaultID = account.id
-        Task {
-            await viewModel.setDefaultAccount(id: account.id, userId: userId)
-            pendingDefaultID = nil
-            NotificationCenter.default.post(name: .dataDidChange, object: nil)
-        }
-    }
-
-
-    private func masked(_ amount: Double) -> String {
-        isBalanceVisible ? amount.formattedAsCurrency() : "Rp" + hiddenAmount
     }
 
     private func walletDetail(_ account: Account) -> some View {
@@ -1658,22 +1167,6 @@ private struct ArchiveWalletSheet: View {
     }
 }
 
-/// "Jadikan <dompet> default?": names the wallet that stops being the main one.
-private struct MakeMainWalletSheet: View {
-    let name: String
-    let previous: String?
-    let onConfirm: () -> Void
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        SmartSheet(tone: .neutral, icon: "star", title: L("Jadikan %@ default?", name),
-                   message: previous.map { L("Transaksi baru memilih dompet ini lebih dulu. %@ tidak lagi jadi dompet default.", $0) }
-                       ?? L("Transaksi baru memilih dompet ini lebih dulu.")) {
-            SmartSheetFooter(primary: L("Jadikan default"), secondary: L("Batal"), onPrimary: onConfirm) { dismiss() }
-        }
-    }
-}
-
 /// "Hapus dompet ini?" from the open card's detail. A wallet with transactions can't be deleted, so it offers
 /// Arsipkan saja instead.
 private struct DeleteWalletSheet: View {
@@ -1741,33 +1234,6 @@ private struct FoldIcon: Shape {
                 p.addLines([CGPoint(x: 7, y: row.edge), CGPoint(x: 12, y: row.tip), CGPoint(x: 17, y: row.edge)]
                     .map { CGPoint(x: rect.minX + $0.x * unit, y: rect.minY + $0.y * unit) })
             }
-        }
-    }
-}
-
-/// A card whose bottom edge is either rounded (`edge` above 0) or, below 0, cut out around the rounded top of the card
-/// standing in front of it.
-private struct CardOutline: Shape {
-    var corner: CGFloat
-    var edge: CGFloat
-
-    var animatableData: AnimatablePair<CGFloat, CGFloat> {
-        get { .init(corner, edge) }
-        set { (corner, edge) = (newValue.first, newValue.second) }
-    }
-
-    func path(in rect: CGRect) -> Path {
-        let radius = min(abs(edge), rect.width / 2)
-        // both arcs leave the side `radius` away from the bottom line and meet it `radius` in from the side
-        let side = edge < 0 ? rect.maxY + radius : rect.maxY - radius
-        return Path { p in
-            p.move(to: CGPoint(x: rect.minX, y: max(side, rect.minY)))
-            p.addArc(tangent1End: rect.origin, tangent2End: CGPoint(x: rect.midX, y: rect.minY), radius: corner)
-            p.addArc(tangent1End: CGPoint(x: rect.maxX, y: rect.minY), tangent2End: CGPoint(x: rect.maxX, y: max(side, rect.minY)), radius: corner)
-            p.addLine(to: CGPoint(x: rect.maxX, y: side))
-            p.addArc(tangent1End: CGPoint(x: rect.maxX, y: rect.maxY), tangent2End: CGPoint(x: rect.midX, y: rect.maxY), radius: radius)
-            p.addArc(tangent1End: CGPoint(x: rect.minX, y: rect.maxY), tangent2End: CGPoint(x: rect.minX, y: side), radius: radius)
-            p.closeSubpath()
         }
     }
 }

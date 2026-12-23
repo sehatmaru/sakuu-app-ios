@@ -103,8 +103,6 @@ struct WalletStack: View {
 /// One wallet as the visible edge of its card: logo, name and amount. The next card covers the rest.
 struct WalletStrip: View {
     static let fullHeight: CGFloat = 82
-    /// The whole card in the detail; the light on a strip is the top of that card's.
-    static let cardHeight: CGFloat = 216
     static let radius: CGFloat = 20
 
     let account: Account
@@ -112,6 +110,8 @@ struct WalletStrip: View {
     let statement: CreditStatement?
     let isBalanceVisible: Bool
     var height = fullHeight
+    /// On the wallet's own page: no note and no amount beside the name.
+    var isNameOnly = false
 
     /// What needs saying about the wallet, the first that applies; most say nothing.
     static func note(for account: Account, isMain: Bool, statement: CreditStatement?) -> String? {
@@ -141,25 +141,27 @@ struct WalletStrip: View {
                         size: CGSize(width: 42, height: 26), radius: 7)
             VStack(alignment: .leading, spacing: 0) {
                 Text(account.name).font(.app(16, weight: .semibold)).tracking(-0.2)
-                if let note = Self.note(for: account, isMain: isMain, statement: statement) {
+                if !isNameOnly, let note = Self.note(for: account, isMain: isMain, statement: statement) {
                     Text(note).font(.app(12)).foregroundStyle(account.cardInk.opacity(0.85))
                 }
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .trailing, spacing: 0) {
-                Text(Self.money(account.balance, isVisible: isBalanceVisible)).font(.app(15, weight: .semibold))
-                if let limitLeft { Text(limitLeft).font(.app(12)).foregroundStyle(account.cardInk.opacity(0.85)) }
+            if !isNameOnly {
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text(Self.money(account.balance, isVisible: isBalanceVisible)).font(.app(15, weight: .semibold))
+                    if let limitLeft { Text(limitLeft).font(.app(12)).foregroundStyle(account.cardInk.opacity(0.85)) }
+                }
+                .monospacedDigit()
+                .fixedSize()
+                .layoutPriority(1)
             }
-            .monospacedDigit()
-            .fixedSize()
-            .layoutPriority(1)
         }
         .foregroundStyle(account.cardInk)
         .padding(.horizontal, 15)
         .frame(height: StackPlace.strip)
         .frame(height: height, alignment: .top)
-        .background(alignment: .top) { CardSurface.sweep.frame(height: Self.cardHeight) }
+        .background(alignment: .top) { CardSurface.sweep.frame(height: WalletFace.height) }
         .background(account.walletColor)
         .clipShape(shape)
         .background { UnevenRoundedRectangle(topLeadingRadius: Self.radius + 1.5, topTrailingRadius: Self.radius + 1.5).fill(Color.appBackground).padding(-1.5) }
@@ -224,7 +226,7 @@ private struct WalletPocket: View {
 }
 
 /// The cloth label of the default wallet, tucked behind its card.
-private struct DefaultWalletTag: View {
+struct DefaultWalletTag: View {
     /// How far it stands out above the card.
     static let rise: CGFloat = 17
 

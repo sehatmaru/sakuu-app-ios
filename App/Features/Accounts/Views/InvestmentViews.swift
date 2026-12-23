@@ -25,60 +25,6 @@ enum InvestmentUI {
     }
 }
 
-// MARK: - Detail (design 4)
-
-/// Under an open investment card: gain, capital, last update and the chart. The actions sit above, in the wallet's row.
-struct InvestmentDetailContent: View {
-    let account: Account
-    let transactions: [Transaction]
-    let isBalanceVisible: Bool
-
-    var body: some View {
-        let summary = InvestmentSummary(account: account, transactions: transactions)
-        let gainColor: Color = summary.gain > 0 ? .appPrimary : summary.gain < 0 ? .appError : .appTextSecondary
-        VStack(alignment: .leading, spacing: 0) {
-            Text("Untung/rugi").font(.app(13)).foregroundStyle(Color.appTextSecondary)
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(gainAmount(summary))
-                    .font(.app(28, weight: .semibold)).tracking(-0.6).monospacedDigit()
-                    .lineLimit(1).minimumScaleFactor(0.6)
-                    .foregroundStyle(gainColor)
-                if isBalanceVisible, let percent = summary.percent {
-                    Text(InvestmentSummary.percentText(percent, signed: true))
-                        .font(.app(13, weight: .semibold)).monospacedDigit()
-                        .foregroundStyle(gainColor)
-                        .padding(.horizontal, 10).frame(height: 26)
-                        .background(gainColor.opacity(0.12), in: Capsule())
-                }
-            }
-            .padding(.top, 3)
-
-            if let note = note(summary) {
-                HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: "info.circle").font(.system(size: 14)).padding(.top, 1)
-                    Text(note).font(.app(13)).lineSpacing(2)
-                }
-                .foregroundStyle(Color.appTextSecondary)
-                .padding(.top, 10)
-            }
-
-            InvestmentChartView(account: account, transactions: transactions, isBalanceVisible: isBalanceVisible)
-                .padding(.top, 18)
-        }
-    }
-
-    private func gainAmount(_ s: InvestmentSummary) -> String {
-        guard isBalanceVisible else { return "••••" }
-        return InvestmentUI.signed(s.gain) + abs(s.gain).formattedAsCurrency()
-    }
-
-    private func note(_ s: InvestmentSummary) -> String? {
-        if s.capital <= 0 { return L("Modal Rp0, jadi persen untung/rugi tidak ditampilkan.") }
-        if s.value <= 0 { return L("Nilai Rp0 berarti rugi 100% dari modal. Perbarui nilai jika ini keliru.") }
-        return nil
-    }
-}
-
 // MARK: - Grafik performa (Fitur 7 US1)
 
 /// Value (solid) and capital (dashed) over time, a dot at every change. Plain numbers only: no judgement words.
@@ -632,8 +578,6 @@ struct InvestmentHistoryView: View {
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.immediately)
         .fillsBehindKeyboard()
-        .navigationTitle("Riwayat")
-        .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             // The newest month opens; older ones start closed.
             guard !seeded else { return }

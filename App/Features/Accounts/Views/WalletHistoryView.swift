@@ -1,11 +1,62 @@
 import SwiftUI
 
-/// Pushes a wallet's full history (the plain `Account` route opens its edit page).
-struct WalletHistoryRoute: Hashable {
+/// Riwayat of any wallet as a sheet. Opening a transaction makes it full height.
+struct WalletHistorySheet: View {
     let account: Account
+    let statement: CreditStatement?
+    let transactions: [Transaction]
+    let categories: [Category]
+    let accounts: [Account]
+    let isBalanceVisible: Bool
+    @State private var detent = PresentationDetent.medium
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if account.isCreditCard {
+                    CardHistoryView(account: account, statement: statement, transactions: transactions, categories: categories,
+                                    accounts: accounts, isBalanceVisible: isBalanceVisible)
+                } else if account.isInvestment {
+                    InvestmentHistoryView(account: account, transactions: transactions, accounts: accounts, isBalanceVisible: isBalanceVisible)
+                } else {
+                    WalletHistoryView(account: account, transactions: transactions, categories: categories, accounts: accounts,
+                                      isBalanceVisible: isBalanceVisible)
+                }
+            }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                Text("Riwayat").font(.app(22, weight: .bold)).tracking(-0.3).foregroundStyle(Color.appText)
+                    .accessibilityAddTraits(.isHeader)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 24).padding(.top, 22).padding(.bottom, 8)
+                    .background(Color.appBackground)
+            }
+            .toolbar(.hidden, for: .navigationBar)
+            .onDisappear { detent = .large }
+        }
+        .presentationDetents([.medium, .large], selection: $detent)
+        .presentationDragIndicator(.visible)
+        .presentationBackground(Color.appBackground)
+    }
 }
 
-/// Every transaction on one wallet, newest first, grouped by day. Pushed from "Riwayat".
+extension [Transaction] {
+    /// What went in and out of one wallet this month; a card's charges count as out.
+    func monthFlow(of accountId: String, now: Date = Date()) -> (in: Double, out: Double) {
+        let calendar = Calendar.current
+        return filter { calendar.isDate($0.date, equalTo: now, toGranularity: .month) }
+            .reduce(into: (0.0, 0.0)) { flow, txn in
+                switch txn.type {
+                case .income, .cardPayment: flow.0 += txn.amount
+                case .expense: flow.1 += txn.amount
+                case .transfer:
+                    if txn.counterpartyAccountId == accountId { flow.0 += txn.amount } else { flow.1 += txn.amount }
+                case .adjustment: break
+                }
+            }
+    }
+}
+
+/// Every transaction on one wallet, newest first, grouped by day.
 struct WalletHistoryView: View {
     let account: Account
     let transactions: [Transaction]
@@ -16,21 +67,6 @@ struct WalletHistoryView: View {
     @State private var isEntered = false
 
     private var sorted: [Transaction] { transactions.newestFirst() }
-
-    /// What went in and out of this wallet this month; a card's charges count as out.
-    private var monthFlow: (in: Double, out: Double) {
-        let calendar = Calendar.current
-        return sorted.filter { calendar.isDate($0.date, equalTo: Date(), toGranularity: .month) }
-            .reduce(into: (0.0, 0.0)) { flow, txn in
-                switch txn.type {
-                case .income, .cardPayment: flow.0 += txn.amount
-                case .expense: flow.1 += txn.amount
-                case .transfer:
-                    if txn.counterpartyAccountId == account.id { flow.0 += txn.amount } else { flow.1 += txn.amount }
-                case .adjustment: break
-                }
-            }
-    }
 
     var body: some View {
         ScrollView {
@@ -55,8 +91,6 @@ struct WalletHistoryView: View {
         }
         .scrollIndicators(.hidden)
         .background(Color.appBackground)
-        .navigationTitle("Riwayat")
-        .navigationBarTitleDisplayMode(.inline)
         .task {
             try? await Task.sleep(for: .milliseconds(120))
             isEntered = true
@@ -65,7 +99,7 @@ struct WalletHistoryView: View {
 
     /// Design 1c: this month's two totals side by side in a soft box.
     private var header: some View {
-        let flow = monthFlow
+        let flow = transactions.monthFlow(of: account.id)
         let card = account.isCreditCard
         return HStack(spacing: 0) {
             flowLabel(card ? L("Terpakai bulan ini") : L("Keluar bulan ini"), flow.out, color: .appText)
