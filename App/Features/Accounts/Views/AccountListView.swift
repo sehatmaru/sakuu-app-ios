@@ -914,6 +914,8 @@ enum CardSurface {
     /// The soft light on a wallet's card, from the top left.
     static let sweep = LinearGradient(stops: [.init(color: .white.opacity(0.18), location: 0), .init(color: .white.opacity(0), location: 0.55)],
                                       startPoint: .topLeading, endPoint: .bottomTrailing)
+    /// Over the colour and the light, under the logo and the text: every card is a little dimmer in dark mode.
+    static let dim = Color(uiColor: UIColor { UIColor(white: 0, alpha: $0.userInterfaceStyle == .dark ? 0.1 : 0) })
 }
 
 /// White 46×30 box with the brand logo, or the type symbol in the card colour.

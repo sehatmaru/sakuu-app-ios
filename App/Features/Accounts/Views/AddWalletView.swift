@@ -216,6 +216,7 @@ struct AddWalletView: View {
         .foregroundStyle(isPicked && color.isLight ? Color(hex: "1C1C1E") : .white)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .frame(height: isPicked ? places.cardHeight : 130, alignment: .top)
+        .background(CardSurface.dim)
         .background { CardSurface.sweep }
         .background(color.animation(.easeOut(duration: 0.45), value: color))
         .clipShape(RoundedRectangle(cornerRadius: WalletStrip.radius))
@@ -272,12 +273,12 @@ struct AddWalletView: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { panelHeight = $0 }
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Color.appPocketText)
         .frame(maxWidth: .infinity)
         .frame(height: max(places.pocketHeight, 0), alignment: .top)
-        .background(Color.appPrimary)
+        .background(Color.appPocket)
         .overlay(alignment: .top) {
-            DashedLine().stroke(Color.appStitch, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [5, 4]))
+            DashedLine().stroke(Color.appPocketStitch, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [5, 4]))
                 .frame(height: 2).padding(.horizontal, 16).padding(.top, 9)
         }
         .clipShape(shape)
