@@ -12,6 +12,35 @@ struct PocketFace: View {
     @State private var stage = Intro.played ? 3 : 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    var body: some View {
+        PocketDrawing(level: level, stage: stage, size: size)
+            .accessibilityHidden(true)
+            .task { await wakeUp() }
+    }
+
+    private func wakeUp() async {
+        guard !Intro.played else { return }
+        Intro.played = true
+        guard !reduceMotion else { stage = 3; return }
+        let start = ContinuousClock.now
+        for (ms, next) in [(150, 1), (300, 2), (500, 3)] {
+            try? await Task.sleep(until: start + .milliseconds(ms), clock: .continuous)
+            stage = next
+        }
+    }
+}
+
+/// Only the drawing: which face, how awake, in which colours. `PocketFace` decides those from the score,
+/// `DraftsDoneView` from what happened to the drafts.
+struct PocketDrawing: View {
+    let level: FinancialHealth.Level?
+    /// 0 no face, 1 eyes shut, 2 eyes open, 3 the real expression.
+    let stage: Int
+    let size: CGFloat
+    /// nil = the colour of the level.
+    var color: Color?
+    var stitch = Color.white.opacity(0.6)
+
     private enum Eyes: CaseIterable { case shut, dots, happy }
 
     private var eyes: Eyes? {
@@ -27,12 +56,12 @@ struct PocketFace: View {
         let line = StrokeStyle(lineWidth: 3.8 * size / 52, lineCap: .round)
         ZStack {
             GridShape { Self.pocket(&$0) }
-                .fill(level?.color ?? Color.appTextTertiary)
+                .fill(color ?? level?.color ?? Color.appTextTertiary)
             GridShape { p in
                 p.move(to: CGPoint(x: 12.5, y: 13))
                 p.addLine(to: CGPoint(x: 45.5, y: 13))
             }
-            .stroke(.white.opacity(0.6), style: StrokeStyle(lineWidth: 2.2 * size / 52, dash: [4.5 * size / 52, 4 * size / 52]))
+            .stroke(stitch, style: StrokeStyle(lineWidth: 2.2 * size / 52, dash: [4.5 * size / 52, 4 * size / 52]))
 
             GridShape { p in
                 for x in [15.5, 33.5] { p.move(to: CGPoint(x: x, y: 24.5)); p.addLine(to: CGPoint(x: x + 9, y: 24.5)) }
@@ -60,19 +89,6 @@ struct PocketFace: View {
         }
         .frame(width: size, height: size)
         .animation(.settle(0.2), value: stage)
-        .accessibilityHidden(true)
-        .task { await wakeUp() }
-    }
-
-    private func wakeUp() async {
-        guard !Intro.played else { return }
-        Intro.played = true
-        guard !reduceMotion else { stage = 3; return }
-        let start = ContinuousClock.now
-        for (ms, next) in [(150, 1), (300, 2), (500, 3)] {
-            try? await Task.sleep(until: start + .milliseconds(ms), clock: .continuous)
-            stage = next
-        }
     }
 
     /// A curve like SVG's relative "q": from (x, y), control offset (cx, cy), ending `width` to the right.

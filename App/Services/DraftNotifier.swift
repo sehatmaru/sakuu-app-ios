@@ -28,6 +28,21 @@ enum DraftNotifier {
     /// Why an automation could not read anything. A Shortcuts automation runs in the background and its dialog is never shown.
     static func explain(title: String, body: String) async { await post(title: title, body: body, route: nil) }
 
+    /// Takes back every draft notification, shown or still waiting. Others stay, `explain` included: it has no route.
+    /// `isEmpty` is asked again right before removing, so the notification of a draft that just arrived survives.
+    static func clear(ifStill isEmpty: @MainActor () -> Bool) async {
+        let center = UNUserNotificationCenter.current()
+        let shown = await center.deliveredNotifications().map(\.request).filter(isAboutDrafts).map(\.identifier)
+        let waiting = await center.pendingNotificationRequests().filter(isAboutDrafts).map(\.identifier)
+        guard !(shown.isEmpty && waiting.isEmpty), await isEmpty() else { return }
+        center.removeDeliveredNotifications(withIdentifiers: shown)
+        center.removePendingNotificationRequests(withIdentifiers: waiting)
+    }
+
+    static func isAboutDrafts(_ request: UNNotificationRequest) -> Bool {
+        request.content.userInfo["route"] as? String == route
+    }
+
     private static func post(title: String, body: String, route: String?) async {
         let center = UNUserNotificationCenter.current()
         await NotificationManager.shared.requestPermissionIfNeeded()

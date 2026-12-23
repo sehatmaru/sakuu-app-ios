@@ -206,6 +206,10 @@ struct DesignGalleryView: View {
                         galleryButton("Buka sheet (filterSheet)") { showsSheet = true }
                         galleryButton("Buka dialog konfirmasi") { showsDialog = true }
                         galleryButton("Tampilkan toast") { ToastCenter.shared.show("Tersimpan") }
+                        galleryButton("Draf selesai, 3 tersimpan 1 diabaikan") { DraftsDone.shared.start(saved: 3, ignored: 1, toast: { ToastCenter.shared.show("Tersimpan") }, close: {}) }
+                        galleryButton("Draf selesai, 1 tersimpan") { DraftsDone.shared.start(saved: 1, ignored: 0, toast: nil, close: {}) }
+                        galleryButton("Draf selesai, semua diabaikan") { DraftsDone.shared.start(saved: 0, ignored: 2, toast: nil, close: {}) }
+                        galleryButton("Draf sudah habis dari notifikasi") { DraftsDone.shared.start(saved: 0, ignored: 0, toast: nil, close: {}) }
                     }
                 }
             }

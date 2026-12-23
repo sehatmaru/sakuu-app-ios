@@ -1263,6 +1263,16 @@
         }
       }
     },
+    "%lld diabaikan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ignored"
+          }
+        }
+      }
+    },
     "%lld dipakai": {
       "localizations": {
         "en": {
@@ -1879,6 +1889,16 @@
         }
       }
     },
+    "%lld tersimpan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld saved"
+          }
+        }
+      }
+    },
     "%lld transaksi": {
       "localizations": {
         "en": {
@@ -1944,9 +1964,21 @@
     "%lld transaksi tersimpan": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld transactions saved"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld transaction saved"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld transactions saved"
+                }
+              }
+            }
           }
         }
       }
@@ -4871,16 +4903,6 @@
         }
       }
     },
-    "Belum ada draf": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No drafts yet"
-          }
-        }
-      }
-    },
     "Belum ada ingatan": {
       "localizations": {
         "en": {
@@ -6839,16 +6861,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open Shortcuts, Automation tab"
-          }
-        }
-      }
-    },
-    "Buka Smart Tracker": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open Smart Tracker"
           }
         }
       }
@@ -10119,16 +10131,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "New draft"
-          }
-        }
-      }
-    },
-    "Draf baru muncul di sini saat Smart Tracker membacanya.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New drafts show up here when Smart Tracker reads them."
           }
         }
       }
@@ -23403,6 +23405,16 @@
         }
       }
     },
+    "Semua diabaikan, tidak ada yang dicatat.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All ignored, nothing was recorded."
+          }
+        }
+      }
+    },
     "Semua dompet": {
       "localizations": {
         "en": {
@@ -25019,6 +25031,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Doing well"
+          }
+        }
+      }
+    },
+    "Sudah beres": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All set"
           }
         }
       }
@@ -27273,6 +27295,16 @@
         }
       }
     },
+    "Tidak ada draf yang perlu dicek.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No drafts to check."
+          }
+        }
+      }
+    },
     "Tidak ada hasil": {
       "localizations": {
         "en": {
@@ -28391,16 +28423,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Transactions aren't deleted. Earlier periods' history is kept."
-          }
-        }
-      }
-    },
-    "Transaksi yang dicatat Smart Tracker dari ketikan, suara, Siri, bagikan teks, atau notifikasi akan muncul di sini untuk kamu cek.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transactions Smart Tracker logs from typing, voice, Siri, shared text or notifications show up here for you to check."
           }
         }
       }
@@ -30145,16 +30167,6 @@
         }
       }
     },
-    "diabaikan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ignored"
-          }
-        }
-      }
-    },
     "dibeli %@": {
       "localizations": {
         "en": {
@@ -30171,16 +30183,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "recorded by %@"
-          }
-        }
-      }
-    },
-    "disimpan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "saved"
           }
         }
       }

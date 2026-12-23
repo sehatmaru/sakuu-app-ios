@@ -76,7 +76,7 @@ struct DraftQueueView: View {
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focusedId: UUID?
 
-    /// Counted for "Semua sudah dicek".
+    /// Counted for the sentence on the last screen (`DraftsDone`).
     @State private var saved = 0
     @State private var ignored = 0
     @State private var saving: Set<UUID> = []
@@ -85,7 +85,11 @@ struct DraftQueueView: View {
     @State private var sheet: DraftSheet?
     @State private var showsSaveAll = false
     @State private var showsDeleteAll = false
-    @State private var errorMessage: String?
+    @State private var page = PageState()
+    /// The last card (or the whole stack, for Abaikan semua) stays drawn while it leaves for the pocket.
+    @State private var leaving: [StackItem] = []
+    @State private var leavesSaved = true
+    @State private var exitProgress: CGFloat = 0
 
     struct Failure {
         let isOffline: Bool
@@ -192,7 +196,9 @@ struct DraftQueueView: View {
         var id: UUID { switch self { case .notice(let n): n.id; case .draft(let d): d.id } }
     }
 
-    private var items: [StackItem] { store.notices.map(StackItem.notice) + queue.map(StackItem.draft) }
+    private var items: [StackItem] { leaving.isEmpty ? store.notices.map(StackItem.notice) + queue.map(StackItem.draft) : leaving }
+
+    private var isDone: Bool { store.drafts.isEmpty && store.notices.isEmpty }
 
     private var ready: [Draft] { queue.filter { $0.isComplete && !store.needsPeriodChoice($0) } }
 
@@ -370,7 +376,7 @@ struct DraftQueueView: View {
         // instead of the card being pushed up under the navigation bar.
         ZStack(alignment: .top) {
             VStack(spacing: 0) {
-                if !store.drafts.isEmpty || !store.notices.isEmpty {
+                if !items.isEmpty {
                     // The card is taller than the room left above the keyboard; pinned to the proposed size it overflows
                     // downward, instead of the whole page being centred and pushed up under the navigation bar.
                     GeometryReader { geo in
@@ -382,16 +388,14 @@ struct DraftQueueView: View {
                             }
                             .animation(.easeInOut(duration: 0.25), value: focusedId)
                     }
-                } else if saved + ignored == 0 {
-                    emptyQueue
-                } else {
-                    allChecked
                 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .fillsBehindKeyboard()
         .animation(.settle(0.4), value: store.drafts.map(\.id))
+        // outside the animation above, which would replace this one's timing
+        .modifier(LastCardExit(progress: exitProgress, isSaved: leavesSaved))
         .navigationTitle(L("Draf Transaksi"))
         .navigationBarTitleDisplayMode(.inline)
         .hidesSmartButton()
@@ -418,10 +422,13 @@ struct DraftQueueView: View {
                        title: L("Abaikan semua draf?"),
                        message: L("Semua %lld draf dari Smart Tracker akan dibuang. Transaksi yang sudah tersimpan tidak terpengaruh.", store.drafts.count),
                        confirmTitle: L("Abaikan semua")) { deleteAll() }
-        .confirmDialog(isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }),
-                       icon: "exclamationmark.triangle", title: L("Gagal"),
-                       message: errorMessage ?? "", confirmTitle: nil, cancelTitle: L("Tutup"))
+        // emptied by something other than Simpan or Abaikan (a notice read, a draft that expired); those two call `show` themselves
+        .onChange(of: isDone) { _, isDone in
+            if !isDone { leaving = []; exitProgress = 0 } else if leaving.isEmpty, saving.isEmpty { finish(toast: nil) }
+        }
+        .onDisappear { page.isOnScreen = false }
         .onAppear {
+            page.isOnScreen = true
             if let id = store.editRequest, store.drafts.contains(where: { $0.id == id }) {
                 store.editRequest = nil
                 sheet = DraftSheet(draftId: id, kind: .amount)
@@ -449,7 +456,7 @@ struct DraftQueueView: View {
                     .padding(.top, 10)
             }
 
-            if !queue.isEmpty {
+            if !items.isEmpty {
                 cardStack
                     .padding(.horizontal, 20)
                     .onChange(of: queue.map(\.id)) { old, new in keepFront(old, new) }
@@ -1196,58 +1203,6 @@ struct DraftQueueView: View {
         .accessibilityValue(f.isMissing ? "" : f.value)
     }
 
-    // MARK: Other screens
-
-    private var emptyQueue: some View {
-        VStack(spacing: 0) {
-            VStack(spacing: 10) {
-                Image(systemName: "tray").font(.system(size: 44, weight: .light)).foregroundStyle(Color.appTextTertiary).stFloat()
-                Text("Belum ada draf").font(.app(20, weight: .semibold))
-                Text("Transaksi yang dicatat Smart Tracker dari ketikan, suara, Siri, bagikan teks, atau notifikasi akan muncul di sini untuk kamu cek.")
-                    .font(.app(15)).foregroundStyle(Color.appTextSecondary).multilineTextAlignment(.center).frame(maxWidth: 300)
-            }
-            .frame(maxHeight: .infinity)
-            .stEnter(0)
-            PrimaryButton(title: L("Buka Smart Tracker")) {
-                SmartButtonGate.shared.opensBarOnShow = true
-                dismiss()
-            }
-            .padding(.horizontal, 24).padding(.bottom, 30)
-        }
-    }
-
-    /// Centred and quiet: a ring of ticks draws itself, then the check, then the words arrive one after another.
-    private var allChecked: some View {
-        VStack(spacing: 0) {
-            VStack(spacing: 0) {
-                CheckedRing().frame(width: 120, height: 120)
-                Text("Semua sudah dicek").font(.app(22, weight: .bold)).tracking(-0.3).padding(.top, 22).stEnter(8)
-                Text("Draf baru muncul di sini saat Smart Tracker membacanya.")
-                    .font(.app(15)).foregroundStyle(Color.appTextSecondary).multilineTextAlignment(.center)
-                    .frame(maxWidth: 280).padding(.top, 6).stEnter(10)
-                (Text("\(saved)").fontWeight(.semibold).foregroundStyle(Color.appPrimary) + Text(" " + L("disimpan"))
-                 + Text("   ·   ").foregroundStyle(Color.appTextTertiary)
-                 + Text("\(ignored)").fontWeight(.semibold).foregroundStyle(Color.appText) + Text(" " + L("diabaikan")))
-                    .font(.app(15)).foregroundStyle(Color.appBody).monospacedDigit().padding(.top, 18).stEnter(12)
-            }
-            .frame(maxHeight: .infinity)
-            PrimaryButton(title: L("Tutup")) {
-                dismiss()
-            }
-            .padding(.bottom, 30)
-        }
-        .padding(.horizontal, 24)
-        .transition(.opacity)
-    }
-
-    private func stat(_ value: Int, _ label: String, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("\(value)").font(.app(52, weight: .ultraLight)).tracking(-1.5).monospacedDigit().foregroundStyle(color)
-            Text(L(label)).font(.app(13)).foregroundStyle(Color.appTextSecondary)
-        }
-        .padding(.vertical, 18)
-    }
-
     // MARK: Sheets
 
     @ViewBuilder private func sheetContent(_ item: DraftSheet) -> some View {
@@ -1354,6 +1309,7 @@ struct DraftQueueView: View {
     }
 
     /// Urungkan: a saved transaction is removed again (balances go back) and its draft returns; an ignored draft just returns.
+    /// Also tapped on Beranda after this page is gone, so it only leans on the stores.
     private func undo(_ t: Toast) {
         Task {
             do {
@@ -1362,13 +1318,24 @@ struct DraftQueueView: View {
                 t.drafts.forEach { store.restore($0) }
                 if t.kind == .saved { saved -= t.drafts.count } else { ignored -= t.drafts.count }
             } catch {
-                errorMessage = FreeLimits.friendly(error).localizedDescription
+                ToastCenter.shared.show(FreeLimits.friendly(error).localizedDescription, icon: .error, duration: 3.8)
             }
         }
     }
 
+    /// The toast of the action that empties the queue waits until Beranda shows.
     private func show(_ t: Toast) {
-        ToastCenter.shared.show(t.text, icon: t.kind == .saved ? .success : .trash, undo: .init(run: { undo(t) }), duration: 6)
+        let toast = { ToastCenter.shared.show(t.text, icon: t.kind == .saved ? .success : .trash, undo: .init(run: { undo(t) }), duration: 6) }
+        guard isDone, page.isOnScreen else { return toast() }
+        leavesSaved = t.kind == .saved
+        // saved one by one, only the last card is still there; ignored together, the whole stack is
+        leaving = (leavesSaved ? Array(t.drafts.suffix(1)) : t.drafts.sorted { $0.createdAt > $1.createdAt }).map(StackItem.draft)
+        withAnimation(.linear(duration: 0.43)) { exitProgress = 1 }
+        finish(toast: toast)
+    }
+
+    private func finish(toast: (() -> Void)?) {
+        DraftsDone.shared.start(saved: saved, ignored: ignored, toast: toast, close: { dismiss() })
     }
 
     // MARK: Words
@@ -1436,32 +1403,30 @@ private struct NoSwipeBack: UIViewControllerRepresentable {
     func updateUIViewController(_ uiViewController: Host, context: Context) {}
 }
 
+/// Read by a save that finishes after the page has closed, when view state no longer answers.
+@MainActor
+private final class PageState {
+    var isOnScreen = false
+}
 
-/// The "all checked" mark: a ring of ticks draws itself, then the check mark, after the last card has gone.
-private struct CheckedRing: View {
-    @State private var on = false
+/// The last card leaving: saved, it lifts a little, shrinks and falls to the middle; ignored, it goes out to the left.
+private struct LastCardExit: ViewModifier, Animatable {
+    var progress: CGFloat
+    let isSaved: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private struct Tick: Shape {
-        func path(in rect: CGRect) -> Path {
-            var p = Path()
-            p.move(to: CGPoint(x: rect.minX + rect.width * 0.33, y: rect.minY + rect.height * 0.52))
-            p.addLine(to: CGPoint(x: rect.minX + rect.width * 0.46, y: rect.minY + rect.height * 0.65))
-            p.addLine(to: CGPoint(x: rect.minX + rect.width * 0.68, y: rect.minY + rect.height * 0.38))
-            return p
-        }
+    nonisolated var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
     }
 
-    var body: some View {
-        ZStack {
-            Circle().inset(by: 5).trim(from: 0, to: on ? 1 : 0)
-                .stroke(Color.appPrimary, style: StrokeStyle(lineWidth: 8, lineCap: .round, dash: [9, 4.8]))
-                .rotationEffect(.degrees(-90))
-                .animation(.easeOut(duration: 0.9).delay(0.25), value: on)
-            Tick().trim(from: 0, to: on ? 1 : 0)
-                .stroke(Color.appPrimary, style: StrokeStyle(lineWidth: 8, lineCap: .round, lineJoin: .round))
-                .animation(.easeOut(duration: 0.45).delay(1.0), value: on)
-        }
-        .onAppear { on = true }
-        .accessibilityHidden(true)
+    func body(content: Content) -> some View {
+        let lift = min(progress / 0.35, 1), fall = max(0, (progress - 0.35) / 0.65)
+        let still = reduceMotion || progress == 0
+        content
+            .scaleEffect(still || !isSaved ? 1 : 1 - 0.38 * lift - 0.42 * fall)
+            .rotationEffect(.degrees(still || isSaved ? 0 : -7 * progress * progress))
+            .offset(x: still || isSaved ? 0 : -430 * progress * progress, y: still || !isSaved ? 0 : -34 * lift + 58 * fall)
+            .opacity(reduceMotion || !isSaved ? 1 - progress : 1 - fall)
     }
 }

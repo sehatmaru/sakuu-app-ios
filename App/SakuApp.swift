@@ -113,6 +113,7 @@ struct RootView: View {
                 .zIndex(10)
             }
         }
+        .draftsDoneHost()
         .toastHost()
         .guestLinkDialogs()
         .workspaceHost()
