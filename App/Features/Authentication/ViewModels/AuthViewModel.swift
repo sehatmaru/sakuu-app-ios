@@ -448,15 +448,19 @@ final class AuthViewModel: ObservableObject {
         guestLinkStep = .beforeLogin
     }
 
-    /// "Tautkan akun" on the notice: closes it and points the guest to the buttons at the top of Profil.
-    func openProfileForLink() {
-        guestLinkStep = .none
-        profileLinkRequests += 1
+    /// "Tautkan akun" on the notice. After an Apple or Google button that account's sign-in opens. A feature that needs
+    /// an account has no provider picked yet, so it leads to those buttons at the top of Profil.
+    func confirmGuestLink() {
+        if guestLinkReason == .general {
+            continueGuestLink()
+        } else {
+            guestLinkStep = .none
+            profileLinkRequests += 1
+        }
     }
 
-    /// Legacy: the sheet used to open the Google screen straight from the notice.
-    /// "Lanjut" on the notice: the sheet closes first so the Google or Apple screen has a free window to open over.
-    func continueGuestLink() {
+    /// The sheet closes first so the Google or Apple screen has a free window to open over.
+    private func continueGuestLink() {
         guestLinkStep = .none
         Task {
             try? await Task.sleep(for: .milliseconds(450))
@@ -471,7 +475,7 @@ final class AuthViewModel: ObservableObject {
         return (OpenIDConnectCredentials(provider: .apple, idToken: apple.idToken, nonce: apple.nonce), email, apple.fullName)
     }
 
-    func linkToGuest() {
+    private func linkToGuest() {
         guard currentUser?.isGuest == true, !isLinking else { return }
         isLinking = true
         lastLinkAction = .link
@@ -547,7 +551,7 @@ final class AuthViewModel: ObservableObject {
     func retryLink() {
         guestLinkStep = .none
         switch lastLinkAction {
-        case .link: linkToGuest()
+        case .link: continueGuestLink()
         case .switchAccount: switchToExistingAccount()
         }
     }

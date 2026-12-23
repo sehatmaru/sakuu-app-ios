@@ -194,7 +194,7 @@ struct GuestLinkSheet: View {
         switch authViewModel.guestLinkStep {
         case .beforeLogin:
             SmartSheetFooter(primary: L("Tautkan akun"), secondary: L("Batal"),
-                             onPrimary: { authViewModel.openProfileForLink() }, onSecondary: { authViewModel.cancelSwitch() })
+                             onPrimary: { authViewModel.confirmGuestLink() }, onSecondary: { authViewModel.cancelSwitch() })
         case .emailUnverified, .failed:
             SmartSheetFooter(primary: L("Coba lagi"), secondary: L("Tutup"),
                              onPrimary: { authViewModel.retryLink() }, onSecondary: { authViewModel.cancelSwitch() })
