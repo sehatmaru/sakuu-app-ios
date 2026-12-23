@@ -2735,16 +2735,6 @@
         }
       }
     },
-    "Abaikan (%lld)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ignore (%lld)"
-          }
-        }
-      }
-    },
     "Abaikan draf": {
       "localizations": {
         "en": {
@@ -24493,16 +24483,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Save %lld, complete %lld later"
-          }
-        }
-      }
-    },
-    "Simpan (%lld)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save (%lld)"
           }
         }
       }

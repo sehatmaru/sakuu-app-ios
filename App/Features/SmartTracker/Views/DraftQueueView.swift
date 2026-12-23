@@ -96,6 +96,8 @@ struct DraftQueueView: View {
     @State private var leaving: [StackItem] = []
     @State private var leavesSaved = true
     @State private var exitProgress: CGFloat = 0
+    /// Cards on their way down after Simpan semua.
+    @State private var falling: Set<UUID> = []
 
     struct Failure {
         let isOffline: Bool
@@ -267,10 +269,12 @@ struct DraftQueueView: View {
                         .modifier(DraftCardSurface(depth: behind ? eff : Double(sink)))
                         .blur(radius: behind ? 2.5 * eff : 2.5 * sink)
                         .scaleEffect(behind ? 1 - 0.06 * eff : 1 - 0.06 * sink, anchor: .top)
-                        .opacity(out ? 0 : prev ? 1 : behind ? (eff > 2 ? 0 : 1 - 0.12 * eff) : front ? 1 - 0.12 * sink : 0)
+                        .opacity(out ? 0 : prev ? 1 : behind ? (eff > 2 ? 0 : 1 - 0.04 * eff) : front ? 1 - 0.04 * sink : 0)
                         .offset(x: prev ? drag - Self.cardWidth : front ? (drag > 0 ? 0 : drag) : out ? exitDir * 520 : behind ? drag * 0.08 * Double(rel) : -520,
                                 y: behind ? (eff > 2 ? -32 : -18 * eff) : -18 * sink)
-                        .zIndex(prev ? 7 : out ? 6 : front ? 5 : behind ? 4 - eff : 1)
+                        // Simpan semua: the saved cards drop one after another
+                        .modifier(LastCardExit(progress: falling.contains(d.id) ? 1 : 0, isSaved: true))
+                        .zIndex(falling.contains(d.id) ? 10 - Double(max(rel, 0)) : prev ? 7 : out ? 6 : front ? 5 : behind ? 4 - eff : 1)
                         .animation(dragging ? nil : Self.ease, value: drag)
                         .animation(Self.ease, value: pos)
                         .animation(Self.ease, value: exiting)
@@ -333,6 +337,16 @@ struct DraftQueueView: View {
         .modifier(LastCardExit(progress: exitProgress, isSaved: leavesSaved))
         .navigationTitle(L("Draf Transaksi"))
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if items.count > 7 {
+                ToolbarItem(placement: .principal) {
+                    VStack(spacing: 0) {
+                        Text(L("Draf Transaksi")).font(.app(17, weight: .semibold)).foregroundStyle(Color.appText)
+                        Text(L("%lld dari %lld", stackPosition + 1, items.count)).font(.app(12)).foregroundStyle(Color.appTextSecondary).monospacedDigit()
+                    }
+                }
+            }
+        }
         .hidesSmartButton()
         .background(NoSwipeBack())
         .onChange(of: sheet?.id) { focusedId = nil }
@@ -396,7 +410,7 @@ struct DraftQueueView: View {
             if !items.isEmpty {
                 cardStack
                     .padding(.horizontal, 20)
-                    .onChange(of: queue.map(\.id)) { old, new in keepFront(old, new) }
+                    .onChange(of: items.map(\.id)) { old, new in keepFront(old, new) }
                 // the marks sit halfway between the card and the bar below
                 Spacer(minLength: 0)
                 Group {
@@ -409,13 +423,15 @@ struct DraftQueueView: View {
 
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        // nothing can be changed while the cards are being saved and dropping
+        .allowsHitTesting(leaving.isEmpty)
         .pinnedFooter(separator: false) {
-            if store.drafts.count > 1 && focusedId == nil { bulkBar }
+            if store.drafts.count > 1 && focusedId == nil { bulkBar.allowsHitTesting(leaving.isEmpty) }
         }
     }
 
-    /// One mark per draft in the colour of its kind. The track slides so the front draft is centred; the front mark is the
-    /// tallest, the ones further away shrink and fade out.
+    /// One small pocket per card: full when the draft is complete, an outline while something is missing, grey when there is
+    /// nothing to record. The track slides so the front one is centred; the ones further away shrink and fade out.
     @State private var dotStart: Int?
 
     /// One gesture on the strip: a short touch jumps to the mark under the finger, a drag scrubs through the drafts, one
@@ -427,7 +443,7 @@ struct DraftQueueView: View {
                 swiping = true
                 let start = dotStart ?? stackPosition
                 dotStart = start
-                let target = min(max(start - Int((v.translation.width / 24).rounded()), 0), items.count - 1)
+                let target = min(max(start - Int((v.translation.width / Self.markStep).rounded()), 0), items.count - 1)
                 guard target != stackPosition else { return }
                 focusedId = nil
                 UISelectionFeedbackGenerator().selectionChanged()
@@ -439,44 +455,34 @@ struct DraftQueueView: View {
                 if scrubbed {
                     Task { try? await Task.sleep(for: .milliseconds(350)); swiping = false }
                 } else if abs(v.translation.width) <= 8, abs(v.translation.height) <= 12 {
-                    // a tap: the strip's first mark sits at width/2 - 24 * position - 12
-                    let k = Int(((v.startLocation.x - width / 2 + 24 * CGFloat(stackPosition) + 12) / 24).rounded(.down))
+                    // a tap: the strip's first mark sits at width/2 - step * position - step/2
+                    let k = Int(((v.startLocation.x - width / 2) / Self.markStep + CGFloat(stackPosition) + 0.5).rounded(.down))
                     if k >= 0 && k < items.count && abs(k - stackPosition) <= 3 { commit(step: k - stackPosition) }
                 }
             }
     }
 
+    private static let markStep: CGFloat = 28
+
     private var pageDots: some View {
-        let sizes: [(CGFloat, CGFloat)] = [(22, 30), (16, 22), (12, 18), (9, 14)]
-        let n = items.count, pos = stackPosition
+        let sizes: [CGFloat] = [26, 20, 15, 11]
+        let n = items.count, pos = stackPosition, step = Self.markStep
         let curve = Animation.timingCurve(0.22, 0.9, 0.25, 1, duration: 0.45)
         return GeometryReader { geo in
             HStack(spacing: 0) {
-                ForEach(Array(items.enumerated()), id: \.element.id) { k, d in
+                ForEach(Array(items.enumerated()), id: \.element.id) { k, item in
                     let dist = abs(k - pos)
-                    let size = dist < sizes.count ? sizes[dist] : (8, 12)
-                    RoundedRectangle(cornerRadius: dist == 0 ? 6 : 4)
-                        .fill(itemColor(d))
-                        .frame(width: size.0, height: size.1)
+                    mark(item, width: sizes[min(dist, 3)])
                         .opacity(dist > 3 ? 0 : dist == 0 ? 1 : 0.55)
-                        .overlay(alignment: .topTrailing) {
-                            // a draft that still lacks something wears the same amber as its dashed card
-                            if case .draft(let draft) = d, !draft.isComplete, dist <= 3 {
-                                Image(systemName: "exclamationmark.circle.fill").font(.system(size: 11, weight: .bold))
-                                    .foregroundStyle(Color.stWarn)
-                                    .background(Color.appBackground, in: Circle())
-                                    .offset(x: 5, y: -5)
-                            }
-                        }
-                        .frame(width: 24, height: 44)
+                        .frame(width: step, height: 44)
                         .accessibilityElement()
-                        .accessibilityLabel(itemTitle(d))
+                        .accessibilityLabel(itemTitle(item))
                         .accessibilityAddTraits(.isButton)
                         .accessibilityAction { commit(step: k - pos) }
                 }
             }
-            .frame(width: CGFloat(n) * 24, alignment: .leading)
-            .offset(x: geo.size.width / 2 - 24 * CGFloat(pos) - 12)
+            .frame(width: CGFloat(n) * step, alignment: .leading)
+            .offset(x: geo.size.width / 2 - step * CGFloat(pos) - step / 2)
             .animation(curve, value: pos)
             .frame(width: geo.size.width, alignment: .leading)
             .contentShape(Rectangle())
@@ -488,17 +494,47 @@ struct DraftQueueView: View {
         .accessibilityLabel(L("%lld dari %lld", pos + 1, n))
     }
 
+    @ViewBuilder private func mark(_ item: StackItem, width: CGFloat) -> some View {
+        let line = 5 * width / 64
+        let color: Color? = switch item {
+        case .notice: .appTextTertiary
+        case .draft(let d): rescanEmpty.contains(d.id) ? .appTextTertiary : d.isComplete ? .appPrimary : nil
+        }
+        Group {
+            if let color {
+                PocketOutline().fill(color)
+            } else {
+                PocketOutline().stroke(Color.appTextSecondary, style: StrokeStyle(lineWidth: line, dash: [11 * width / 64, 8 * width / 64]))
+            }
+        }
+        .frame(width: width, height: width * 60 / 64)
+    }
+
+    /// Both ask first. With nothing complete the green one stays, pale, and says why.
     private var bulkBar: some View {
-        SmartSheetFooter(primary: L("Simpan (%lld)", ready.count), isEnabled: !ready.isEmpty,
-                         secondary: L("Abaikan (%lld)", store.drafts.count),
-                         onPrimary: { showsSaveAll = true }) { showsDeleteAll = true }
+        HStack(spacing: 12) {
+            Button { showsDeleteAll = true } label: {
+                Text(L("Abaikan semua")).font(.app(16, weight: .medium)).foregroundStyle(Color.appTextSecondary)
+                    .lineLimit(1).frame(height: 50).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            Spacer(minLength: 0)
+            Button {
+                if ready.isEmpty { ToastCenter.shared.show(L("Belum ada draf yang lengkap"), icon: .error) } else { showsSaveAll = true }
+            } label: {
+                Text(L("Simpan semua (%lld)", ready.count))
+                    .font(.app(17, weight: .semibold)).monospacedDigit().lineLimit(1)
+                    .foregroundStyle(ready.isEmpty ? Color.appPrimaryText : .white)
+                    .padding(.horizontal, 26)
+                    .frame(minWidth: 150).frame(height: 50)
+                    .background(ready.isEmpty ? Color.appPrimary.opacity(0.12) : .appPrimary, in: Capsule())
+            }
+            .buttonStyle(PressScaleStyle())
+        }
+        .animation(.easeOut(duration: 0.3), value: ready.isEmpty)
     }
 
     // MARK: Card
-
-    private func headerColor(_ d: Draft) -> Color {
-        rescanEmpty.contains(d.id) ? Self.noticeGray : d.kindColor
-    }
 
     private func load() async {
         async let reference: Void = store.refreshReferenceData(userId: userId)
@@ -615,13 +651,6 @@ struct DraftQueueView: View {
         switch item {
         case .draft(let d): AnyView(card(d))
         case .notice(let n): AnyView(noticeCard(n))
-        }
-    }
-
-    private func itemColor(_ item: StackItem) -> Color {
-        switch item {
-        case .draft(let d): headerColor(d)
-        case .notice: Self.noticeGray
         }
     }
 
@@ -779,13 +808,16 @@ struct DraftQueueView: View {
     }
 
     private func saveAllComplete() {
-        let items = Array(ready.reversed())
+        let batch = Array(ready.reversed())
         showsSaveAll = false
+        focusedId = nil
+        // the stack stands still until everything is saved, then the saved cards drop together
+        leaving = items
         Task {
             var done: [Draft] = []
             var ids: [String] = []
-            for d in items {
-                saving.insert(d.id)
+            saving.formUnion(batch.map(\.id))
+            for d in batch {
                 do {
                     if let id = try await store.save(d, userId: userId) { ids.append(id) }
                     done.append(d)
@@ -793,13 +825,32 @@ struct DraftQueueView: View {
                 } catch {
                     failures[d.id] = Failure(error)
                 }
-                saving.remove(d.id)
             }
-            if !done.isEmpty {
-                show(Toast(text: done.count > 1 ? L("%lld transaksi tersimpan", done.count) : Self.savedText(done[0].kind),
-                           drafts: done, transactionIds: ids, kind: .saved))
-            }
+            let last = await drop(Set(done.map(\.id)))
+            saving.subtract(batch.map(\.id))
+            if done.isEmpty { return }
+            show(Toast(text: done.count > 1 ? L("%lld transaksi tersimpan", done.count) : Self.savedText(done[0].kind),
+                       drafts: done, transactionIds: ids, kind: .saved), last: last)
         }
+    }
+
+    /// The saved cards in view fall 0.09 s apart, front one first, and the stack closes over them. When nothing is left the
+    /// last of them is returned instead: it falls into the pocket.
+    private func drop(_ done: Set<UUID>) async -> StackItem? {
+        let pos = stackPosition
+        var cards = leaving.enumerated().filter { done.contains($1.id) && ($0 >= pos && $0 <= pos + 2) }.map(\.element)
+        if cards.isEmpty { cards = leaving.filter { done.contains($0.id) }.suffix(1) }
+        let last = isDone ? cards.popLast() : nil
+        if page.isOnScreen, !cards.isEmpty {
+            for card in cards {
+                withAnimation(.linear(duration: 0.43)) { _ = falling.insert(card.id) }
+                try? await Task.sleep(for: .milliseconds(90))
+            }
+            try? await Task.sleep(for: .milliseconds(isDone ? 250 : 350))
+        }
+        withAnimation(Self.ease) { leaving = last.map { [$0] } ?? [] }
+        falling = []
+        return last
     }
 
     private func ignore(_ d: Draft) {
@@ -833,12 +884,12 @@ struct DraftQueueView: View {
     }
 
     /// The toast of the action that empties the queue waits until Beranda shows.
-    private func show(_ t: Toast) {
+    private func show(_ t: Toast, last: StackItem? = nil) {
         let toast = { ToastCenter.shared.show(t.text, icon: t.kind == .saved ? .success : .trash, undo: .init(run: { undo(t) }), duration: 6) }
         guard isDone, page.isOnScreen else { return toast() }
         leavesSaved = t.kind == .saved
         // saved one by one, only the last card is still there; ignored together, the whole stack is
-        leaving = (leavesSaved ? Array(t.drafts.suffix(1)) : t.drafts.sorted { $0.createdAt > $1.createdAt }).map(StackItem.draft)
+        leaving = last.map { [$0] } ?? (leavesSaved ? Array(t.drafts.suffix(1)) : t.drafts.sorted { $0.createdAt > $1.createdAt }).map(StackItem.draft)
         withAnimation(.linear(duration: 0.43)) { exitProgress = 1 }
         finish(toast: toast)
     }
