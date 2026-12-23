@@ -245,8 +245,8 @@ struct AccountListView: View {
             .onAppear { openReminderTarget(); openRequestedCard() }
             .fullScreenCover(isPresented: $showAddWallet) {
                 if let userId = authViewModel.currentUser?.id {
-                    AddWalletView(isLimited: { FreeLimits.isWalletLimited($0, in: viewModel.accounts, isPlus: plus.isPlus) },
-                                  nameTaken: { name, type in viewModel.isNameTaken(name, type: type) }) { wallet in
+                    AddWalletView(form: WalletForm { name, type in viewModel.isNameTaken(name, type: type) },
+                                  isLimited: { FreeLimits.isWalletLimited($0, in: viewModel.accounts, isPlus: plus.isPlus) }) { wallet in
                         let success = await viewModel.addAccount(
                             name: wallet.name, type: wallet.type, openingBalance: wallet.balance, icon: wallet.icon,
                             userId: userId, creditLimit: wallet.creditLimit, dueDate: wallet.dueDate,

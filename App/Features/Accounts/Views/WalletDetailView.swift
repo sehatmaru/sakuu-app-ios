@@ -301,17 +301,25 @@ struct DefaultWalletStar: View {
     @Bindable var draft: WalletDraft
 
     var body: some View {
-        let isOn = draft.current.isDefault
-        Button {
+        WalletStarButton(isOn: draft.current.isDefault) {
             // a pick that is not saved yet can be taken back
             if draft.saved.isDefault { ToastCenter.shared.show(L("Pilih dompet lain untuk menggantinya")) } else { draft.current.isDefault.toggle() }
-        } label: {
+        }
+        .disabled(draft.isSaving)
+    }
+}
+
+struct WalletStarButton: View {
+    let isOn: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
             Image(systemName: isOn ? "star.fill" : "star").font(.system(size: 20))
                 .foregroundStyle(isOn ? Color.appPrimary : .appText)
                 .frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(draft.isSaving)
         .sensoryFeedback(.selection, trigger: isOn)
         .accessibilityLabel(L("Dompet default"))
         .accessibilityAddTraits(isOn ? .isSelected : [])

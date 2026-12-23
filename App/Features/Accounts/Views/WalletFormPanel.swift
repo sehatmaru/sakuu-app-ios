@@ -1,0 +1,203 @@
+import SwiftUI
+
+/// What the pocket holds for the question on screen.
+struct WalletFormPanel: View {
+    @Bindable var form: WalletForm
+    /// How tall it may get; the rows move closer on a small phone.
+    let room: CGFloat
+    let onDone: () -> Void
+
+    private static let top: CGFloat = 32
+    private static let bottom: CGFloat = 22
+
+    var body: some View {
+        VStack(spacing: 0) {
+            switch form.step {
+            case .provider: logos
+            case .name: naming
+            case .amount: figures
+            default: EmptyView()
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, Self.top)
+        .padding(.bottom, Self.bottom)
+        .disabled(form.isMovingOn || form.isSaving)
+    }
+
+    /// The height of one of `count` rows in what `rest` leaves of the room.
+    private func row(_ count: Int, rest: CGFloat, from least: CGFloat, to most: CGFloat) -> CGFloat {
+        min(max((room - Self.top - Self.bottom - rest) / CGFloat(count), least), most)
+    }
+
+    // MARK: Logos
+
+    private static let tile = CGSize(width: 74, height: 46)
+
+    private var logos: some View {
+        tiles(count: form.providers.count + 1) { index in
+            if index < form.providers.count {
+                let icon = form.providers[index]
+                tile(WalletForm.label(of: icon)) { form.pick(icon) } plate: {
+                    if UIImage(named: icon.id) != nil {
+                        LogoTile(logo: icon.id, size: Self.tile, radius: 13)
+                    } else {
+                        plate(.white) {
+                            Image(systemName: icon.id == "emas" ? "dollarsign.circle" : icon.category.cardSymbol)
+                                .font(.system(size: 20, weight: .medium)).foregroundStyle(icon.color)
+                        }
+                    }
+                }
+            } else {
+                tile(L("Lainnya")) { form.pickOther() } plate: {
+                    plate(.white.opacity(0.14)) { Image(systemName: "plus").font(.system(size: 18, weight: .medium)) }
+                }
+            }
+        }
+    }
+
+    private func plate(_ fill: Color, @ViewBuilder symbol: () -> some View) -> some View {
+        RoundedRectangle(cornerRadius: 13).fill(fill).frame(width: Self.tile.width, height: Self.tile.height).overlay(content: symbol)
+    }
+
+    private func tile(_ name: String, action: @escaping () -> Void, @ViewBuilder plate: () -> some View) -> some View {
+        Button(action: action) {
+            VStack(spacing: 8) {
+                plate()
+                Text(name).font(.app(14)).lineLimit(1).frame(height: 18)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressScaleStyle())
+    }
+
+    private func tiles<Cell: View>(count: Int, @ViewBuilder cell: @escaping (Int) -> Cell) -> some View {
+        let rows = (count + 2) / 3
+        let gap = rows < 2 ? 22 : row(rows - 1, rest: CGFloat(rows) * 72, from: 8, to: 22)
+        return grid(count: count, columns: 3, spacing: gap, cell: cell)
+    }
+
+    private func grid<Cell: View>(count: Int, columns: Int, spacing: CGFloat = 0, @ViewBuilder cell: @escaping (Int) -> Cell) -> some View {
+        Grid(horizontalSpacing: 0, verticalSpacing: spacing) {
+            ForEach(0..<(count + columns - 1) / columns, id: \.self) { row in
+                GridRow {
+                    ForEach(row * columns..<min((row + 1) * columns, count), id: \.self) { cell($0) }
+                }
+            }
+        }
+    }
+
+    // MARK: Name and colour
+
+    @ViewBuilder private var naming: some View {
+        if form.type == .cash {
+            Grid(horizontalSpacing: 10, verticalSpacing: 10) {
+                ForEach([0, 2], id: \.self) { first in
+                    GridRow {
+                        ForEach(WalletForm.cashNames[first..<first + 2], id: \.self) { name in
+                            pill(name, isOn: form.cashName == name, height: 44) { form.pickCashName(name) }
+                        }
+                    }
+                }
+            }
+            .padding(.bottom, 28)
+        }
+        colors.padding(.bottom, 30)
+        doneButton(L("Lanjut"))
+    }
+
+    private var colors: some View {
+        HStack(spacing: 0) {
+            ForEach(form.type == .investment ? WalletForm.investmentSwatches : WalletForm.swatches, id: \.self) { hex in
+                let isOn = form.color == hex
+                Button { form.color = hex } label: {
+                    Circle().fill(Color(hex: hex))
+                        .overlay { Circle().strokeBorder(.white.opacity(0.45), lineWidth: 1.5) }
+                        .frame(width: 40, height: 40)
+                        .background { if isOn { Circle().stroke(.white, lineWidth: 2).padding(-3) } }
+                        .frame(maxWidth: .infinity)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(WalletColorSheet.name(hex))
+                .accessibilityAddTraits(isOn ? .isSelected : [])
+            }
+        }
+        .padding(.horizontal, -5)
+        .sensoryFeedback(.selection, trigger: form.color)
+    }
+
+    // MARK: Figures
+
+    @ViewBuilder private var figures: some View {
+        quickAmounts.padding(.bottom, 10)
+        keys
+        doneButton(form.step == .limit ? L("Lanjut") : form.type == .investment && form.amount == 0 ? L("Lewati") : L("Simpan"))
+            .padding(.top, 10)
+    }
+
+    private var quickAmounts: some View {
+        HStack(spacing: 8) {
+            ForEach(form.quickAmounts, id: \.self) { value in
+                pill(Double(value).abbreviatedRupiah(), isOn: false, height: 38) { form.figure = value }
+            }
+        }
+    }
+
+    private var keys: some View {
+        // the pills, the button and what is between them
+        let height = row(4, rest: 38 + 10 + 10 + 52, from: 48, to: 60)
+        return grid(count: NumberPad.keys.count, columns: 3) { index in
+            let key = NumberPad.keys[index]
+            Button { if let next = NumberPad.apply(key, to: form.figure) { form.figure = next } } label: {
+                Group {
+                    if key == "del" { Image(systemName: "delete.left").font(.system(size: 21)) } else { Text(verbatim: key).font(.app(25)) }
+                }
+                .frame(maxWidth: .infinity).frame(height: height)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PressFadeStyle())
+            .accessibilityLabel(key == "del" ? L("Hapus") : key)
+        }
+        .padding(.horizontal, -4)
+    }
+
+    // MARK: Buttons
+
+    private func pill(_ title: String, isOn: Bool, height: CGFloat, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(.app(height > 40 ? 16 : 15, weight: isOn ? .semibold : .medium)).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.8)
+                .padding(.horizontal, 6)
+                .foregroundStyle(isOn ? Color.appPrimaryText : .white)
+                .frame(maxWidth: .infinity).frame(height: height)
+                .background(.white.opacity(isOn ? 1 : 0.13), in: Capsule())
+        }
+        .buttonStyle(PressScaleStyle())
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+        // green on white in dark too
+        .environment(\.colorScheme, .light)
+    }
+
+    private func doneButton(_ title: String) -> some View {
+        Button(action: onDone) {
+            ZStack {
+                if form.isSaving { ProgressView().tint(.appPrimaryText) } else { Text(title).font(.app(17, weight: .semibold)) }
+            }
+            .foregroundStyle(Color.appPrimaryText)
+            .frame(maxWidth: .infinity).frame(height: 52)
+            .background(.white, in: Capsule())
+            .opacity(form.canContinue ? 1 : 0.4)
+        }
+        .buttonStyle(PressScaleStyle())
+        .disabled(!form.canContinue)
+        .environment(\.colorScheme, .light)
+    }
+}
+
+private struct PressFadeStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.4 : 1)
+    }
+}

@@ -25,7 +25,7 @@ struct WalletColorSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     static func swatches(for type: Account.AccountType) -> [String] {
-        type == .investment ? AddWalletView.investmentSwatches : AddWalletView.swatches
+        type == .investment ? WalletForm.investmentSwatches : WalletForm.swatches
     }
 
     static func name(_ hex: String?) -> String {
