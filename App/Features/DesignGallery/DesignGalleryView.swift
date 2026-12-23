@@ -39,6 +39,10 @@ struct DesignGalleryView: View {
     }
 
     /// The same twenty days with Rp400 rb spent a day and one bill still to come: enough, or not.
+    private static let wallets = [("BCA", "bca", 1_951_111.0), ("BNI", "bni", 32_134), ("Mandiri", "mandiri", -399_389)].map { name, icon, amount in
+        Account(id: name, name: name, type: .bank, icon: icon, isArchived: false, isDefault: false, openingBalance: amount, creditLimit: nil, dueDate: nil)
+    }
+
     private static func balance(_ now: Double) -> BalanceCourse {
         let period = course(0).interval
         let days = (0..<20).map { BalanceCourse.Entry(date: period.start.addingTimeInterval(Double($0) * 86_400), amount: -400_000) }
@@ -149,6 +153,15 @@ struct DesignGalleryView: View {
                 section("Grafik saldo") {
                     VStack(spacing: 24) {
                         ForEach([12_000_000.0, 4_000_000], id: \.self) { BalanceCourseChart(course: Self.balance($0), isVisible: true) }
+                    }
+                }
+                section("Kantong dompet") {
+                    VStack(spacing: 18) {
+                        ForEach([true, false], id: \.self) { isOpen in
+                            WalletStack(type: .bank, accounts: Self.wallets, mainID: "BCA", isOpen: isOpen, isBalanceVisible: true,
+                                        statement: { _ in nil }, onToggle: {}, onOpen: { _ in })
+                                .padding(.top, 14)
+                        }
                     }
                 }
                 section("Arus kas") {

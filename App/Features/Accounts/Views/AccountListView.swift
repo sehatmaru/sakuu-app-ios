@@ -23,8 +23,8 @@ struct AccountListView: View {
         self.startsAdding = startsAdding
         _path = path
     }
-    @AppStorage("isBalanceVisible") private var isBalanceVisibleStorage = true
-    @State private var isBalanceVisible = true
+    /// Follows the eye on Beranda.
+    @AppStorage("isBalanceVisible") private var isBalanceVisible = true
     @State private var showAddWallet = false
     @ObservedObject private var plus = PlusStore.shared
     @State private var accountTransactions: [String: [Transaction]] = [:]
@@ -48,7 +48,7 @@ struct AccountListView: View {
     @State private var detailScrollPosition = ScrollPosition(edge: .top)
     /// Last opened card, keeps the detail content filled while it fades out.
     @State private var lastSelectedID: String?
-    @State private var cardTops = CardTops()
+    @State private var stackTops = StackTops()
     @State private var transferFrom: Account?
     /// Perbarui nilai for an investment wallet.
     @State private var updatingValue: Account?
@@ -75,22 +75,17 @@ struct AccountListView: View {
     /// Rolls the hero's numbers in; replayed when the page opens and when a card closes.
     @State private var odometerOn = false
 
-    /// Card positions kept outside view state so scrolling doesn't re-render the screen.
-    private final class CardTops {
-        var values: [String: CGFloat] = [:]
+    /// Stack positions kept outside view state so scrolling doesn't re-render the screen.
+    private final class StackTops {
+        var values: [Account.AccountType: CGFloat] = [:]
     }
 
     private static let space = "dompet"
     // Detail layout from design 5a, in points.
     private let detailCardTop: CGFloat = 8
-    /// How much of the bottom pile peeks above the tab bar.
-    private let pileVisible: CGFloat = 40
-    private let pileStep: CGFloat = 8
     private let cardAnimation = Animation.timingCurve(0.2, 0.9, 0.25, 1, duration: 0.54)
 
     private let cardHeight: CGFloat = 216
-    /// Visible strip of a card covered by the next one in a closed stack.
-    private let stripHeight: CGFloat = 56
 
     private struct WalletGroup: Identifiable {
         let type: Account.AccountType
@@ -144,6 +139,8 @@ struct AccountListView: View {
                 .scrollShift(scrollShift, total: scrolledBack)
             }
             .scrollDisabled(isOverlayOn)
+            .allowsHitTesting(!isOverlayOn)
+            .accessibilityHidden(isOverlayOn)
 
             if isOverlayOn {
                 detailOverlay
@@ -210,10 +207,8 @@ struct AccountListView: View {
             }
             .refreshable { await runRefresh { await refreshWallets() } }
             .onAppear {
-                isBalanceVisible = isBalanceVisibleStorage
                 if startsAdding { showAddWallet = true }
             }
-            .onChange(of: isBalanceVisibleStorage) { _, newValue in isBalanceVisible = newValue }
             // The open wallet was deleted or archived (e.g. from Ubah): close its overlay instead of
             // leaving a blank page on top of the list.
             .onChange(of: allCards.map(\.id)) { _, ids in
@@ -532,12 +527,12 @@ struct AccountListView: View {
     private func groupSection(_ group: WalletGroup) -> some View {
         let isOpen = !closedTypes.contains(group.type)
         return WalletStack(type: group.type, accounts: group.accounts, mainID: mainWalletID, isOpen: isOpen, isBalanceVisible: isBalanceVisible,
+                    liftedID: isOverlayOn ? lastSelectedID : nil,
                     statement: { viewModel.statement(for: $0, transactions: accountTransactions[$0.id] ?? []) },
                     onToggle: { toggle(group) }, onOpen: openDetail)
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).minY } action: { [cardTops] top in
-                for (index, account) in group.accounts.enumerated() { cardTops.values[account.id] = top + CGFloat(index) * StackPlace.strip }
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).minY } action: { [stackTops] top in
+                stackTops.values[group.type] = top
             }
-            .opacity(isOverlayOn ? 0.001 : 1)
             .padding(.horizontal, 24)
             // the default wallet's label stands out above its card
             .padding(.top, group.accounts.first?.id == mainWalletID ? 32 : 18)
@@ -579,7 +574,7 @@ struct AccountListView: View {
 
     // MARK: Wallet detail
 
-    /// All active cards in page order; the overlay animates every one of them.
+    /// All active cards in page order.
     private var allCards: [Account] { groups.flatMap(\.accounts) }
 
     private func openDetail(_ account: Account) {
@@ -589,46 +584,67 @@ struct AccountListView: View {
         isOverlayOn = true // the overlay's onAppear lifts the card
     }
 
-    private func select(_ id: String) {
-        lastSelectedID = id
-        selectedID = selectedID == id ? nil : id
-        if selectedID == nil { closeDetail() }
-    }
-
     private func closeDetail() {
         selectedID = nil
         playOdometer(after: 0.45)
-        let settle = 0.54 + Double(allCards.count) * 0.03
-        DispatchQueue.main.asyncAfter(deadline: .now() + settle) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.57) {
             if selectedID == nil { isOverlayOn = false }
         }
     }
 
-    private func cardLayout(_ account: Account, index: Int, cards: [Account], pileTop: CGFloat) -> (y: CGFloat, scale: CGFloat, z: Double, delay: Double) {
-        guard let selected = selectedID else {
-            // Back to the card's spot in its stack.
-            let y = cardTops.values[account.id] ?? pileTop + 200
-            return (y, 1, Double(index), Double(cards.count - 1 - index) * 0.03)
+    /// The tapped card between its strip in the stack and the full card under the header. Its bottom edge follows the
+    /// card or pocket in front of it, so nothing jumps when it takes over from the strip and hands back to it.
+    @ViewBuilder
+    private func liftedCard(_ account: Account, isUp: Bool) -> some View {
+        if let group = groups.first(where: { $0.type == account.type }),
+           let index = group.accounts.firstIndex(where: { $0.id == account.id }) {
+            let isOpen = !closedTypes.contains(group.type)
+            let isLast = index == group.accounts.count - 1
+            let place = StackPlace(index: index, count: group.accounts.count, leadsWithMain: group.accounts.first?.id == mainWalletID, isOpen: isOpen)
+            // the one in front starts 1.5 higher, with its outline
+            let outline = CardOutline(corner: isUp ? 22 : WalletStrip.radius, edge: isUp ? 22 : -(isLast ? 15.5 : WalletStrip.radius + 1.5))
+            ZStack(alignment: .top) {
+                WalletStrip(account: account, isMain: account.id == mainWalletID,
+                            statement: viewModel.statement(for: account, transactions: accountTransactions[account.id] ?? []),
+                            isBalanceVisible: isBalanceVisible)
+                WalletCard(account: account, showsStripAmount: false, isBalanceVisible: isBalanceVisible,
+                           isMain: account.id == mainWalletID, investmentPill: investmentPill(for: account),
+                           investmentFacts: isUp ? investmentFacts(for: account) : [])
+                    .frame(height: cardHeight)
+                    .opacity(isUp ? 1 : 0)
+            }
+            .frame(height: isUp ? cardHeight : (isOpen ? StackPlace.strip : StackPlace.peek) - 1.5, alignment: .top)
+            .clipShape(outline)
+            .background {
+                outline.stroke(Color.appBackground, lineWidth: 3).opacity(isUp ? 0 : 1)
+                outline.fill(account.walletColor)
+                    .shadow(color: .black.opacity(isUp ? 0.08 : 0), radius: 1, y: 1)
+                    .shadow(color: .black.opacity(isUp ? 0.28 : 0), radius: 15, y: 14)
+            }
+            .scaleEffect(isUp ? 1 : place.scale, anchor: .top)
+            .opacity(isUp || place.isShown ? 1 : 0)
+            .padding(.horizontal, 24)
+            .offset(y: isUp ? detailCardTop - detailScrollY : (stackTops.values[group.type] ?? 0) + place.y)
+            .animation(cardAnimation, value: selectedID)
+            // an open card lets drags through, so the page scrolls from anywhere
+            .allowsHitTesting(false)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint(L("Tutup detail"))
         }
-        if account.id == selected { return (detailCardTop, 1, 100, 0) }
-        let k = Double(cards.filter { $0.id != selected }.firstIndex { $0.id == account.id } ?? 0)
-        return (pileTop + CGFloat(k) * pileStep, 0.9 + CGFloat(k) * 0.02, 10 + k, 0.04 + k * 0.03)
     }
 
-    /// Design 5a: the page fades to white, the tapped card lifts under the header, the others
-    /// drop into a pile at the bottom (tap one to switch), and the detail fades in under the card.
+    /// Design 5a: the page fades out, the tapped card lifts under the header, and the detail fades in under it.
     private var detailOverlay: some View {
         let shown = selectedID != nil
-        let cards = allCards
-        return GeometryReader { geo in
-            let pileTop = geo.size.height - geo.safeAreaInsets.bottom - pileVisible
+        let card = allCards.first { $0.id == (selectedID ?? lastSelectedID) }
+        return GeometryReader { _ in
             ZStack(alignment: .top) {
                 Color.appBackground
                     .ignoresSafeArea()
                     .opacity(shown ? 1 : 0)
                     .animation(.easeOut(duration: 0.26), value: shown)
 
-                if let account = cards.first(where: { $0.id == (selectedID ?? lastSelectedID) }) {
+                if let account = card {
                     let contentTop = detailCardTop + cardHeight + 20
                     // The whole page scrolls: the card is positioned over a spacer and follows the scroll offset.
                     ScrollView {
@@ -636,7 +652,7 @@ struct AccountListView: View {
                             // the card floats above this spacer with hit testing off, so a tap lands here and the page still scrolls
                             Color.clear.frame(height: contentTop)
                                 .contentShape(Rectangle())
-                                .onTapGesture { if shown { select(account.id) } }
+                                .onTapGesture { if shown { closeDetail() } }
                             detailContent(account, isOpen: shown)
                                 .padding(.horizontal, 24)
                                 .padding(.bottom, 122)
@@ -658,33 +674,9 @@ struct AccountListView: View {
                     .allowsHitTesting(shown)
                 }
 
-                ForEach(Array(cards.enumerated()), id: \.element.id) { index, account in
-                    let layout = cardLayout(account, index: index, cards: cards, pileTop: pileTop)
-                    WalletCard(
-                        account: account,
-                        showsStripAmount: false,
-                        isBalanceVisible: isBalanceVisible,
-                        // An open card keeps its usage bar; the pile doesn't need it.
-                        showsUsage: !shown || account.id == selectedID,
-                        isMain: account.id == mainWalletID,
-                        investmentPill: investmentPill(for: account),
-                        investmentFacts: shown && account.id == selectedID ? investmentFacts(for: account) : []
-                    )
-                    .frame(height: cardHeight)
-                    .scaleEffect(layout.scale, anchor: .top)
-                    .padding(.horizontal, 24)
-                    .offset(y: layout.y - (shown && account.id == selectedID ? detailScrollY : 0))
-                    .opacity(shown && account.id != selectedID ? 0 : 1)
-                    .zIndex(layout.z)
-                    .animation(cardAnimation.delay(layout.delay), value: selectedID)
-                    .onTapGesture { if shown && account.id == selectedID { select(account.id) } }
-                    // an open card lets drags through, so the page scrolls from anywhere
-                    .allowsHitTesting(!shown)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityHint(selectedID == account.id ? L("Tutup detail") : L("Buka dompet"))
-                }
+                if let account = card { liftedCard(account, isUp: shown) }
 
-                if shown, let account = cards.first(where: { $0.id == selectedID }) {
+                if shown, let account = card {
                     SmartSheetFooter(primary: L("Ubah"), ink: true, secondary: L("Tutup"),
                                      onPrimary: { path.append(account) }) { closeDetail() }
                         .padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 24)
@@ -1746,6 +1738,33 @@ private struct FoldIcon: Shape {
                 p.addLines([CGPoint(x: 7, y: row.edge), CGPoint(x: 12, y: row.tip), CGPoint(x: 17, y: row.edge)]
                     .map { CGPoint(x: rect.minX + $0.x * unit, y: rect.minY + $0.y * unit) })
             }
+        }
+    }
+}
+
+/// A card whose bottom edge is either rounded (`edge` above 0) or, below 0, cut out around the rounded top of the card
+/// standing in front of it.
+private struct CardOutline: Shape {
+    var corner: CGFloat
+    var edge: CGFloat
+
+    var animatableData: AnimatablePair<CGFloat, CGFloat> {
+        get { .init(corner, edge) }
+        set { (corner, edge) = (newValue.first, newValue.second) }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let radius = min(abs(edge), rect.width / 2)
+        // both arcs leave the side `radius` away from the bottom line and meet it `radius` in from the side
+        let side = edge < 0 ? rect.maxY + radius : rect.maxY - radius
+        return Path { p in
+            p.move(to: CGPoint(x: rect.minX, y: max(side, rect.minY)))
+            p.addArc(tangent1End: rect.origin, tangent2End: CGPoint(x: rect.midX, y: rect.minY), radius: corner)
+            p.addArc(tangent1End: CGPoint(x: rect.maxX, y: rect.minY), tangent2End: CGPoint(x: rect.maxX, y: max(side, rect.minY)), radius: corner)
+            p.addLine(to: CGPoint(x: rect.maxX, y: side))
+            p.addArc(tangent1End: CGPoint(x: rect.maxX, y: rect.maxY), tangent2End: CGPoint(x: rect.midX, y: rect.maxY), radius: radius)
+            p.addArc(tangent1End: CGPoint(x: rect.minX, y: rect.maxY), tangent2End: CGPoint(x: rect.minX, y: side), radius: radius)
+            p.closeSubpath()
         }
     }
 }

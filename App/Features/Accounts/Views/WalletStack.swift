@@ -144,7 +144,7 @@ struct WalletStrip: View {
                 }
             }
             .lineLimit(1)
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .trailing, spacing: 0) {
                 Text(Self.money(account.balance, isVisible: isBalanceVisible)).font(.app(15, weight: .semibold))
                 if let limitLeft { Text(limitLeft).font(.app(12)).foregroundStyle(account.cardInk.opacity(0.85)) }
