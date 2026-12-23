@@ -73,4 +73,29 @@ final class BudgetCourseTests: XCTestCase {
         XCTAssertEqual(tx("a", 1, day(12, 1), note: "Uniqlo\nOne District").shortName, "Uniqlo One District")
         XCTAssertEqual(tx("a", 1, day(12, 1), note: String(repeating: "x", count: 60)).shortName?.count, 40)
     }
+
+    /// What one expense did to the budget: "went over" falls on the same one as "over since".
+    func testShare() {
+        let first = tx("first", 900, day(12, 1)), tips = tx("tips", 200, day(12, 14, hour: 9)), late = tx("late", 5, day(12, 14, hour: 20))
+        let c = course([late, tips, first])
+        XCTAssertEqual(c.share(of: first)?.line, .uses(percent: 90))
+        XCTAssertEqual(c.share(of: tips)?.line, .tips(percent: 20))
+        XCTAssertEqual(c.tipping?.id, "tips")
+        XCTAssertEqual(c.share(of: late)?.line, .alreadyOver(100))
+        XCTAssertEqual(c.share(of: tips)?.before, 900)
+    }
+
+    func testShareEdges() {
+        let full = tx("full", 1_000, day(12, 1)), next = tx("next", 50, day(12, 2))
+        XCTAssertEqual(course([next, full]).share(of: full)?.line, .uses(percent: 100))
+        XCTAssertEqual(course([next, full]).share(of: next)?.line, .alreadyUsedUp)
+        XCTAssertEqual(course([tx("small", 9, day(12, 1))]).share(of: tx("small", 9, day(12, 1)))?.line, .uses(percent: 0))
+        XCTAssertNil(course([full], limit: 0).share(of: full))
+        // several at the same moment count in the order of the list, newest first
+        let same = [tx("b", 300, day(12, 3)), tx("a", 200, day(12, 3))]
+        XCTAssertEqual(course(same).share(of: same[0])?.before, 200)
+        XCTAssertEqual(course(same).share(of: same[1])?.before, 0)
+        // edited but not loaded again yet: the new amount and date count, not the listed ones
+        XCTAssertEqual(course([next, full]).share(of: tx("full", 400, day(12, 5)))?.before, 50)
+    }
 }

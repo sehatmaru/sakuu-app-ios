@@ -2469,5 +2469,13 @@
   "%lld diabaikan": "%lld ignored",
   "Semua diabaikan, tidak ada yang dicatat.": "All ignored, nothing was recorded.",
   "Sudah beres": "All set",
-  "Tidak ada draf yang perlu dicek.": "No drafts to check."
+  "Tidak ada draf yang perlu dicek.": "No drafts to check.",
+  "Memakai %1$@ dari budget %2$@.": "Used %1$@ of the %2$@ budget.",
+  "Memakai %1$@, lalu %2$@.": "Used %1$@, and %2$@.",
+  "budgetnya lewat": "went over budget",
+  "kurang dari 1%": "less than 1%",
+  "Budget sudah lewat %1$@ sebelum ini.": "Already over budget by %1$@ before this.",
+  "Budget sudah habis sebelum ini.": "The budget was already used up before this.",
+  "Ubah transaksi": "Edit transaction",
+  "Hapus transaksi": "Delete transaction"
 }

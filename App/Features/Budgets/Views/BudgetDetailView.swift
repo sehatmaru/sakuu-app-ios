@@ -135,6 +135,11 @@ struct BudgetDetailView: View {
             }
         }
         .task { if history == nil { await loadHistory() } }
+        // a transaction deleted or put back is seen here at once, not when the server has it
+        .onReceive(TransactionStore.shared.$transactions.dropFirst()) { rows in
+            let store = TransactionStore.shared
+            if store.isComplete, store.userId != nil { viewModel.show(rows) }
+        }
         .onReceive(viewModel.$allExpenseTransactions.dropFirst()) { rebuildPast($0) }
         .fullScreenCover(isPresented: $showAdjust) {
             if let live {
@@ -155,8 +160,8 @@ struct BudgetDetailView: View {
         .confirmDialog(isPresented: $failed, icon: "exclamationmark.triangle", title: L("Gagal menyimpan"),
                        message: L("Perubahan budget belum tersimpan. Coba lagi."), confirmTitle: nil, cancelTitle: L("Tutup"))
         .sheet(item: $detailTransaction) { txn in
-            TransactionDetailView(transaction: txn, categories: [category], accounts: viewModel.accounts, isEditable: false, isSheet: true)
-                .adaptiveSheet()
+            TransactionDetailView(transaction: txn, categories: viewModel.categories, accounts: viewModel.accounts,
+                                  isEditable: !WorkspaceStore.shared.activeBlocksWriting, course: course)
         }
     }
 

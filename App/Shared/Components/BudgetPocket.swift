@@ -12,6 +12,8 @@ struct BudgetPocket: View {
     var duration: Double = 0.5
     /// A filled grey pocket: nothing chosen yet, or a category without a budget.
     var isPlain = false
+    /// What was left before one expense, 0...1: the part it took stays visible as a paler band above the level.
+    var usedFrom: Double?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -20,9 +22,12 @@ struct BudgetPocket: View {
             if isPlain { face(ink: .appTextSecondary, stitch: .appBorder, fill: .appFill) }
             Group {
                 face(ink: color, stitch: color.opacity(0.55), fill: color.opacity(0.13))
+                PocketOutline().fill(color.opacity(0.3))
+                    .mask(alignment: .bottom) { Rectangle().frame(height: level(usedFrom ?? 0)) }
+                    .opacity(usedFrom == nil ? 0 : 1)
                 // the same pocket in full colour, cut off at the level, so the icon stays readable where the level crosses it
                 face(ink: .white, stitch: .white.opacity(0.6), fill: color)
-                    .mask(alignment: .bottom) { Rectangle().frame(height: 2 + 56 * min(max(left ?? 0, 0), 1)) }
+                    .mask(alignment: .bottom) { Rectangle().frame(height: level(left ?? 0)) }
             }
             // kept while there is no amount, so the level rises from empty with the first one
             .opacity(left == nil || isPlain ? 0 : 1)
@@ -37,6 +42,8 @@ struct BudgetPocket: View {
         .frame(width: width, height: width * 60 / 64)
         .accessibilityHidden(true)
     }
+
+    private func level(_ value: Double) -> CGFloat { 2 + 56 * min(max(value, 0), 1) }
 
     private func face(ink: Color, stitch: Color, fill: Color) -> some View {
         ZStack {

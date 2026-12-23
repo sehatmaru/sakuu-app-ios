@@ -6583,6 +6583,26 @@
         }
       }
     },
+    "Budget sudah habis sebelum ini.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The budget was already used up before this."
+          }
+        }
+      }
+    },
+    "Budget sudah lewat %1$@ sebelum ini.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already over budget by %1$@ before this."
+          }
+        }
+      }
+    },
     "Budget sudah lewat %@.": {
       "localizations": {
         "en": {
@@ -12225,6 +12245,16 @@
         }
       }
     },
+    "Hapus transaksi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete transaction"
+          }
+        }
+      }
+    },
     "Hapus transaksi gaji ini.": {
       "localizations": {
         "en": {
@@ -17261,6 +17291,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Forgetting a memory doesn't change transactions already saved."
+          }
+        }
+      }
+    },
+    "Memakai %1$@ dari budget %2$@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used %1$@ of the %2$@ budget."
+          }
+        }
+      }
+    },
+    "Memakai %1$@, lalu %2$@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used %1$@, and %2$@."
           }
         }
       }
@@ -29157,6 +29207,16 @@
         }
       }
     },
+    "Ubah transaksi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit transaction"
+          }
+        }
+      }
+    },
     "Uji coba": {
       "localizations": {
         "en": {
@@ -30077,6 +30137,16 @@
         }
       }
     },
+    "budgetnya lewat": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "went over budget"
+          }
+        }
+      }
+    },
     "bulan": {
       "localizations": {
         "en": {
@@ -30453,6 +30523,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "coffee 25k gopay"
+          }
+        }
+      }
+    },
+    "kurang dari 1%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "less than 1%"
           }
         }
       }

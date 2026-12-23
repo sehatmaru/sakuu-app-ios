@@ -125,6 +125,7 @@ struct DesignGalleryView: View {
                         BudgetPocket(icon: "book", left: 0.45, color: .appPrimary)
                         BudgetPocket(icon: "car", left: 0.12, color: .appWarning)
                         BudgetPocket(icon: "bag", left: 0, color: .appError)
+                        BudgetPocket(icon: "bag", left: 0.3, color: .appPrimary, usedFrom: 0.55)
                         BudgetPocket(left: 0.6, color: .appPrimary, width: 36)
                         BudgetPocket(left: nil, color: .appPrimary, width: 52)
                         BudgetPocket(icon: "tag", left: 0, color: .appPrimary, width: 50, isPlain: true)
