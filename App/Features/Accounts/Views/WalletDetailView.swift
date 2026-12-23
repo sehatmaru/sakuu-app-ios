@@ -70,11 +70,10 @@ struct WalletDetailView: View {
         .scrollBounceBehavior(.always)
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar.pullFade(pull, from: 0.55, to: 1) }
-        // the list has left the screen by then
+        // behind the keyboard too; the list has left the screen by then
         .background { Color.appBackground.ignoresSafeArea().pullFade(pull, from: 0.7, to: 0.72) }
         .animation(.settle(0.35), value: draft.isDirty)
         .animation(.settle(0.3), value: nameFocused)
-        .fillsBehindKeyboard()
         .sheet(item: $sheet) { sheet in
             switch sheet {
             case .history:

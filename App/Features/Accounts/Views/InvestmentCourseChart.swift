@@ -9,10 +9,10 @@ struct InvestmentCourseChart: View {
 
     private static let height: CGFloat = 116
 
-    /// nil when there is no line to draw. Of changes at the same moment the last one counts.
+    /// nil when there is no line to draw. Of changes on the same day the last one counts.
     init?(series: InvestmentSeries) {
         points = series.points.reduce(into: []) { list, point in
-            if list.last?.date == point.date { list.removeLast() }
+            if let last = list.last, Calendar.current.isDate(last.date, inSameDayAs: point.date) { list.removeLast() }
             list.append(point)
         }
         guard points.count >= 2 else { return nil }

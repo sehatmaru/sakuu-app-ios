@@ -1,5 +1,23 @@
 import SwiftUI
 
+/// A title over a few rows with nothing to confirm, exactly as tall as they are.
+private struct FittedSheet<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title).font(.app(22, weight: .bold)).tracking(-0.3)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.horizontal, 24).padding(.top, 22).padding(.bottom, 8)
+            content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .foregroundStyle(Color.appText)
+        .filterSheet()
+    }
+}
+
 /// Colour of a cash or investment wallet: one row of swatches, seen on the card at once.
 struct WalletColorSheet: View {
     let type: Account.AccountType
@@ -26,7 +44,7 @@ struct WalletColorSheet: View {
     }
 
     var body: some View {
-        PickerSheet(title: L("Warna"), actionTitle: nil, onDone: {}) {
+        FittedSheet(title: L("Warna")) {
             HStack(spacing: 0) {
                 ForEach(Self.swatches(for: type), id: \.self) { hex in
                     let isOn = color?.uppercased() == hex
@@ -91,7 +109,7 @@ struct CardFiguresSheet: View {
     }
 
     var body: some View {
-        PickerSheet(title: title, actionTitle: nil, onDone: {}) {
+        FittedSheet(title: title) {
             VStack(spacing: 0) {
                 ForEach(figures) { figure in
                     Button { open = figure } label: {
@@ -117,11 +135,11 @@ struct CardFiguresSheet: View {
             case .billed: amount(.billed, \.billed)
             case .running: amount(.running, \.running)
             case .statementDay:
-                PickerSheet(title: L("Tanggal cetak tagihan"), actionTitle: nil, onDone: {}) {
+                FittedSheet(title: L("Tanggal cetak tagihan")) {
                     DayGrid(day: $edit.statementDay, note: L("Belanja setelah tanggal ini masuk ke tagihan bulan berikutnya."))
                 }
             case .dueDay:
-                PickerSheet(title: L("Jatuh tempo"), actionTitle: nil, onDone: {}) {
+                FittedSheet(title: L("Jatuh tempo")) {
                     DayGrid(day: $edit.dueDay, note: L("Tagihan dicatat sebagai utang dan tidak mengurangi total saldo."))
                 }
             }

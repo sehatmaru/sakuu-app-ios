@@ -45,6 +45,10 @@ struct AccountListView: View {
     private enum SaveError { case nameTaken, failed }
     /// Goes to true as its page opens and to false as it starts to close.
     @State private var isPageUp = false
+    /// The header's right side and title follow the page: they fade out, change while nothing shows, and fade in.
+    @State private var isBarOnPage = false
+    @State private var isBarFading = false
+    @State private var barTask: Task<Void, Never>?
     /// The clock of `WalletPull`: 0 in the list, 1 with the page open.
     @State private var pull: CGFloat = 0
     @State private var deleting: Account?
@@ -181,6 +185,7 @@ struct AccountListView: View {
                 self.openID = nil
                 isPageUp = false
                 pull = 0
+                setBar(onPage: false)
                 playOdometer(after: 0.3)
             }
             .task {
@@ -271,27 +276,35 @@ struct AccountListView: View {
         .withoutGlass()
         ToolbarItem(placement: .principal) {
             Text("Detail wallet").font(.app(17, weight: .semibold)).foregroundStyle(Color.appText).accessibilityAddTraits(.isHeader)
-                .opacity(isPageUp ? 1 : 0)
-                .animation(pageBarFade, value: isPageUp)
-                .accessibilityHidden(!isPageUp)
+                .opacity(isBarOnPage && !isBarFading ? 1 : 0)
+                .animation(.easeOut(duration: 0.15), value: isBarFading)
+                .accessibilityHidden(!isBarOnPage)
         }
         ToolbarItem(placement: .topBarTrailing) {
-            ZStack(alignment: .trailing) {
-                if isPageUp {
-                    if let draft, let account = allCards.first(where: { $0.id == openID }), !account.isCreditCard, !account.isInvestment {
-                        DefaultWalletStar(draft: draft).transition(.opacity)
-                    }
-                } else {
-                    listActions.transition(.opacity)
+            Group {
+                if !isBarOnPage {
+                    listActions.transition(.identity)
+                } else if let draft, let account = allCards.first(where: { $0.id == openID }), !account.isCreditCard, !account.isInvestment {
+                    DefaultWalletStar(draft: draft).transition(.identity)
                 }
             }
-            .animation(pageBarFade, value: isPageUp)
+            .opacity(isBarFading ? 0 : 1)
+            .animation(.easeOut(duration: 0.15), value: isBarFading)
         }
         .withoutGlass()
     }
 
-    /// The page's title and star wait for the card.
-    private var pageBarFade: Animation { isPageUp && !reduceMotion ? .easeOut(duration: 0.25).delay(0.33) : .easeOut(duration: 0.15) }
+    /// On the way up the page's title waits for the card.
+    private func setBar(onPage: Bool, animated: Bool = true) {
+        barTask?.cancel()
+        guard animated else { (isBarOnPage, isBarFading) = (onPage, false); return }
+        isBarFading = true
+        barTask = Task {
+            try? await Task.sleep(for: .seconds(onPage && !reduceMotion ? 0.33 : 0.15))
+            guard !Task.isCancelled else { return }
+            (isBarOnPage, isBarFading) = (onPage, false)
+        }
+    }
 
     private var listActions: some View {
         HStack(spacing: 0) {
@@ -507,6 +520,7 @@ struct AccountListView: View {
         guard openID == nil else { return }
         draft = WalletDraft(edit(of: account))
         isPageUp = true
+        setBar(onPage: true, animated: animated)
         // a page that travels starts from its stack once it is on screen
         pull = animated && !reduceMotion ? 0 : 1
         withAnimation(animated && reduceMotion ? .easeOut(duration: 0.2) : nil) { openID = account.id }
@@ -538,6 +552,7 @@ struct AccountListView: View {
     private func closePage() {
         guard isPageUp else { return }
         isPageUp = false
+        setBar(onPage: false)
         guard !reduceMotion else {
             withAnimation(.easeOut(duration: 0.2)) { openID = nil }
             playOdometer(after: 0.1)
