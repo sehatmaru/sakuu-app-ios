@@ -30,7 +30,14 @@ struct AccountListView: View {
     @State private var accountTransactions: [String: [Transaction]] = [:]
     @State private var categories: [Category] = []
     @State private var cachedUserId: String?
-    @State private var openGroups: Set<Account.AccountType> = []
+    /// The types whose cards are pushed into their pocket; the rest, new types included, are open.
+    @State private var closedTypes = Set((UserDefaults.standard.string(forKey: Self.closedTypesKey) ?? "")
+        .split(separator: ",").compactMap { Account.AccountType(rawValue: String($0)) })
+    private static let closedTypesKey = "closedWalletTypes"
+    /// Keeps the tapped pocket in place while the cards above it go in.
+    @State private var scrollShift = ScrollShift()
+    @State private var scrolledBack: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The detail overlay is on screen (also while cards fly back into their stacks).
     @State private var isOverlayOn = false
     /// Card lifted to the top; nil while the overlay opens or closes.
@@ -134,6 +141,7 @@ struct AccountListView: View {
                 }
                 .padding(.bottom, 40)
                 .animation(.easeInOut(duration: 0.3), value: viewModel.hasLoadedOnce)
+                .scrollShift(scrollShift, total: scrolledBack)
             }
             .scrollDisabled(isOverlayOn)
 
@@ -500,9 +508,10 @@ struct AccountListView: View {
     // MARK: Stacks
 
     private func groupSection(_ group: WalletGroup) -> some View {
-        WalletStack(type: group.type, accounts: group.accounts, mainID: mainWalletID, isBalanceVisible: isBalanceVisible,
+        let isOpen = !closedTypes.contains(group.type)
+        return WalletStack(type: group.type, accounts: group.accounts, mainID: mainWalletID, isOpen: isOpen, isBalanceVisible: isBalanceVisible,
                     statement: { viewModel.statement(for: $0, transactions: accountTransactions[$0.id] ?? []) },
-                    onToggle: {}, onOpen: openDetail)
+                    onToggle: { toggle(group) }, onOpen: openDetail)
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).minY } action: { [cardTops] top in
                 for (index, account) in group.accounts.enumerated() { cardTops.values[account.id] = top + CGFloat(index) * StackPlace.strip }
             }
@@ -530,10 +539,20 @@ struct AccountListView: View {
         updatingValue = account
     }
 
-    private func setGroup(_ type: Account.AccountType, open: Bool) {
-        withAnimation(.timingCurve(0.2, 0.9, 0.25, 1, duration: 0.46)) {
-            if open { openGroups.insert(type) } else { openGroups.remove(type) }
+    /// Closing takes the page back by the height the cards leave behind, so the pocket stays under the finger.
+    private func toggle(_ group: WalletGroup) {
+        let count = group.accounts.count
+        let isClosing = !closedTypes.contains(group.type)
+        setClosed(closedTypes.symmetricDifference([group.type]),
+                  scrollingBack: isClosing ? StackPlace.pocketTop(count: count, isOpen: true) - StackPlace.pocketTop(count: count, isOpen: false) : 0)
+    }
+
+    private func setClosed(_ types: Set<Account.AccountType>, scrollingBack distance: CGFloat) {
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .timingCurve(0.22, 1.08, 0.32, 1, duration: 0.5)) {
+            closedTypes = types
+            scrolledBack += min(distance, scrollShift.offset)
         }
+        UserDefaults.standard.set(types.map(\.rawValue).sorted().joined(separator: ","), forKey: Self.closedTypesKey)
     }
 
     // MARK: Wallet detail
@@ -561,12 +580,6 @@ struct AccountListView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + settle) {
             if selectedID == nil { isOverlayOn = false }
         }
-    }
-
-    /// Whether a card shows its amount on the top strip in its stack.
-    private func showsStrip(_ account: Account) -> Bool {
-        guard let group = groups.first(where: { $0.type == account.type }) else { return false }
-        return !openGroups.contains(group.type) && group.accounts.last?.id != account.id
     }
 
     private func cardLayout(_ account: Account, index: Int, cards: [Account], pileTop: CGFloat) -> (y: CGFloat, scale: CGFloat, z: Double, delay: Double) {
@@ -627,7 +640,7 @@ struct AccountListView: View {
                     let layout = cardLayout(account, index: index, cards: cards, pileTop: pileTop)
                     WalletCard(
                         account: account,
-                        showsStripAmount: !shown && showsStrip(account),
+                        showsStripAmount: false,
                         isBalanceVisible: isBalanceVisible,
                         // An open card keeps its usage bar; the pile doesn't need it.
                         showsUsage: !shown || account.id == selectedID,
