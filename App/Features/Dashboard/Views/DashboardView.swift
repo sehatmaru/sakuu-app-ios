@@ -20,7 +20,6 @@ struct DashboardView: View {
 @ObservedObject private var homePreview = HomePreview.shared
 @State private var showsTrialEnded = false
 @State private var trialEndedOffer: PlusReason?
-    @State private var showAllBudgets = false
     @State private var showAllBills = false
     @State private var selectedTab: AppTab = .home
     /// Taps on a tab while it is already showing, per tab.
@@ -350,8 +349,6 @@ struct DashboardView: View {
                     } else {
                         SectionDivider().padding(.top, 26)
                         periodSection(proxy)
-                        SectionDivider()
-                        budgetSection
                         if !viewModel.upcomingSubscriptions.isEmpty {
                             SectionDivider()
                             billsSection
@@ -532,30 +529,6 @@ struct DashboardView: View {
             }
             .padding(24)
             .padding(.vertical, 4)
-
-            SectionDivider()
-
-            // Budget: three rows
-            VStack(alignment: .leading, spacing: 0) {
-                SectionHeader(title: L("Budget"))
-                VStack(spacing: 22) {
-                    ForEach(0..<3, id: \.self) { _ in
-                        HStack(spacing: 14) {
-                            SkeletonBlock(width: 24, height: 24, radius: 12)
-                            VStack(alignment: .leading, spacing: 9) {
-                                HStack {
-                                    SkeletonBlock(width: 110, height: 16)
-                                    Spacer()
-                                    SkeletonBlock(width: 80, height: 15)
-                                }
-                                SkeletonBlock(height: 8, radius: 4)
-                            }
-                        }
-                    }
-                }
-                .padding(.top, 18)
-            }
-            .padding(24)
         }
         .accessibilityLabel("Memuat")
     }
@@ -754,91 +727,6 @@ struct DashboardView: View {
         }
         .padding(24)
         .padding(.vertical, 4)
-    }
-
-    // MARK: Budget
-
-    /// Three budgets, the ones over their limit first; "Lihat semua" expands inline.
-    private var budgetSection: some View {
-        let sorted = Budget.mostUrgentFirst(viewModel.budgets)
-        let shown = showAllBudgets ? sorted : Array(sorted.prefix(3))
-        let over = sorted.filter { $0.spent > $0.amount }.count
-        return VStack(alignment: .leading, spacing: 0) {
-            SectionHeader(
-                title: L("Budget"),
-                // what is left over all budgets would hide that some have run out
-                trailing: sorted.isEmpty ? nil : over > 0 ? L("%lld lewat batas", over)
-                    : L("Sisa %@", isBalanceVisible ? max(0, viewModel.totalRemaining).formattedAsCurrency() : "Rp" + hiddenAmount),
-                trailingColor: over > 0 ? .appError : .appTextSecondary
-            )
-
-            if sorted.isEmpty {
-                VStack(alignment: .leading, spacing: 14) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Buat budget pertama")
-                            .font(.app(17, weight: .semibold))
-                            .foregroundStyle(Color.appText)
-                        Text("Batasi pengeluaran per kategori. Kamu akan tahu sisanya di tiap periode.")
-                            .font(.app(15))
-                            .foregroundStyle(Color.appTextSecondary)
-                            .lineSpacing(2)
-                    }
-                    EmptyStateButton(title: L("Buat budget")) { selectedTab = .budget }
-                }
-                .padding(20)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.appFill, in: RoundedRectangle(cornerRadius: 20))
-                .padding(.top, 14)
-            } else {
-                VStack(spacing: 0) {
-                    ForEach(Array(shown.enumerated()), id: \.element.id) { i, budget in budgetRow(budget, index: i) }
-                }
-                .padding(.top, 6)
-            }
-
-            if sorted.count > 3 {
-                ExpandButton(title: showAllBudgets ? L("Tampilkan lebih sedikit") : L("Lihat semua (%lld)", sorted.count), isOpen: showAllBudgets) {
-                    withAnimation(.easeInOut(duration: 0.25)) { showAllBudgets.toggle() }
-                }
-                .padding(.top, 16)
-            }
-        }
-        .padding(24)
-        .padding(.vertical, 4)
-    }
-
-    private func budgetRow(_ budget: Budget, index: Int) -> some View {
-        let category = viewModel.categories.first { $0.id == budget.categoryId }
-        let ratio = budget.progress
-        return HStack(spacing: 14) {
-            Image(systemName: category?.icon ?? "tag")
-                .font(.system(size: 19))
-                .foregroundStyle(Color.appTextSecondary)
-                .frame(width: 24)
-            VStack(alignment: .leading, spacing: 9) {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(category?.name ?? budget.name)
-                        .font(.app(16, weight: .medium))
-                        .foregroundStyle(Color.appText)
-                        .lineLimit(1)
-                    Spacer(minLength: 0)
-                    Text(L(budget.spent > budget.amount ? "Lewat %@" : "Sisa %@",
-                           isBalanceVisible ? abs(budget.remaining).abbreviatedRupiah() : "Rp" + hiddenAmount))
-                        .font(.app(15))
-                        .monospacedDigit()
-                        .foregroundStyle(ratio >= 1 ? Color.appError : ratio >= 0.8 ? Color.appWarning : Color.appTextSecondary)
-                        .lineLimit(1)
-                }
-                SegmentBar(value: ratio, color: ratio >= 1 ? .appError : ratio >= 0.8 ? .appWarning : .appPrimary,
-                           delay: 0.3 + Double(index) * 0.08, replays: false)
-                Text(L("%@ dari %@", "Rp" + (isBalanceVisible ? budget.spent.abbreviatedRupiah() : hiddenAmount),
-                       isBalanceVisible ? budget.amount.abbreviatedRupiah() : hiddenAmount))
-                    .font(.app(13))
-                    .monospacedDigit()
-                    .foregroundStyle(Color.appTextSecondary)
-            }
-        }
-        .padding(.vertical, 12)
     }
 
     // MARK: Upcoming bills

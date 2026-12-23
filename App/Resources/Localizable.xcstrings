@@ -1719,16 +1719,6 @@
         }
       }
     },
-    "%lld lewat batas": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld over the limit"
-          }
-        }
-      }
-    },
     "%lld mendekati": {
       "localizations": {
         "en": {
@@ -4433,16 +4423,6 @@
         }
       }
     },
-    "Batasi pengeluaran per kategori. Kamu akan tahu sisanya di tiap periode.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cap spending per category. You'll see what's left in every period."
-          }
-        }
-      }
-    },
     "Bawa data ke Workspace Pribadi?": {
       "localizations": {
         "en": {
@@ -6259,16 +6239,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Make a budget in Sakuu"
-          }
-        }
-      }
-    },
-    "Buat budget pertama": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Make your first budget"
           }
         }
       }

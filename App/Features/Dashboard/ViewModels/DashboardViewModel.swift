@@ -50,7 +50,6 @@ final class DashboardViewModel: ObservableObject {
     @Published var hasLoadedOnce = false
     private var loadedUserId: String?
 
-    var totalRemaining: Double { totalBudget - totalSpent }
     /// Investment wallets, kept apart from the cash `balance`.
     var assetsTotal: Double { WealthSummary(accounts: accounts).assets }
     var wealth: Double { balance + assetsTotal }
