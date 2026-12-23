@@ -38,6 +38,14 @@ struct DesignGalleryView: View {
         return BudgetCourse(transactions: transactions, limit: 1_000_000, interval: DateInterval(start: start, end: end))
     }
 
+    /// The same twenty days with Rp400 rb spent a day and one bill still to come: enough, or not.
+    private static func balance(_ now: Double) -> BalanceCourse {
+        let period = course(0).interval
+        let days = (0..<20).map { BalanceCourse.Entry(date: period.start.addingTimeInterval(Double($0) * 86_400), amount: -400_000) }
+        return BalanceCourse(balance: now, records: days, bills: [.init(date: Date().addingTimeInterval(4 * 86_400), amount: 1_500_000)],
+                             usualPerDay: 400_000, isEnough: now > 6_000_000, interval: period)
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
@@ -135,6 +143,11 @@ struct DesignGalleryView: View {
                         ForEach([200_000.0, 90_000, 0], id: \.self) { amount in
                             BudgetCourseChart(course: Self.course(amount), isEstimate: amount == 0, isVisible: true, picked: .constant(nil))
                         }
+                    }
+                }
+                section("Grafik saldo") {
+                    VStack(spacing: 24) {
+                        ForEach([12_000_000.0, 4_000_000], id: \.self) { BalanceCourseChart(course: Self.balance($0), isVisible: true) }
                     }
                 }
                 section("Arus kas") {

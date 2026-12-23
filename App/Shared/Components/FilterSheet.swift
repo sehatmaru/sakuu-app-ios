@@ -13,12 +13,13 @@ extension View {
     }
 
     /// `detent` is for sheets that also open or jump to full height from code: `.large` is full, anything else means "fits the content".
-    func filterSheet(detent: Binding<PresentationDetent>? = nil) -> some View {
+    /// `isSnug` drops the extra room above the home indicator, for a last row that brings its own space.
+    func filterSheet(detent: Binding<PresentationDetent>? = nil, isSnug: Bool = false) -> some View {
         ScrollView { self.reportHeight(SheetContentHeight.self) }
             .fillsBehindKeyboard()
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
-            .modifier(AdaptiveDetents(selection: detent))
+            .modifier(AdaptiveDetents(selection: detent, isSnug: isSnug))
     }
 
     /// `showsMoreCue` adds a fade and a down arrow above the footer while there is more content below.
@@ -144,13 +145,14 @@ private struct AdaptiveDetents: ViewModifier {
     let selection: Binding<PresentationDetent>?
     var fullHeight = false
     var atLeastMedium = false
+    var isSnug = false
     @State private var content: CGFloat = 0
     @State private var footer: CGFloat = 0
     @State private var keyboard = false
 
     private var adaptive: PresentationDetent? {
         guard content > 0 else { return nil }
-        let safe = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let safe = isSnug ? 0 : UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             .first?.keyWindow?.safeAreaInsets.bottom ?? 0
         let floor = atLeastMedium ? (UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first?.screen.bounds.height ?? 0) / 2 : 200
         return .height(max(ceil(content + footer + safe), floor))

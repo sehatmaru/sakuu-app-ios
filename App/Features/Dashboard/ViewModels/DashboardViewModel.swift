@@ -41,6 +41,10 @@ final class DashboardViewModel: ObservableObject {
     var billBannerBills: [OverdueCardBill] { overdueBills + dueSoonBills }
     /// Subscriptions charged to cash, bank or e-wallet from today to month end.
     @Published var upcomingBillsTotal: Double = 0
+    /// Every bill behind `cardDueTotal` and `upcomingBillsTotal` with the date it leaves.
+    @Published var bills: [BalanceCourse.Entry] = []
+    /// What this period's records did to the cash balance.
+    @Published var cashRecords: [BalanceCourse.Entry] = []
     @Published var isLoading = false
     @Published var isRefreshing = false
     @Published var hasLoadedOnce = false
@@ -62,6 +66,12 @@ final class DashboardViewModel: ObservableObject {
     /// Balance minus what already has to leave it: for each card, what is still owed on the last statement plus the
     /// charges since its cut-off (billed on the next statement), and this month's subscriptions paid from a wallet.
     var safeToSpend: Double { balance - cardDueTotal - upcomingBillsTotal }
+
+    /// The balance over this period and where it goes, for the sheet behind the outlook.
+    var balanceCourse: BalanceCourse {
+        BalanceCourse(balance: balance, records: cashRecords, bills: bills, usualPerDay: outlook.usualPerDay, isEnough: outlook.isEnough,
+                      interval: PaydayCycle.current.period(containing: Date(), calendar: calendar), calendar: calendar)
+    }
 
     var averageDailySpending: Double {
         let now = Date()
@@ -150,6 +160,8 @@ final class DashboardViewModel: ObservableObject {
             overdueBills = cached.overdueBills
             dueSoonBills = cached.dueSoonBills
             upcomingBillsTotal = cached.upcomingBillsTotal
+            bills = cached.bills
+            cashRecords = cached.cashRecords
             loadedUserId = userId
             hasLoadedOnce = true
             return
@@ -192,11 +204,14 @@ final class DashboardViewModel: ObservableObject {
             let billed = cards.compactMap { card in
                 CreditStatement(card: card, transactions: transactions, installments: installments).map { (card, $0) }
             }
-            let periodEnd = PaydayCycle.current.period(containing: Date(), calendar: calendar).end
+            let runningPeriod = PaydayCycle.current.period(containing: Date(), calendar: calendar)
+            let periodEnd = runningPeriod.end
             // this period's charges are due only if their statement falls due before the period ends
-            cardDueTotal = billed.reduce(0) {
-                $0 + $1.1.remaining + ($1.1.nextDueDate < periodEnd ? $1.1.currentPeriod : 0)
+            let cardBills = billed.flatMap { _, statement in
+                [BalanceCourse.Entry(date: statement.dueDate, amount: statement.remaining)]
+                    + (statement.nextDueDate < periodEnd ? [.init(date: statement.nextDueDate, amount: statement.currentPeriod)] : [])
             }
+            cardDueTotal = cardBills.reduce(0) { $0 + $1.amount }
             overdueBills = billed
                 .filter { $0.1.status == .overdue }
                 .map { OverdueCardBill(card: $0.0, statement: $0.1) }
@@ -207,10 +222,14 @@ final class DashboardViewModel: ObservableObject {
                 .sorted { ($0.statement.daysUntilDue ?? 0) < ($1.statement.daysUntilDue ?? 0) }
             let cardIds = Set(cards.map(\.id))
             let todayStart = calendar.startOfDay(for: Date())
-            upcomingBillsTotal = activeSubs
+            let walletBills = activeSubs
                 .filter { !cardIds.contains($0.accountId) }
-                .filter { sub in sub.nextBillingDateAsDate.map { $0 >= todayStart && $0 < periodEnd } ?? false }
-                .reduce(0) { $0 + $1.amount }
+                .compactMap { sub in sub.nextBillingDateAsDate.map { BalanceCourse.Entry(date: $0, amount: sub.amount) } }
+                .filter { $0.date >= todayStart && $0.date < periodEnd }
+            upcomingBillsTotal = walletBills.reduce(0) { $0 + $1.amount }
+            bills = cardBills + walletBills
+            cashRecords = BalanceCourse.records(transactions.filter { $0.date >= runningPeriod.start },
+                                                cash: Set(activeAccounts.filter { !$0.isCreditCard && !$0.isInvestment }.map(\.id)))
             // Reminders are background work (the shared-Workspace sync alone reads every Workspace): Beranda must not wait for them.
             let billedCards = billed.map(\.0), billedStatements = billed.map(\.1)
             Task {
@@ -305,6 +324,8 @@ final class DashboardViewModel: ObservableObject {
                 health: health,
                 cardDueTotal: cardDueTotal,
                 upcomingBillsTotal: upcomingBillsTotal,
+                bills: bills,
+                cashRecords: cashRecords,
                 overdueBills: overdueBills,
                 dueSoonBills: dueSoonBills
             ), for: userId)

@@ -6,7 +6,7 @@ Aturan keras: **semua sheet memakai `SmartSheet` atau `filterSheet`, dengan `Sma
 
 | Pola | Komponen | Kapan |
 |---|---|---|
-| Sheet pilihan, form, daftar | `.filterSheet { footer }` (`FilterSheet.swift`) | Pilihan, isian, daftar pendek. Opsi: `showsMoreCue`, `detent`, `fullHeight`, `atLeastMedium` |
+| Sheet pilihan, form, daftar | `.filterSheet { footer }` (`FilterSheet.swift`) | Pilihan, isian, daftar pendek. Opsi: `showsMoreCue`, `detent`, `fullHeight`, `atLeastMedium`; tanpa footer juga `isSnug` (tanpa ruang tambahan di bawah, untuk baris terakhir yang sudah lapang) |
 | Sheet keputusan dengan bingkai tetap | `SmartSheet(tone:icon:title:message:promises:)` | Persetujuan, konfirmasi, info. Lencana di samping judul, pesan, garis waktu janji, catatan. Nada: `consent` (hijau), `destructive` (merah), `neutral` (abu) |
 | Sheet kabar versi | `SmartSheet(..., illustration:)` | `AppUpdateSheet`, `WhatsNewSheet`, `AppUpdateRequiredSheet`. `ReleasePocket` 60 di kiri atas, judul 24 semibold, keterangan 15, `ReleaseCards(inSheet: true)`, lalu perbaikan. Yang wajib tanpa kartu, tanpa pegangan, tidak bisa ditutup |
 | Konfirmasi singkat | `confirmDialog(...)` | Ya/tidak satu kalimat |

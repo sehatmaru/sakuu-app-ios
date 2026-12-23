@@ -27,6 +27,8 @@ final class AppDataCache {
         var health: FinancialHealth
         var cardDueTotal: Double = 0
         var upcomingBillsTotal: Double = 0
+        var bills: [BalanceCourse.Entry] = []
+        var cashRecords: [BalanceCourse.Entry] = []
         var overdueBills: [OverdueCardBill] = []
 var dueSoonBills: [OverdueCardBill] = []
     }
