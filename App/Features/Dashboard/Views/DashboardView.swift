@@ -24,8 +24,8 @@ struct DashboardView: View {
     @State private var showAllBudgets = false
     @State private var showAllBills = false
     @State private var selectedTab: AppTab = .home
-    /// Taps on the Transaksi tab while it is showing.
-    @State private var transactionsTodayRequests = 0
+    /// Taps on a tab while it is already showing, per tab.
+    @State private var topRequests: [AppTab: Int] = [:]
     /// Beranda's stack; Dompet is pushed here from the hero.
     @State private var homePath = NavigationPath()
     @State private var showsTransferNotice = false
@@ -104,10 +104,13 @@ struct DashboardView: View {
         .onChange(of: notificationRouter.pendingDestination) { _, _ in openAnnouncementDestination() }
         .onChange(of: notificationRouter.pendingInvestmentId) { _, id in if id != nil { openWalletsPage() } }
         .overlay {
-            if selectedTab != .home || homePath.isEmpty, viewModel.hasLoadedOnce, let userId = authViewModel.currentUser?.id {
-                // the gate is watched inside, so a page opening or closing does not re-run this whole screen
-                SmartButtonGated {
-                    SmartTrackerHomeOverlay(userId: userId, isFresh: viewModel.recentTransactions.isEmpty, onOpenQueue: { openDraftsPage() })
+            BottomBarGated { isShown in
+                ZStack {
+                    TabRow(items: tabItems, selection: selectedTab, onTap: tapTab)
+                    if viewModel.hasLoadedOnce, let userId = authViewModel.currentUser?.id {
+                        SmartTrackerHomeOverlay(userId: userId, isFresh: viewModel.recentTransactions.isEmpty, isShown: isShown,
+                                                onOpenQueue: { openDraftsPage() })
+                    }
                 }
             }
         }
@@ -242,21 +245,28 @@ struct DashboardView: View {
 
     // MARK: - Tabs
 
-    /// The system Liquid Glass tab bar: icon-only tabs with + in the middle and the
-    /// initials avatar for Profil.
+    /// The system tab view keeps each page's state; its own bar is hidden and `TabRow` takes its place.
     private var tabs: some View {
-        TabView(selection: Binding(
-            get: { selectedTab },
-            set: { tab in
-                if tab == .add { if WorkspaceStore.shared.allowsWriting() { showAddSheet = true } } else {
-                    if tab == .transactions, selectedTab == .transactions { transactionsTodayRequests += 1 }
-                    selectedTab = tab
-                }
-            }
-        )) {
-            mainTabs
+        TabView(selection: $selectedTab) { mainTabs }
+            .onChange(of: authViewModel.profileLinkRequests) { _, _ in selectedTab = .profile }
+    }
+
+    private func tapTab(_ tab: AppTab) {
+        if tab == .add {
+            if WorkspaceStore.shared.allowsWriting() { showAddSheet = true }
+        } else if tab == selectedTab {
+            topRequests[tab, default: 0] += 1
+        } else {
+            selectedTab = tab
         }
-        .onChange(of: authViewModel.profileLinkRequests) { _, _ in selectedTab = .profile }
+    }
+
+    private var tabItems: [TabRow<AppTab>.Item] {
+        [.init(id: .home, title: L("Beranda"), icon: Image(systemName: "house.fill")),
+         .init(id: .transactions, title: L("Transaksi"), icon: Image(systemName: "list.bullet")),
+         .init(id: .add, title: L("Tambah"), icon: Image(systemName: "plus")),
+         .init(id: .budget, title: L("Budget"), icon: Image(systemName: "chart.pie.fill")),
+         .init(id: .profile, title: L("Profil"), icon: Image(uiImage: avatarImage).renderingMode(.original))]
     }
 
     @TabContentBuilder<AppTab>
@@ -282,30 +292,18 @@ struct DashboardView: View {
                     }
             }
             .onChange(of: homePath.count) { _, count in if count == 0 { addsWalletOnOpen = false } }
-        } label: { tabLabel(L("Beranda"), "house.fill") }
-        Tab(value: AppTab.transactions) {
-            TransactionListView(isActive: selectedTab == .transactions, todayRequests: transactionsTodayRequests) { if WorkspaceStore.shared.allowsWriting() { showAddSheet = true } }
-        } label: { tabLabel(L("Transaksi"), "list.bullet") }
-        Tab(value: AppTab.add) {
-            Color.clear
-        } label: { tabLabel(L("Tambah transaksi"), "plus") }
-        Tab(value: AppTab.budget) {
-            BudgetListView()
-        } label: { tabLabel(L("Budget"), "chart.pie.fill") }
-        Tab(value: AppTab.profile) {
-            ProfileView(cash: viewModel.balance, assets: viewModel.assetsTotal)
-        } label: {
-            Label {
-                Text("Profil")
-            } icon: {
-                Image(uiImage: avatarImage).renderingMode(.original)
-            }
-            .labelStyle(.iconOnly)
+            .tabPage(topRequests[.home])
         }
-    }
-
-    private func tabLabel(_ title: String, _ icon: String) -> some View {
-        Label(title, systemImage: icon).labelStyle(.iconOnly)
+        Tab(value: AppTab.transactions) {
+            TransactionListView(isActive: selectedTab == .transactions, todayRequests: topRequests[.transactions] ?? 0) { if WorkspaceStore.shared.allowsWriting() { showAddSheet = true } }
+                .tabPage(topRequests[.transactions])
+        }
+        Tab(value: AppTab.budget) {
+            BudgetListView().tabPage(topRequests[.budget])
+        }
+        Tab(value: AppTab.profile) {
+            ProfileView(cash: viewModel.balance, assets: viewModel.assetsTotal).tabPage(topRequests[.profile])
+        }
     }
 
     /// The initials avatar drawn as a bitmap, since tab items only take images.
@@ -356,7 +354,7 @@ struct DashboardView: View {
                     }
                     if hasNoWallets || homePreview.kind == .noWallet {
                         firstWalletCard
-                            .padding(.bottom, 90)
+                            .padding(.bottom, 16)
                     } else {
                         SectionDivider().padding(.top, 26)
                         periodSection(proxy)
@@ -366,7 +364,7 @@ struct DashboardView: View {
                             SectionDivider()
                             billsSection
                         }
-                        Color.clear.frame(height: 90)
+                        Color.clear.frame(height: 16)
                     }
                 }
             }
@@ -376,6 +374,7 @@ struct DashboardView: View {
             .animation(.easeInOut(duration: 0.3), value: viewModel.hasLoadedOnce)
         }
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .scrollsToTopOnTabTap()
         .background(Color.appBackground)
         .overlay {
             if let message = fullErrorMessage {
@@ -1045,6 +1044,13 @@ struct DashboardView: View {
     }
 
     private static var shortDayFormatter: DateFormatter { TransactionDates.formatter("EEEE, d MMM") }
+}
+
+private extension View {
+    /// One tab: the system's bar stays hidden, and tapping the tab again reaches the page inside.
+    func tabPage(_ topRequests: Int?) -> some View {
+        toolbar(.hidden, for: .tabBar).environment(\.tabTopRequests, topRequests ?? 0)
+    }
 }
 
 /// The Profil tab's avatar bitmap, kept until the initials or the photo change.

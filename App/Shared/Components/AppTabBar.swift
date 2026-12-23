@@ -22,8 +22,7 @@ struct HidesDetailAddButton: PreferenceKey {
 }
 
 extension View {
-    /// A page pushed over the tabs: the tab bar slides away and the Smart Tracker button hides
-    /// with it. With `onAdd`, a lone glass + takes its place at the bottom right.
+    /// A page pushed over the tabs: the tabs and the capture bar slide away. With `onAdd`, a lone glass + takes its place at the bottom right.
     func detailPage(addLabel: String = "Tambah", onAdd: (() -> Void)? = nil) -> some View {
         modifier(DetailPageChrome(addLabel: addLabel, onAdd: onAdd))
     }
@@ -43,8 +42,6 @@ private struct DetailPageChrome: ViewModifier {
     func body(content: Content) -> some View {
         content
             .hidesTabBarWhilePushed()
-            // A pushed page is not a tab root: the Smart Tracker button belongs to the tab pages only.
-            .hidesSmartButton()
             .onPreferenceChange(HidesDetailAddButton.self) { hidden in
                 withAnimation(.spring(duration: 0.3)) { isHiddenByPage = hidden }
             }
@@ -100,12 +97,63 @@ extension View {
 }
 
 extension View {
-    /// On the root page of a tab: what scrolls under the capture bar and the tab bar fades into the page, so their icons
-    /// and words stay clear. It belongs to the page, below the tab bar.
-    func fadesUnderBars() -> some View { modifier(BarFade()).fillsBehindKeyboard() }
+    /// On the root page of a tab: leaves room for the capture bar and the tabs, and what scrolls under them blurs and
+    /// fades into the page. It belongs to the page, below the bar.
+    func fadesUnderBars() -> some View { modifier(UnderBars()).fillsBehindKeyboard() }
+
+    /// Scrolls to the top when the tab this page belongs to is tapped again.
+    func scrollsToTopOnTabTap() -> some View { modifier(ScrollsToTopOnTabTap()) }
 
     /// `.background(Color)` stops where the keyboard starts, and the system's black shows at the keyboard's round corners.
     func fillsBehindKeyboard() -> some View { background { Color.appBackground.ignoresSafeArea() } }
+}
+
+extension EnvironmentValues {
+    /// Taps on this page's tab while it is already showing.
+    @Entry var tabTopRequests = 0
+}
+
+private struct ScrollsToTopOnTabTap: ViewModifier {
+    @Environment(\.tabTopRequests) private var requests
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var position = ScrollPosition()
+
+    func body(content: Content) -> some View {
+        content
+            .scrollPosition($position)
+            .onChange(of: requests) {
+                withAnimation(reduceMotion ? nil : .smooth(duration: 0.35)) { position.scrollTo(edge: .top) }
+            }
+    }
+}
+
+private struct UnderBars: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            content
+                .scrollEdgeEffectStyle(.soft, for: .bottom)
+                .safeAreaBar(edge: .bottom, spacing: 0) { blurShape }
+                .modifier(BarFade())
+        } else {
+            content
+                .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: BottomBar.room) }
+                .modifier(BarFade())
+        }
+    }
+
+    /// The system blurs only behind text, controls and glass in a safe area bar, never behind an empty one. The real
+    /// bar floats over the tab view, so the page holds its place with rows of clear text.
+    private var blurShape: some View {
+        VStack(spacing: 0) {
+            ForEach(0..<4, id: \.self) { _ in
+                Text(verbatim: String(repeating: "M", count: 40)).font(.system(size: 20)).lineLimit(1)
+                    .foregroundStyle(.clear).frame(maxHeight: .infinity)
+            }
+        }
+        .frame(maxWidth: .infinity).frame(height: BottomBar.room)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
 }
 
 private struct BarFade: ViewModifier {
@@ -126,28 +174,95 @@ private struct BarFade: ViewModifier {
     }
 }
 
-// MARK: - Tab bar and sparkle button move with the push and the pop
+// MARK: - Bottom bar
 
-extension View {
-    /// Hides the tab bar while the page is pushed, and brings it back the moment the pop begins. Hiding it only
-    /// through `.toolbar(.hidden, for: .tabBar)` let the bar return after the pop had finished, about half a second
-    /// late, because SwiftUI drops that setting when the page is removed.
-    func hidesTabBarWhilePushed() -> some View { modifier(HidesTabBarWhilePushed()) }
+/// The capture bar and the tabs under it, measured from the bottom of the screen.
+@MainActor
+enum BottomBar {
+    static let tabHeight: CGFloat = 52
+    static let gap: CGFloat = 8
+    static let captureHeight: CGFloat = 56
+
+    private static var safeArea: CGFloat {
+        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first?.keyWindow?.safeAreaInsets.bottom ?? 0
+    }
+    /// From the tabs to the edge of the screen; less on phones without a home indicator.
+    static var floor: CGFloat { safeArea > 0 ? 22 : 6 }
+    /// From the safe area to the capture bar.
+    static var captureFloor: CGFloat { floor + tabHeight + gap - safeArea }
+    /// What both take from a page, above the safe area.
+    static var room: CGFloat { captureFloor + captureHeight }
 }
 
-private struct HidesTabBarWhilePushed: ViewModifier {
-    @State private var isPopping = false
+/// Moves the capture bar and the tabs as one: down and out while a page is open, back the moment it starts to close.
+/// They stay in place in the view tree, so a swipe back that is let go halfway turns them around where they are.
+/// It watches the gate itself, so the screen that holds it is not re-evaluated each time a page opens or closes.
+struct BottomBarGated<Content: View>: View {
+    @ObservedObject private var gate = SmartButtonGate.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ViewBuilder let content: (_ isShown: Bool) -> Content
 
-    func body(content: Content) -> some View {
-        content
-            .fillsBehindKeyboard()
-            .toolbar(isPopping ? .visible : .hidden, for: .tabBar)
-            .background(PopWatcher(onPopBegins: { isPopping = true }, onPopCancelled: { isPopping = false }))
+    var body: some View {
+        let isShown = gate.hiders == 0
+        content(isShown)
+            .offset(y: isShown || reduceMotion ? 0 : 150)
+            .opacity(isShown ? 1 : 0)
+            .animation(.settle(0.4), value: isShown)
+            .allowsHitTesting(isShown)
+            .accessibilityHidden(!isShown)
+    }
+}
+
+/// The tabs, without a container. The keyboard covers them; it does not push them up.
+struct TabRow<Tab: Hashable>: View {
+    struct Item: Identifiable {
+        let id: Tab
+        let title: String
+        let icon: Image
+    }
+
+    let items: [Item]
+    let selection: Tab
+    let onTap: (Tab) -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(items) { item in
+                let isActive = item.id == selection
+                Button { onTap(item.id) } label: {
+                    VStack(spacing: 3) {
+                        item.icon.font(.system(size: 20, weight: .medium)).frame(width: 25, height: 25)
+                        Text(item.title).font(.system(size: 11, weight: isActive ? .semibold : .medium)).lineLimit(1)
+                    }
+                    .foregroundStyle(isActive ? Color.appPrimaryText : Color.appTextSecondary)
+                    .frame(maxWidth: 78).frame(height: BottomBar.tabHeight)
+                    .background { if isActive { Capsule().fill(Color(light: 0x787880, dark: 0xFFFFFF).opacity(0.13)) } }
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(item.title)
+                .accessibilityAddTraits(isActive ? .isSelected : [])
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isTabBar)
+        .padding(.horizontal, 16)
+        .padding(.bottom, BottomBar.floor)
+        .frame(maxHeight: .infinity, alignment: .bottom)
+        .ignoresSafeArea(.all, edges: .bottom)
+    }
+}
+
+extension View {
+    /// The capture bar and the tabs leave while this page is open. The system's own tab bar is never shown.
+    func hidesTabBarWhilePushed() -> some View {
+        fillsBehindKeyboard().toolbar(.hidden, for: .tabBar).hidesSmartButton()
     }
 }
 
 extension Notification.Name {
-    /// A page in a navigation stack starts to be popped (object: its view controller).
+    /// A page starts to be popped back to the root of its stack (object: its view controller).
     static let pagePopBegins = Notification.Name("sakuPagePopBegins")
     /// A swipe back was let go halfway and the page stays.
     static let pagePopCancelled = Notification.Name("sakuPagePopCancelled")
@@ -165,7 +280,9 @@ extension UIViewController {
     // After the exchange this name runs UIKit's own implementation.
     @objc fileprivate func saku_viewWillDisappear(_ animated: Bool) {
         saku_viewWillDisappear(animated)
-        guard animated, isMovingFromParent, parent is UINavigationController else { return }
+        // only a pop that lands on the tab's own page: between two pushed pages the bar must stay away
+        guard animated, isMovingFromParent, let stack = parent as? UINavigationController,
+              stack.topViewController === stack.viewControllers.first else { return }
         NotificationCenter.default.post(name: .pagePopBegins, object: self)
         transitionCoordinator?.notifyWhenInteractionChanges { [weak self] context in
             if context.isCancelled { NotificationCenter.default.post(name: .pagePopCancelled, object: self) }
@@ -173,7 +290,7 @@ extension UIViewController {
     }
 }
 
-/// Tells when the page it sits in starts to be popped, which is when UIKit starts to bring the tab bar back.
+/// Tells when the page it sits in starts to be popped back to the root of its tab.
 struct PopWatcher: UIViewControllerRepresentable {
     let onPopBegins: () -> Void
     let onPopCancelled: () -> Void

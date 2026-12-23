@@ -46,7 +46,7 @@ struct TransactionSearchView: View {
                         .accessibilityLabel(L("Memuat"))
                         .flatRow()
                 }
-                Color.clear.frame(height: 96).flatRow() // room for the capture bar
+                Color.clear.frame(height: 16).flatRow()
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)

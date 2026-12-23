@@ -98,10 +98,11 @@ struct BudgetListView: View {
                         }
                     }
                 }
-                .padding(.bottom, 96) // room for the capture bar
+                .padding(.bottom, 16)
                 .animation(.easeInOut(duration: 0.3), value: viewModel.hasLoadedOnce)
                 .animation(.settle(0.42), value: showsPaydayCard)
             }
+            .scrollsToTopOnTabTap()
             .background(Color.appBackground)
             .fadesUnderBars()
             .toolbar(.hidden, for: .navigationBar)

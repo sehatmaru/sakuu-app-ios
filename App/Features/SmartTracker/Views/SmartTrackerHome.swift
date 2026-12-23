@@ -8,6 +8,8 @@ struct SmartTrackerHomeOverlay: View {
     let userId: String
     /// Nothing recorded yet (design 3a): a tip points at the capsule.
     var isFresh = false
+    /// False while a page covers the tabs. The bar stays alive but out of sight, and starts over when it leaves.
+    var isShown = true
     var onOpenQueue: () -> Void
     @ObservedObject private var store = DraftStore.shared
     /// The tip over the capsule is shown until it is first used, then never again.
@@ -86,8 +88,8 @@ struct SmartTrackerHomeOverlay: View {
                 }
                 capsule
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, focused ? 8 : Self.floorGap)
+            .padding(.horizontal, 16)
+            .padding(.bottom, focused ? 8 : BottomBar.captureFloor)
             .opacity(keyboardIsUp && !focused ? 0 : 1)
             .allowsHitTesting(!keyboardIsUp || focused)
         }
@@ -108,8 +110,11 @@ struct SmartTrackerHomeOverlay: View {
             guard isFocused else { return }
             if WorkspaceStore.shared.allowsWriting() { tipSeen = true } else { focused = false }
         }
-        .onAppear {
-            if SmartButtonGate.shared.opensBarOnShow {
+        .onChange(of: isShown) { _, isShown in
+            if !isShown {
+                stopVoice()
+                if !isThinking { close() }
+            } else if SmartButtonGate.shared.opensBarOnShow {
                 SmartButtonGate.shared.opensBarOnShow = false
                 open()
             }
@@ -143,7 +148,8 @@ struct SmartTrackerHomeOverlay: View {
                                  focused = true
                              })
         }
-        .task {
+        .task(id: isShown) {
+            guard isShown else { return }
             await NotificationManager.shared.requestPermissionIfNeeded()
             await store.refreshReferenceData(userId: userId)
         }
@@ -157,14 +163,6 @@ struct SmartTrackerHomeOverlay: View {
         store.add(input.drafts.map { var d = $0; if d.rawText == nil, input.source != .photo, !words.isEmpty { d.rawText = words }; return d })
         Haptics.add()
         ToastCenter.shared.show(L("%lld draf masuk ke Draf", input.drafts.count))
-    }
-
-    /// Distance from the safe area to the capsule. The tab bar floats higher on phones with a home indicator; with
-    /// none (iPhone SE) it sits lower, so the capsule stays clear of it with the same gap.
-    private static var floorGap: CGFloat {
-        let safe = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-            .first?.keyWindow?.safeAreaInsets.bottom ?? 0
-        return safe > 0 ? 54 : 86
     }
 
     // MARK: Capsule
@@ -196,7 +194,7 @@ struct SmartTrackerHomeOverlay: View {
             trailing
         }
         .padding(.horizontal, 8)
-        .frame(height: 56)
+        .frame(height: BottomBar.captureHeight)
         .glassCapsule()
         .overlay { if retryHint { Capsule().strokeBorder(Color.stGreen, lineWidth: 1.5) } }
     }
@@ -370,7 +368,7 @@ struct SmartTrackerHomeOverlay: View {
     // MARK: Actions
 
     private func open() {
-        guard WorkspaceStore.shared.allowsWriting() else { return }
+        guard isShown, WorkspaceStore.shared.allowsWriting() else { return }
         focused = true
     }
 
@@ -631,7 +629,7 @@ extension Notification.Name {
 }
 
 /// Pages that cover the bottom of the screen (Konfirmasi transaksi, its sheets, Smart Tracker settings) hide the
-/// capture bar while they are open, so it never sits on top of their buttons.
+/// capture bar and the tabs while they are open, so they never sit on top of their buttons.
 @MainActor
 final class SmartButtonGate: ObservableObject {
     static let shared = SmartButtonGate()
@@ -640,17 +638,6 @@ final class SmartButtonGate: ObservableObject {
     var opensBarOnShow = false
     func hide() { hiders += 1 }
     func show() { hiders = max(0, hiders - 1) }
-}
-
-/// Shows its content only while no page hides the button. It watches the gate itself, so the screen that holds it is
-/// not re-evaluated each time a page opens or closes.
-struct SmartButtonGated<Content: View>: View {
-    @ObservedObject private var gate = SmartButtonGate.shared
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        if gate.hiders == 0 { content() }
-    }
 }
 
 /// One page's hold on the button. Idempotent, so releasing early (when the pop begins) and again when the page is
@@ -669,7 +656,7 @@ private struct HidesSmartButton: ViewModifier {
         content
             .onAppear { hold.hold() }
             .onDisappear { hold.release() }
-            // a pushed page lets go as soon as the pop begins, so the button comes back with the tab bar
+            // a pushed page lets go as soon as the pop begins, so the bar comes back with the page under it
             .background(PopWatcher(onPopBegins: { hold.release() }, onPopCancelled: { hold.hold() }))
     }
 }

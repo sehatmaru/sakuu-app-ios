@@ -138,8 +138,8 @@ struct TransactionDetailView: View {
                        title: L("Buang perubahan?"), message: L("Perubahan yang belum disimpan akan hilang."),
                        confirmTitle: L("Buang")) { isConfirmingDiscard = false; dismiss() }
         .toolbar(.hidden, for: .navigationBar)
-        .navigationBarBackButtonHidden(true)
-        .background(KeepSwipeBack())
+        // the bar is hidden anyway; this only switches the swipe back off, so it cannot drop unsaved changes
+        .navigationBarBackButtonHidden(isDirty)
         .hidesTabBarWhilePushed()
         .onChange(of: categoryId) { _, _ in asksForCategory = false }
         .task { await loadContext() }
@@ -582,17 +582,4 @@ struct TransactionDetailView: View {
         }), duration: 3.8)
         dismiss()
     }
-}
-
-/// A page with its own header hides the system bar, which also switches the edge-swipe back off: turn it back on.
-private struct KeepSwipeBack: UIViewControllerRepresentable {
-    final class Host: UIViewController {
-        override func viewDidAppear(_ animated: Bool) {
-            super.viewDidAppear(animated)
-            navigationController?.interactivePopGestureRecognizer?.delegate = nil
-            navigationController?.interactivePopGestureRecognizer?.isEnabled = true
-        }
-    }
-    func makeUIViewController(context: Context) -> Host { Host() }
-    func updateUIViewController(_ uiViewController: Host, context: Context) {}
 }

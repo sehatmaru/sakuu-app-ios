@@ -619,7 +619,6 @@ private struct PageOrSheet: ViewModifier {
                 .toolbarBackground(.hidden, for: .navigationBar)
                 .toolbarColorScheme(.dark, for: .navigationBar)
                 .hidesTabBarWhilePushed()
-                .hidesSmartButton()
         } else {
             content.adaptiveSheet(detent: $detent)
         }
