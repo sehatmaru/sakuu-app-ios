@@ -53,6 +53,8 @@ struct AccountListView: View {
     @State private var bar = Bar.list
     private enum Bar { case list, wallet, form }
     @State private var isBarFading = false
+    /// Diarsipkan is on top. It has no system bar, so the icons here wait until it is gone instead of crossing its title.
+    @State private var isArchiveUp = false
     @State private var barTask: Task<Void, Never>?
     /// The clock of `WalletPull`: 0 in the list, 1 with the page open.
     @State private var pull: CGFloat = 0
@@ -181,6 +183,8 @@ struct AccountListView: View {
                     await viewModel.toggleAccountArchive(id: account.id)
                 }
                 .detailPage()
+                .onAppear { isArchiveUp = true }
+                .onDisappear { isArchiveUp = false }
             }
             .refreshable { await runRefresh { await refreshWallets() } }
             .onAppear {
@@ -262,6 +266,8 @@ struct AccountListView: View {
     private var toolbarItems: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
             barButton(L("Kembali")) { if form != nil { leaveForm() } else if openID != nil { leavePage() } else if !path.isEmpty { path.removeLast() } } icon: { Image(systemName: "chevron.left") }
+                .opacity(isArchiveUp ? 0 : 1)
+                .animation(.easeOut(duration: 0.15), value: isArchiveUp)
         }
         .withoutGlass()
         ToolbarItem(placement: .principal) {
@@ -275,8 +281,9 @@ struct AccountListView: View {
                         .transition(.identity)
                 }
             }
-            .opacity(isBarFading ? 0 : 1)
+            .opacity(isBarFading || isArchiveUp ? 0 : 1)
             .animation(.easeOut(duration: 0.15), value: isBarFading)
+            .animation(.easeOut(duration: 0.15), value: isArchiveUp)
         }
         ToolbarItem(placement: .topBarTrailing) {
             Group {
@@ -290,8 +297,9 @@ struct AccountListView: View {
                     if let form, form.asksForDefault { WalletFormStar(form: form).transition(.identity) }
                 }
             }
-            .opacity(isBarFading ? 0 : 1)
+            .opacity(isBarFading || isArchiveUp ? 0 : 1)
             .animation(.easeOut(duration: 0.15), value: isBarFading)
+            .animation(.easeOut(duration: 0.15), value: isArchiveUp)
         }
         .withoutGlass()
     }
