@@ -76,6 +76,21 @@ private func emptyResult(_ text: String) -> some View {
 
 // MARK: - Wallets
 
+extension [Transaction] {
+    /// The last three wallets used, newest first.
+    func recentWalletIds(among list: [Account]) -> [String] {
+        let allowed = Set(list.map(\.id))
+        var seen: [String] = []
+        for txn in newestFirst() {
+            for id in [txn.accountId] + [txn.counterpartyAccountId].compactMap({ $0 }) where allowed.contains(id) && !seen.contains(id) {
+                seen.append(id)
+            }
+            if seen.count >= 3 { break }
+        }
+        return seen
+    }
+}
+
 /// Wallet sheet: the last three used as big tiles, then everything grouped Bank / E-wallet / Tunai /
 /// Kartu kredit. The picked one gets a ring and a tick wherever it shows; the main wallet says "Default".
 struct WalletPickerSheet: View {

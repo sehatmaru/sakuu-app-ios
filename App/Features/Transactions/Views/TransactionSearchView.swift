@@ -63,8 +63,10 @@ struct TransactionSearchView: View {
             isFocused = true
         }
         .sheet(isPresented: $showsFilter) {
+            let wallets = wallets
             TransactionFilterSheet(filter: filter, categories: viewModel.categories,
-                                   members: workspace.showsAttribution ? workspace.activeMembers : [], isLoading: !store.isComplete,
+                                   members: workspace.showsAttribution ? workspace.activeMembers : [], accounts: wallets,
+                                   recentWalletIds: viewModel.allTransactions.recentWalletIds(among: wallets), isLoading: !store.isComplete,
                                    count: { viewModel.search(query, filter: $0).count }) { filter = $0 }
         }
         .trackScreen("search")
@@ -76,7 +78,13 @@ struct TransactionSearchView: View {
         filter.label(category: { id in viewModel.categories.first { $0.id == id }?.name }, recorder: { id in
             guard let member = workspace.member(id) else { return L("Dicatat oleh") }
             return member.isMe ? L("Dicatat kamu") : L("Dicatat %@", member.firstName)
-        })
+        }, wallet: { id in viewModel.accounts.first { $0.id == id }?.name })
+    }
+
+    /// The wallets in use, then the archived ones that still have transactions.
+    private var wallets: [Account] {
+        let used = Set(viewModel.allTransactions.flatMap { [$0.accountId, $0.counterpartyAccountId].compactMap { $0 } })
+        return viewModel.accounts.filter(\.isActive) + viewModel.accounts.filter { !$0.isActive && used.contains($0.id) }
     }
 
     private var field: some View {

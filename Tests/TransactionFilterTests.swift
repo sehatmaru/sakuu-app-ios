@@ -33,6 +33,23 @@ final class TransactionFilterTests: XCTestCase {
         XCTAssertFalse(filter.matches(txn(.income, category: "gift")))
     }
 
+    func testWalletFilterKeepsBothSidesOfATransfer() {
+        func move(_ from: String, _ to: String?) -> Transaction {
+            Transaction(id: UUID().uuidString, accountId: from, counterpartyAccountId: to, categoryId: nil, amount: 1, type: to == nil ? .expense : .transfer,
+                        description: nil, note: nil, date: Date(), delta: nil)
+        }
+        var filter = TransactionFilter()
+        filter.accountId = "b"
+        XCTAssertTrue(filter.matches(move("b", nil)))
+        XCTAssertTrue(filter.matches(move("a", "b")))
+        XCTAssertTrue(filter.matches(move("b", "a")))
+        XCTAssertFalse(filter.matches(move("a", "c")))
+        XCTAssertEqual(filter.activeFilterCount, 1)
+        XCTAssertEqual(filter.label(category: { _ in nil }, recorder: { $0 }, wallet: { _ in "BCA" }), "BCA")
+        filter.reset()
+        XCTAssertNil(filter.accountId)
+    }
+
     func testDateRangeCountsWholeDays() {
         var filter = TransactionFilter()
         filter.dateFrom = day(14, hour: 11)   // "Hari Ini" sets now, not midnight

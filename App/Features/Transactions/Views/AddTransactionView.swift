@@ -273,22 +273,9 @@ struct AddTransactionView: View {
         return WalletPickerSheet(title: sheetTitle(kind), accounts: list,
                                  selectedId: kind == .target ? target?.id : account?.id,
                                  mainId: activeAccounts.first(where: \.isDefault)?.id,
-                                 recentIds: recentWalletIds(among: list), onDone: { sheet = nil },
+                                 recentIds: history.recentWalletIds(among: list), onDone: { sheet = nil },
                                  onPick: { acc in pick { choose(acc, for: kind) } },
                                  disabled: disabled, kasNote: kasNote, investmentNote: investmentNote, footer: footer)
-    }
-
-    /// The last three wallets used, newest first.
-    private func recentWalletIds(among list: [Account]) -> [String] {
-        let allowed = Set(list.map(\.id))
-        var seen: [String] = []
-        for txn in history.newestFirst() {
-            for id in [txn.accountId] + [txn.counterpartyAccountId].compactMap({ $0 }) where allowed.contains(id) && !seen.contains(id) {
-                seen.append(id)
-            }
-            if seen.count >= 3 { break }
-        }
-        return seen
     }
 
     @ViewBuilder

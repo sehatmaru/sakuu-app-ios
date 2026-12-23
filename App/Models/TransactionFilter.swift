@@ -10,6 +10,8 @@ struct TransactionFilter: Equatable {
     var recurringOnly = false
     /// Only what this member recorded (K17); a profile id.
     var recorderId: String?
+    /// Only what touched this wallet, on either side of a transfer.
+    var accountId: String?
 
     /// The quick choice behind `dateFrom` and `dateTo`; nil for a range picked by hand.
     private(set) var datePreset: DatePreset?
@@ -34,7 +36,7 @@ struct TransactionFilter: Equatable {
 
     /// Kinds of filter in use, so any number of categories counts once.
     var activeFilterCount: Int {
-        [!transactionTypes.isEmpty, categoryCount > 0, recorderId != nil, hasDates, recurringOnly].count { $0 }
+        [!transactionTypes.isEmpty, categoryCount > 0, recorderId != nil, accountId != nil, hasDates, recurringOnly].count { $0 }
     }
 
     // MARK: Dates
@@ -99,10 +101,11 @@ struct TransactionFilter: Equatable {
 
     /// What the search field shows for the filters in use: the one filter's name, "2 filter", or nil without any.
     /// `recorder` turns a profile id into "Dicatat Sinta".
-    func label(category: (String) -> String?, recorder: (String) -> String, calendar: Calendar = .current) -> String? {
+    func label(category: (String) -> String?, recorder: (String) -> String, wallet: (String) -> String? = { _ in nil }, calendar: Calendar = .current) -> String? {
         guard activeFilterCount < 2 else { return L("%lld filter", activeFilterCount) }
         if let type = transactionTypes.first { return Self.typeLabel(type) }
         if let recorderId { return recorder(recorderId) }
+        if let accountId { return wallet(accountId) ?? L("Dompet") }
         if recurringOnly { return L("Berulang") }
         return categoryLabel(name: category) ?? dateLabel(calendar: calendar)
     }
@@ -123,6 +126,7 @@ struct TransactionFilter: Equatable {
         if !transactionTypes.isEmpty, !transactionTypes.contains(tx.type) { return false }
         if recurringOnly, !tx.isRecurring { return false }
         if let recorderId, tx.recorderId != recorderId { return false }
+        if let accountId, tx.accountId != accountId, tx.counterpartyAccountId != accountId { return false }
         if !expenseCategoryIds.isEmpty || !incomeCategoryIds.isEmpty {
             guard let id = tx.categoryId else { return false }
             switch tx.type {

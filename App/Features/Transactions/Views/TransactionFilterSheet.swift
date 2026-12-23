@@ -1,11 +1,13 @@
 import SwiftUI
 
-/// Every filter of the search in one sheet whose content changes, instead of sheets on top of each other. The choices
-/// count only once the button is tapped; dragging the sheet down drops them.
+/// Every filter of the search in one sheet whose content changes, instead of sheets on top of each other; only wallets
+/// open the picker every form has. The choices count only once the button is tapped; dragging the sheet down drops them.
 struct TransactionFilterSheet: View {
     let categories: [Category]
     /// Empty when the wallets are not shared: then nobody has to be picked.
     let members: [WorkspaceMember]
+    let accounts: [Account]
+    let recentWalletIds: [String]
     /// The whole history is still on its way, so there is no count yet.
     let isLoading: Bool
     /// How many transactions a set of filters leaves, with the word typed in the field.
@@ -16,6 +18,7 @@ struct TransactionFilterSheet: View {
 
     @State private var draft: TransactionFilter
     @State private var page = Page.main
+    @State private var showsWallets = false
     /// The range calendar waits for its second tap.
     @State private var isRangeOpen = false
     @State private var gridHeight: CGFloat = 0
@@ -23,10 +26,13 @@ struct TransactionFilterSheet: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(filter: TransactionFilter, categories: [Category], members: [WorkspaceMember], isLoading: Bool,
+    init(filter: TransactionFilter, categories: [Category], members: [WorkspaceMember], accounts: [Account],
+         recentWalletIds: [String], isLoading: Bool,
          count: @escaping (TransactionFilter) -> Int, onApply: @escaping (TransactionFilter) -> Void) {
         self.categories = categories
         self.members = members
+        self.accounts = accounts
+        self.recentWalletIds = recentWalletIds
         self.isLoading = isLoading
         self.count = count
         self.onApply = onApply
@@ -56,6 +62,14 @@ struct TransactionFilterSheet: View {
         .padding(.bottom, 12)
         .filterSheet { footer }
         .background(Color.appBackground)
+        .sheet(isPresented: $showsWallets) {
+            WalletPickerSheet(title: Lx("Dompet", en: "Wallet"), accounts: accounts, selectedId: draft.accountId,
+                              mainId: accounts.first(where: \.isDefault)?.id, recentIds: recentWalletIds, onDone: { showsWallets = false },
+                              onPick: { account in
+                                  draft.accountId = draft.accountId == account.id ? nil : account.id
+                                  showsWallets = false
+                              })
+        }
     }
 
     private func go(_ page: Page) {
@@ -122,7 +136,11 @@ struct TransactionFilterSheet: View {
     // MARK: Rows
 
     private func row(_ title: String, value: String? = nil, unset: String, to page: Page) -> some View {
-        Button { go(page) } label: {
+        row(title, value: value, unset: unset) { go(page) }
+    }
+
+    private func row(_ title: String, value: String?, unset: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
             HStack(spacing: 8) {
                 Text(title).scaledFont(16)
                 Spacer(minLength: 12)
@@ -157,6 +175,7 @@ struct TransactionFilterSheet: View {
         VStack(spacing: 0) {
             row(L("Jenis"), value: draft.transactionTypes.first.map(TransactionFilter.typeLabel), unset: L("Semua"), to: .type)
             row(L("Kategori"), value: draft.categoryLabel { id in categories.first { $0.id == id }?.name }, unset: L("Semua"), to: .category)
+            row(Lx("Dompet", en: "Wallet"), value: draft.accountId.flatMap { id in accounts.first { $0.id == id }?.name }, unset: L("Semua")) { showsWallets = true }
             if !members.isEmpty {
                 row(L("Dicatat oleh"), value: draft.recorderId.flatMap { id in members.first { isMember($0, id) } }.map(name), unset: L("Semua"), to: .recorder)
             }

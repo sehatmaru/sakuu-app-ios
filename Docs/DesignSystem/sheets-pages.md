@@ -13,7 +13,7 @@ Aturan keras: **semua sheet memakai `SmartSheet` atau `filterSheet`, dengan `Sma
 
 Isi sheet: judul 22 bold (`tracking(-0.3)`) rata kiri, subjudul 15 sekunder, isi dengan gutter 24, kotak di dalam sheet memakai `appSheetField`, footer `SmartSheetFooter`. Contoh acuan: sheet Undang anggota (`InviteViews.swift`), sheet tanggal gajian (`PaydayPicker.swift`).
 
-Sheet dengan beberapa pilihan bertingkat (`TransactionFilterSheet`) mengganti isinya di tempat, dengan panah kiri untuk kembali. Jangan menumpuk sheet. Pilihan baru berlaku saat tombol ditekan; `note` di `SmartSheetFooter` untuk teks biasa di kiri tombol.
+Sheet dengan beberapa pilihan bertingkat (`TransactionFilterSheet`) mengganti isinya di tempat, dengan panah kiri untuk kembali. Jangan menumpuk sheet, kecuali untuk pemilih yang sudah ada: baris Dompet membuka `WalletPickerSheet` di atasnya. Pilihan baru berlaku saat tombol ditekan; `note` di `SmartSheetFooter` untuk teks biasa di kiri tombol.
 
 Yang berhenti di sheet: pilihan dan tugas pendek. Tugas dengan beberapa langkah adalah halaman penuh (wizard), bukan sheet yang bertambah langkah.
 
