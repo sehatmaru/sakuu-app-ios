@@ -256,7 +256,8 @@ struct SidewaysPan: UIGestureRecognizerRepresentable {
 
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
             guard let pan = recognizer as? UIPanGestureRecognizer else { return true }
-            let speed = pan.velocity(in: pan.view)
+            // a quick flick has moved before it has a speed
+            let speed = pan.velocity(in: pan.view) == .zero ? pan.translation(in: pan.view) : pan.velocity(in: pan.view)
             return abs(speed.x) > abs(speed.y) && !(leftOnly && speed.x > 0)
         }
     }
