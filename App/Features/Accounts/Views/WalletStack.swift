@@ -219,7 +219,7 @@ struct WalletStrip: View {
     }
 }
 
-/// The green pocket the cards stand in: type, number of wallets and their total.
+/// The pocket the cards stand in: type, number of wallets and their total.
 struct WalletPocket: View {
     let symbol: String
     let title: String
@@ -250,7 +250,7 @@ struct WalletPocket: View {
 
     private var face: some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol).font(.system(size: 18, weight: .medium)).frame(width: 42)
+            Image(systemName: symbol).font(.system(size: 18, weight: .medium)).foregroundStyle(Color.appPocketIcon).frame(width: 42)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 6) {
                     Text(title).font(.app(16, weight: .semibold)).tracking(-0.2)
@@ -269,14 +269,14 @@ struct WalletPocket: View {
             Spacer(minLength: 0)
             if let amount { Text(amount).font(.app(15, weight: .semibold)).monospacedDigit().fixedSize() }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Color.appPocketText)
         .padding(.horizontal, 15)
         // centred in what the stitching leaves
         .padding(.top, 8)
         .frame(height: StackPlace.pocketHeight)
-        .background(Color.appPrimary, in: shape())
+        .background(Color.appPocket, in: shape())
         .overlay(alignment: .top) {
-            DashedLine().stroke(Color.appStitch, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [5, 4]))
+            DashedLine().stroke(Color.appPocketStitch, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [5, 4]))
                 .frame(height: 2).padding(.horizontal, 16).padding(.top, 8)
         }
         .background { shape(1.5).fill(Color.appBackground).padding(-1.5) }
@@ -292,10 +292,10 @@ struct DefaultWalletTag: View {
     var body: some View {
         Image(systemName: "star.fill")
             .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(.white)
+            .foregroundStyle(Color.appPocketIcon)
             .frame(width: 30, height: Self.rise)
             .frame(height: 26, alignment: .top)
-            .background(Color.appPrimary, in: UnevenRoundedRectangle(topLeadingRadius: 7, topTrailingRadius: 7))
+            .background(Color.appPocket, in: UnevenRoundedRectangle(topLeadingRadius: 7, topTrailingRadius: 7))
             .accessibilityHidden(true)
     }
 }

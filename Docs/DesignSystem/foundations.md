@@ -12,6 +12,11 @@ Semua lewat `Color.app...`. Pasangan (terang / gelap), kecuali dicatat lain.
 | `appPrimaryText` | #0F6B47 | #2FB57C | Teks hijau kecil di atas chip hijau (kontras 4.5:1) |
 | `appBrand` | #16875A | #16875A | Latar splash, login, logo (tetap, tidak berubah di gelap) |
 | `appStitch` | #9CCBB6 | #9CCBB6 | Jahitan kantong dan benang di "Yang baru" |
+| `appPocket` | #16875A | #2A2A2A | Kantong di halaman dompet dan label dompet default |
+| `appPocketStitch` | #9CCBB6 | #2FB57C | Jahitan kantong dompet |
+| `appPocketIcon` | #FFFFFF | #2FB57C | Ikon jenis di kantong dan bintang di label default |
+| `appPocketText` | #FFFFFF | #EFEFEF | Tulisan di kantong dompet |
+| `appPocketInk` | #0F6B47 | #111111 | Tulisan di atas tombol putih di dalam kantong |
 | `appPaper` | #F3D48A | #F3D48A | Secarik kertas di kantong |
 | `appPaperLine` | #A9781B | #A9781B | Garis tulisan di kertas |
 | `appSecondary` | #1FA06B | #3FC98C | Hijau pendukung |

@@ -18,6 +18,8 @@ struct DesignGalleryView: View {
         ("appTextSecondary", .appTextSecondary), ("appTextTertiary", .appTextTertiary), ("appFill", .appFill), ("appSheetField", .appSheetField),
         ("appSeparator", .appSeparator), ("appDivider", .appDivider), ("appBorder", .appBorder), ("appInvestment", .appInvestment),
         ("appStitch", .appStitch), ("appPaper", .appPaper), ("appPaperLine", .appPaperLine),
+        ("appPocket", .appPocket), ("appPocketStitch", .appPocketStitch), ("appPocketIcon", .appPocketIcon), ("appPocketText", .appPocketText),
+        ("appPocketInk", .appPocketInk),
     ]
     private let sizes: [(CGFloat, Font.Weight, String)] = [
         (44, .bold, "Angka hero"), (34, .bold, "Judul layar"), (30, .bold, "Judul langkah"), (22, .bold, "Judul sheet"),

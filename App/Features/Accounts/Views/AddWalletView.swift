@@ -272,12 +272,12 @@ struct AddWalletView: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { panelHeight = $0 }
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Color.appPocketText)
         .frame(maxWidth: .infinity)
         .frame(height: max(places.pocketHeight, 0), alignment: .top)
-        .background(Color.appPrimary)
+        .background(Color.appPocket)
         .overlay(alignment: .top) {
-            DashedLine().stroke(Color.appStitch, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [5, 4]))
+            DashedLine().stroke(Color.appPocketStitch, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [5, 4]))
                 .frame(height: 2).padding(.horizontal, 16).padding(.top, 9)
         }
         .clipShape(shape)

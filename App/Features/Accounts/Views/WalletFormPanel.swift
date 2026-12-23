@@ -192,7 +192,7 @@ struct WalletFormPanel: View {
             let day = index + 1, isOn = picked == day
             Button { form.pickDay(day) } label: {
                 Text(verbatim: "\(day)").font(.app(18, weight: isOn ? .semibold : .regular)).monospacedDigit()
-                    .foregroundStyle(isOn ? Color.appPrimaryText : .white)
+                    .foregroundStyle(isOn ? Color.appPocketInk : .appPocketText)
                     .frame(width: 42, height: 42)
                     .background(.white.opacity(isOn ? 1 : 0), in: Circle())
                     .frame(maxWidth: .infinity).frame(height: height)
@@ -202,7 +202,6 @@ struct WalletFormPanel: View {
             .accessibilityLabel(L("Tanggal %lld", day))
             .accessibilityAddTraits(isOn ? .isSelected : [])
         }
-        .environment(\.colorScheme, .light)
         .padding(.horizontal, -8)
         .padding(.top, -4)
         .sensoryFeedback(.selection, trigger: picked)
@@ -215,29 +214,26 @@ struct WalletFormPanel: View {
             Text(title).font(.app(height > 40 ? 16 : 15, weight: isOn ? .semibold : .medium)).monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.8)
                 .padding(.horizontal, 6)
-                .foregroundStyle(isOn ? Color.appPrimaryText : .white)
+                .foregroundStyle(isOn ? Color.appPocketInk : .appPocketText)
                 .frame(maxWidth: .infinity).frame(height: height)
                 .background(.white.opacity(isOn ? 1 : 0.13), in: Capsule())
         }
         .buttonStyle(PressScaleStyle())
         .accessibilityAddTraits(isOn ? .isSelected : [])
-        // green on white in dark too
-        .environment(\.colorScheme, .light)
     }
 
     private func doneButton(_ title: String) -> some View {
         Button(action: onDone) {
             ZStack {
-                if form.isSaving { ProgressView().tint(.appPrimaryText) } else { Text(title).font(.app(17, weight: .semibold)) }
+                if form.isSaving { ProgressView().tint(.appPocketInk) } else { Text(title).font(.app(17, weight: .semibold)) }
             }
-            .foregroundStyle(Color.appPrimaryText)
+            .foregroundStyle(Color.appPocketInk)
             .frame(maxWidth: .infinity).frame(height: 52)
             .background(.white, in: Capsule())
             .opacity(form.canContinue ? 1 : 0.4)
         }
         .buttonStyle(PressScaleStyle())
         .disabled(!form.canContinue)
-        .environment(\.colorScheme, .light)
     }
 }
 
