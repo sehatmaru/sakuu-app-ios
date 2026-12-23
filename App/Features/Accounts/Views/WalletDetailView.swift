@@ -12,8 +12,6 @@ struct WalletDetailView: View {
     /// This wallet's transactions only.
     let transactions: [Transaction]
     let subscriptions: [CardSubscription]
-    let categories: [Category]
-    let accounts: [Account]
     let statement: CreditStatement?
     let canMove: Bool
     let isBalanceVisible: Bool
@@ -25,7 +23,7 @@ struct WalletDetailView: View {
     let onAction: (WalletDetailAction) -> Void
 
     private enum Sheet: Identifiable {
-        case history, color, limits, debt
+        case color, limits, debt
         var id: Self { self }
     }
     @State private var sheet: Sheet?
@@ -76,9 +74,6 @@ struct WalletDetailView: View {
         .animation(.settle(0.3), value: nameFocused)
         .sheet(item: $sheet) { sheet in
             switch sheet {
-            case .history:
-                WalletHistorySheet(account: stored, statement: statement, transactions: transactions, categories: categories,
-                                   accounts: accounts, isBalanceVisible: isBalanceVisible)
             case .color:
                 WalletColorSheet(type: stored.type, color: $draft.current.color)
             case .limits:
@@ -146,9 +141,10 @@ struct WalletDetailView: View {
                                                                  Text(verbatim: short(summary.capital))])
     }
 
-    private var chart: InvestmentCourseChart? {
-        guard account.isInvestment, isBalanceVisible else { return nil }
-        return InvestmentCourseChart(series: InvestmentSeries(account: stored, transactions: transactions, range: .all))
+    private var chart: WalletCourseChart? {
+        guard isBalanceVisible, !isTyping else { return nil }
+        if account.isInvestment { return WalletCourseChart(series: InvestmentSeries(account: stored, transactions: transactions, range: .all)) }
+        return WalletCourse(account: stored, unsaved: account.balance - stored.balance, transactions: transactions).map { WalletCourseChart(course: $0, account: account) }
     }
 
     // MARK: Rows
@@ -176,9 +172,6 @@ struct WalletDetailView: View {
             let updated = InvestmentSummary(account: account, transactions: transactions).lastUpdated
             row("arrow.triangle.2.circlepath", L("Perbarui nilai"), updated.map { L("Terakhir %@", InvestmentUI.daysAgo($0)) }) { onAction(.updateValue) }
         }
-        if let last = transactions.first {
-            row("clock.arrow.circlepath", L("Riwayat"), L("Terakhir %@", TransactionDates.dayShort(last.date))) { sheet = .history }
-        }
         if account.type != .cash, !account.isInvestment {
             row("repeat", L("Tagihan berulang"), subscriptionsText) { onAction(.subscriptions) }
         }
@@ -187,7 +180,7 @@ struct WalletDetailView: View {
         }
     }
 
-    /// The last bill in one row. It opens the payment, the history once there is nothing to pay, or what is missing.
+    /// The last bill in one row. It opens the payment or what is missing, and only tells the rest.
     @ViewBuilder private var billRow: some View {
         if let statement {
             let title = L("Tagihan %@", TransactionDates.formatter("LLLL").string(from: statement.dueDate).capitalized(with: AppLanguage.locale))
@@ -196,15 +189,15 @@ struct WalletDetailView: View {
             case .unpaid: bill(title, L("Belum dibayar, paling lambat %@", due), .appWarning) { onAction(.pay) }
             case .partial: bill(title, L("Kurang %1$@, paling lambat %2$@", short(statement.remaining), due), .appWarning) { onAction(.pay) }
             case .overdue: bill(title, L("Belum dibayar, lewat %lld hari", statement.daysOverdue), .appError) { onAction(.recordPayment) }
-            case .paid: bill(title, L("Sudah dibayar"), .appPrimaryText) { sheet = .history }
-            case .none: bill(L("Tagihan berikutnya"), L("Terbit %@", TransactionDates.dayMonth.string(from: statement.nextStatementDate)), .appTextSecondary) { sheet = .history }
+            case .paid: bill(title, L("Sudah dibayar"), .appPrimaryText)
+            case .none: bill(L("Tagihan berikutnya"), L("Terbit %@", TransactionDates.dayMonth.string(from: statement.nextStatementDate)), .appTextSecondary)
             }
         } else {
             bill(L("Tagihan"), L("Lengkapi limit dan tanggal"), .appWarning) { sheet = .limits }
         }
     }
 
-    private func bill(_ title: String, _ detail: String, _ color: Color, action: @escaping () -> Void) -> some View {
+    private func bill(_ title: String, _ detail: String, _ color: Color, action: (() -> Void)? = nil) -> some View {
         row("doc.text", title, detail, color: color, action: action)
     }
 
@@ -235,28 +228,32 @@ struct WalletDetailView: View {
         return L("%1$lld tagihan, %2$@ sebulan", active.count, short(active.reduce(0) { $0 + $1.monthlyAmount }))
     }
 
-    private func row(_ icon: String, _ title: String, _ detail: String?, color: Color = .appTextSecondary, action: @escaping () -> Void) -> some View {
+    private func row(_ icon: String, _ title: String, _ detail: String?, color: Color = .appTextSecondary, action: (() -> Void)?) -> some View {
         row(title, detail, color: color, action: action) {
             Image(systemName: icon).font(.system(size: 20)).foregroundStyle(Color.appTextSecondary)
         }
     }
 
-    private func row(_ title: String, _ detail: String?, color: Color = .appTextSecondary, action: @escaping () -> Void,
+    private func row(_ title: String, _ detail: String?, color: Color = .appTextSecondary, action: (() -> Void)?,
                      @ViewBuilder icon: () -> some View) -> some View {
-        Button(action: action) {
-            HStack(spacing: 14) {
-                icon().frame(width: 32)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(title).font(.app(16, weight: .medium)).foregroundStyle(Color.appText)
-                    if let detail { Text(detail).font(.app(13)).foregroundStyle(color).monospacedDigit() }
-                }
-                .lineLimit(1)
-                Spacer(minLength: 0)
+        let face = HStack(spacing: 14) {
+            icon().frame(width: 32)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title).font(.app(16, weight: .medium)).foregroundStyle(Color.appText)
+                if let detail { Text(detail).font(.app(13)).foregroundStyle(color).monospacedDigit() }
             }
-            .frame(minHeight: 62)
-            .contentShape(Rectangle())
+            .lineLimit(1)
+            Spacer(minLength: 0)
         }
-        .buttonStyle(RowPressStyle())
+        .frame(minHeight: 62)
+        .contentShape(Rectangle())
+        return Group {
+            if let action {
+                Button(action: action) { face }.buttonStyle(RowPressStyle())
+            } else {
+                face.accessibilityElement(children: .combine)
+            }
+        }
     }
 
     // MARK: Bottom

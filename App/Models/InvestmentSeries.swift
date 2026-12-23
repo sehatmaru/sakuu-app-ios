@@ -1,7 +1,7 @@
 import Foundation
 
 /// The value and the capital of an investment wallet at each change (Perbarui nilai, setor, tarik), for the chart
-/// in its detail (Fitur 7 US1). Built from the same transactions as `InvestmentHistory`; nothing new is stored.
+/// in its detail (Fitur 7 US1). Built from the transactions; nothing new is stored.
 struct InvestmentSeries: Equatable {
     struct Point: Equatable {
         let date: Date

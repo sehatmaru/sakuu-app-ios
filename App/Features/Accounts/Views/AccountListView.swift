@@ -583,7 +583,7 @@ struct AccountListView: View {
             let transactions = accountTransactions[account.id] ?? []
             WalletDetailView(
                 stored: draft.saving ?? account, draft: draft, transactions: transactions,
-                subscriptions: viewModel.subscriptions.filter { $0.accountId == account.id }, categories: categories, accounts: viewModel.accounts,
+                subscriptions: viewModel.subscriptions.filter { $0.accountId == account.id },
                 statement: viewModel.statement(for: account, transactions: transactions),
                 canMove: !account.isCreditCard && !moveTargets.isEmpty, isBalanceVisible: isBalanceVisible,
                 pull: pull, origin: origin(of: account), onRefresh: refreshWallets) { action in

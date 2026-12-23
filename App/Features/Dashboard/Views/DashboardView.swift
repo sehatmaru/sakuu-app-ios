@@ -815,18 +815,6 @@ struct DashboardView: View {
         let isOnCard = viewModel.accounts.first { $0.id == sub.accountId }?.isCreditCard == true
         return isOnCard ? due + " · " + L("kartu kredit") : due
     }
-
-    // MARK: Formatting
-
-    /// "Hari ini", "Kemarin", or "Kamis, 24 Sep".
-    static func dayHeader(for date: Date) -> String {
-        let calendar = Calendar.current
-        if calendar.isDateInToday(date) { return L("Hari ini") }
-        if calendar.isDateInYesterday(date) { return L("Kemarin") }
-        return shortDayFormatter.string(from: date)
-    }
-
-    private static var shortDayFormatter: DateFormatter { TransactionDates.formatter("EEEE, d MMM") }
 }
 
 private extension View {

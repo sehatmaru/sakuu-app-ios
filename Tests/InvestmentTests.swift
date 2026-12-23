@@ -124,39 +124,6 @@ final class InvestmentTests: XCTestCase {
 extension InvestmentTests {
     private func day(_ m: Int, _ d: Int) -> Date { Calendar.current.date(from: DateComponents(year: 2026, month: m, day: d, hour: 12))! }
 
-    /// The design's example: Agustus 400k then -10k; September +200k, -100k deposit/withdraw and +30k update.
-    func testHistoryGroupsByMonthWithClosingValueCapitalAndChange() {
-        let bibit = Account(id: "bibit", name: "Bibit", type: .investment, icon: nil, isArchived: false, isDefault: false,
-                            openingBalance: 400_000, currentBalance: 520_000, creditLimit: nil, dueDate: nil,
-                            openedAt: "2026-08-03T05:00:00+00:00")
-        let bca = Account(id: "bca", name: "BCA", type: .bank, icon: nil, isArchived: false, isDefault: false,
-                          openingBalance: 0, currentBalance: 0, creditLimit: nil, dueDate: nil)
-        func adj(_ id: String, _ delta: Double, _ on: Date) -> Transaction {
-            Transaction(id: id, accountId: "bibit", counterpartyAccountId: nil, categoryId: nil, amount: abs(delta), type: .adjustment,
-                        description: "Perbarui nilai", note: nil, date: on, delta: delta)
-        }
-        func move(_ id: String, _ from: String, _ to: String, _ amount: Double, _ on: Date) -> Transaction {
-            Transaction(id: id, accountId: from, counterpartyAccountId: to, categoryId: nil, amount: amount, type: .transfer,
-                        description: nil, note: nil, date: on, delta: nil)
-        }
-        let txns = [adj("a1", -10_000, day(8, 20)), move("d1", "bca", "bibit", 200_000, day(9, 1)),
-                    move("w1", "bibit", "bca", 100_000, day(9, 12)), adj("a2", 30_000, day(9, 26))]
-        let months = InvestmentHistory.months(account: bibit, transactions: txns, accounts: [bibit, bca])
-
-        XCTAssertEqual(months.count, 2)
-        let sep = months[0], aug = months[1]
-        XCTAssertEqual(aug.endValue, 390_000)
-        XCTAssertEqual(aug.capital, 400_000)
-        XCTAssertEqual(aug.change, -10_000)
-        XCTAssertEqual(sep.endValue, 520_000)
-        XCTAssertEqual(sep.capital, 500_000)
-        XCTAssertEqual(sep.change, 30_000)
-        XCTAssertEqual(sep.rows.map(\.kind), [.value, .withdrawal, .deposit])
-        XCTAssertEqual(sep.rows.first?.from, 490_000)
-        XCTAssertEqual(sep.rows.first?.to, 520_000)
-        XCTAssertEqual(aug.rows.last?.kind, .opening)
-    }
-
     func testPercentText() {
         XCTAssertEqual(InvestmentSummary.percentText(0.04, signed: true), "+4%")
         XCTAssertEqual(InvestmentSummary.percentText(-0.06, signed: true), "−6%")

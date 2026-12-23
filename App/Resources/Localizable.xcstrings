@@ -5545,16 +5545,6 @@
         }
       }
     },
-    "Belum ditagih": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not billed yet"
-          }
-        }
-      }
-    },
     "Belum ditagih (%@)": {
       "localizations": {
         "en": {
@@ -7467,32 +7457,12 @@
         }
       }
     },
-    "Cari setor, tarik, atau perbarui nilai": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Search deposits, withdrawals, or value updates"
-          }
-        }
-      }
-    },
     "Cari transaksi": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Search transactions"
-          }
-        }
-      }
-    },
-    "Cari transaksi atau kategori": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Search transactions or categories"
           }
         }
       }
@@ -8223,16 +8193,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Try another word or clear the filters."
-          }
-        }
-      }
-    },
-    "Coba kata lain seperti “setor”, “tarik”, atau nama dompet.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Try another word like “deposit”, “withdraw”, or a wallet name."
           }
         }
       }
@@ -9237,16 +9197,6 @@
         }
       }
     },
-    "Dibayar bulan ini": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paid this month"
-          }
-        }
-      }
-    },
     "Dibayar dari": {
       "localizations": {
         "en": {
@@ -9793,16 +9743,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saved"
-          }
-        }
-      }
-    },
-    "Ditagih %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Billed %@"
           }
         }
       }
@@ -11677,12 +11617,32 @@
         }
       }
     },
+    "Grafik saldo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balance chart"
+          }
+        }
+      }
+    },
     "Grafik total aset": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Total assets chart"
+          }
+        }
+      }
+    },
+    "Grafik utang": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Debt chart"
           }
         }
       }
@@ -14677,16 +14637,6 @@
         }
       }
     },
-    "Keluar bulan ini": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Out this month"
-          }
-        }
-      }
-    },
     "Keluar dari %@?": {
       "localizations": {
         "en": {
@@ -16747,6 +16697,16 @@
         }
       }
     },
+    "Limit %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limit %@"
+          }
+        }
+      }
+    },
     "Limit baru berlaku untuk perhitungan sisa limit.": {
       "localizations": {
         "en": {
@@ -17123,16 +17083,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sign in or sign up"
-          }
-        }
-      }
-    },
-    "Masuk bulan ini": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In this month"
           }
         }
       }
@@ -22177,16 +22127,6 @@
         }
       }
     },
-    "Riwayat": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "History"
-          }
-        }
-      }
-    },
     "Riwayat belum bisa dimuat.": {
       "localizations": {
         "en": {
@@ -22313,16 +22253,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "A shared space to track money with the people closest to you."
-          }
-        }
-      }
-    },
-    "Rugi": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Loss"
           }
         }
       }
@@ -24107,16 +24037,6 @@
         }
       }
     },
-    "Semua transaksi sudah ditampilkan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All transactions are shown"
-          }
-        }
-      }
-    },
     "Semua transaksi, dompet, dan budget akan terhapus permanen dan tidak bisa dikembalikan.": {
       "localizations": {
         "en": {
@@ -24433,16 +24353,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deposit to asset: the source is always a cash wallet."
-          }
-        }
-      }
-    },
-    "Setor, tarik, dan perbarui nilai tidak dihitung sebagai pemasukan atau pengeluaran.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deposits, withdrawals, and value updates aren’t counted as income or expenses."
           }
         }
       }
@@ -27357,16 +27267,6 @@
         }
       }
     },
-    "Terpakai bulan ini": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Used this month"
-          }
-        }
-      }
-    },
     "Terpakai dari budget": {
       "localizations": {
         "en": {
@@ -28839,16 +28739,6 @@
         }
       }
     },
-    "Transaksi yang kamu catat di %@ akan muncul di sini.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transactions you record in %@ will show up here."
-          }
-        }
-      }
-    },
     "Transaksi yang kamu simpan dan jatah AI (selama AI menyala).": {
       "localizations": {
         "en": {
@@ -29745,16 +29635,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "To undo, delete this salary transaction."
-          }
-        }
-      }
-    },
-    "Untung": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gain"
           }
         }
       }
@@ -30889,16 +30769,6 @@
         }
       }
     },
-    "ke %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "to %@"
-          }
-        }
-      }
-    },
     "kemarin": {
       "localizations": {
         "en": {
@@ -31137,16 +31007,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "until %@"
-          }
-        }
-      }
-    },
-    "saat dompet dibuat": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "when the wallet was created"
           }
         }
       }
