@@ -141,6 +141,13 @@ final class BudgetListViewModel: ObservableObject {
         }
     }
 
+    /// The same budgets with these transactions counted.
+    func show(_ transactions: [Transaction]) {
+        guard hasLoadedOnce else { return }
+        for index in budgets.indices { budgets[index].spent = budgets[index].spentInCurrentPeriod(transactions: transactions) }
+        allExpenseTransactions = transactions
+    }
+
     func setBudget(categoryId: String, name: String, amount: Double, periodUnit: String, periodInterval: Int, startDate: String, endDate: String?, userId: String) async -> Bool {
         do {
             let budget = try await SupabaseRepository.shared.createBudget(

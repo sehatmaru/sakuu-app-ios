@@ -62,6 +62,39 @@ struct BudgetCourse {
         return transactions.reversed().first { sum += $0.amount; return sum > limit }
     }
 
+    /// What one expense did to this budget: what was spent before it, and the part of the budget it took.
+    struct Share: Equatable {
+        let limit: Double
+        let before: Double
+        let amount: Double
+
+        enum Line: Equatable {
+            case alreadyOver(Double), alreadyUsedUp
+            /// Whole percent of the budget; 0 = less than 1%.
+            case tips(percent: Int), uses(percent: Int)
+        }
+
+        var after: Double { before + amount }
+        var line: Line {
+            if before > limit { return .alreadyOver(before - limit) }
+            if before == limit { return .alreadyUsedUp }
+            let part = amount / limit * 100
+            let percent = part < 1 ? 0 : Int(part.rounded())
+            return after > limit ? .tips(percent: percent) : .uses(percent: percent)
+        }
+    }
+
+    /// Counts what is older than `transaction`, in the same order as `tipping`. The amount and date are the ones passed in,
+    /// so a transaction that was just saved is right before the list has loaded it again. nil without a budget amount.
+    func share(of transaction: Transaction) -> Share? {
+        guard limit > 0 else { return nil }
+        let place = transactions.firstIndex { $0.id == transaction.id } ?? -1
+        let before = transactions.enumerated()
+            .filter { $1.id != transaction.id && ($1.date < transaction.date || ($1.date == transaction.date && $0 > place)) }
+            .reduce(0) { $0 + $1.element.amount }
+        return Share(limit: limit, before: before, amount: transaction.amount)
+    }
+
     var news: News {
         if let tipping { return .over(transactionId: tipping.id) }
         guard let perDay = Budget.perDay(amount: limit, spent: spent, daysLeft: daysLeft) else { return .usedUp }

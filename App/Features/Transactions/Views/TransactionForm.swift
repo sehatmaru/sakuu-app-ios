@@ -21,6 +21,20 @@ extension [Category] {
     }
 }
 
+/// The form inside the sheet of the budget page: short to see what the expense did to the budget, full to change it.
+/// The amount, its pocket and the sentence stay where they are; everything else folds away around them.
+struct TransactionGlance {
+    let isShort: Bool
+    /// The short sheet's title.
+    let title: String
+    /// nil once something that changes it is being edited: the pocket and the sentence then follow `outlook`.
+    let share: BudgetCourse.Share?
+    /// nil when the transaction can only be read.
+    let onOpen: (() -> Void)?
+    /// Height of everything that scrolls.
+    let onHeight: (CGFloat) -> Void
+}
+
 /// The page both Tambah and Detail transaksi are made of: type, amount with its pocket, one sentence, categories (or the
 /// two wallets of a transfer), wallet and date, note. What comes under the note is each page's own.
 struct TransactionForm<More: View>: View {
@@ -45,6 +59,8 @@ struct TransactionForm<More: View>: View {
     var showsMovedAmounts = false
     var amountShake: CGFloat = 0
     var categoryShake: CGFloat = 0
+    /// Only in the budget page's sheet; nil is the normal page.
+    var glance: TransactionGlance?
     let onLeave: () -> Void
     var onType: (Transaction.TransactionType) -> Void = { _ in }
     var onAmount: (() -> Void)?
@@ -58,11 +74,14 @@ struct TransactionForm<More: View>: View {
     @State private var dragX: CGFloat = 0
     /// A category picked in the sheet keeps the fourth place while the page is open.
     @State private var guest: Category?
+    /// The pocket in the sheet starts at what was left before the expense and drops once.
+    @State private var hasPoured = false
     @Namespace private var stitch
 
     private var type: Transaction.TransactionType { outlook.type }
     private var isTransfer: Bool { type == .transfer }
     private var isDone: Bool { outlook.isDone }
+    private var isShort: Bool { glance?.isShort == true }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -79,6 +98,7 @@ struct TransactionForm<More: View>: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, minHeight: 42, alignment: .topLeading)
                             .padding(.top, 10)
+                            .accessibilityActions { openAction }
                     }
                     VStack(alignment: .leading, spacing: 0) {
                         if isTransfer {
@@ -87,9 +107,9 @@ struct TransactionForm<More: View>: View {
                                 .padding(.top, 10)
                         } else if isReadOnly {
                             // an adjustment is already named in the title
-                            if let category, type != .adjustment { readOnlyCategory(category).padding(.top, 6) }
+                            if let category, type != .adjustment { readOnlyCategory(category).padding(.top, 6).folded(glance?.isShort) }
                         } else {
-                            categoryRow.offset(x: categoryShake).padding(.top, 10)
+                            categoryRow.offset(x: categoryShake).padding(.top, 10).folded(glance?.isShort)
                         }
                         fields.padding(.top, 12)
                         more
@@ -101,12 +121,19 @@ struct TransactionForm<More: View>: View {
                 .padding(.top, 12)
                 // exactly as wide as the screen: a long note can't make the page scroll sideways
                 .containerRelativeFrame(.horizontal)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { glance?.onHeight($0) }
+                .animation(reduceMotion ? nil : .settle(0.42), value: isShort)
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
             .scrollDismissesKeyboard(.interactively)
         }
         .disabled(isDone)
+        .task {
+            guard glance != nil else { return }
+            try? await Task.sleep(for: .milliseconds(250))
+            hasPoured = true
+        }
         .onChange(of: category?.id, initial: true) { _, _ in
             if let category, !frequent.contains(where: { $0.id == category.id }) { guest = category }
         }
@@ -116,7 +143,8 @@ struct TransactionForm<More: View>: View {
 
     private var topBar: some View {
         ZStack {
-            HStack {
+            // a sheet closes by dragging it down
+            if glance == nil { HStack {
                 Button(action: onLeave) {
                     Image(systemName: isClosing ? "xmark" : "chevron.left")
                         .font(.system(size: 17, weight: .semibold))
@@ -127,16 +155,37 @@ struct TransactionForm<More: View>: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(isClosing ? L("Tutup") : L("Kembali"))
                 Spacer()
+            } }
+            Group {
+                if types.isEmpty {
+                    Text(title).font(.app(17, weight: .semibold)).foregroundStyle(Color.appText).accessibilityAddTraits(.isHeader)
+                } else {
+                    HStack(spacing: 4) { ForEach(types, id: \.self) { typeButton($0) } }
+                        .animation(reduceMotion ? nil : .settle(0.3), value: type)
+                }
             }
-            if types.isEmpty {
-                Text(title).font(.app(17, weight: .semibold)).foregroundStyle(Color.appText).accessibilityAddTraits(.isHeader)
-            } else {
-                HStack(spacing: 4) { ForEach(types, id: \.self) { typeButton($0) } }
-                    .animation(reduceMotion ? nil : .settle(0.3), value: type)
+            .opacity(isShort ? 0 : 1)
+            .allowsHitTesting(!isShort)
+            .accessibilityHidden(isShort)
+            if let glance {
+                Text(glance.title).font(.app(17, weight: .semibold)).foregroundStyle(Color.appText).lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 4)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityActions { openAction }
+                    .opacity(isShort ? 1 : 0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(!isShort)
             }
         }
+        .frame(minHeight: 44)
+        .animation(.easeOut(duration: 0.2), value: isShort)
         .padding(.horizontal, 20)
         .padding(.top, 8)
+    }
+
+    @ViewBuilder private var openAction: some View {
+        if isShort, let open = glance?.onOpen { Button(L("Ubah transaksi"), action: open) }
     }
 
     private func typeButton(_ item: Transaction.TransactionType) -> some View {
@@ -196,6 +245,7 @@ struct TransactionForm<More: View>: View {
                 .contentShape(Rectangle())
                 // a tap, not a Button: a swipe that starts on the amount still switches the type
                 .onTapGesture { onAmount?() }
+                .accessibilityActions { openAction }
             Spacer(minLength: 0)
             if let bigPocket {
                 Button { onOpen(.category) } label: { bigPocket.contentShape(Rectangle()) }
@@ -208,12 +258,14 @@ struct TransactionForm<More: View>: View {
                         SpringKeyframe(1, duration: 0.5, spring: .bouncy)
                     }
                     .accessibilityLabel(category.map { L("Kategori %@", $0.name) } ?? L("Pilih kategori"))
+                    .accessibilityRemoveTraits(isShort ? .isButton : [])
             }
         }
         .offset(x: dragX * 0.3)
         .frame(minHeight: 72)
         .contentShape(Rectangle())
         .simultaneousGesture(typeSwipe, including: types.isEmpty || isDone ? .subviews : .all)
+        .allowsHitTesting(!isShort)
     }
 
     private var number: some View {
@@ -244,10 +296,17 @@ struct TransactionForm<More: View>: View {
 
     private var bigPocket: AnyView? {
         switch type {
-        case .expense: AnyView(expensePocket(category, width: 72))
+        case .expense: AnyView(glance?.share.map(sharePocket) ?? expensePocket(category, width: 72))
         case .income: AnyView(IncomePocket(card: outlook.account?.walletColor ?? .appBorder, isIn: amount > 0))
         default: nil
         }
+    }
+
+    private func sharePocket(_ share: BudgetCourse.Share) -> BudgetPocket {
+        let before = BudgetFigures(amount: share.limit, spent: share.before, isVisible: true)
+        let after = BudgetFigures(amount: share.limit, spent: share.after, isVisible: true)
+        return BudgetPocket(icon: category.map { $0.icon ?? "tag" }, left: hasPoured || reduceMotion ? after.left : before.left, color: after.color,
+                            width: 72, duration: 0.7, usedFrom: before.left)
     }
 
     private func expensePocket(_ category: Category?, width: CGFloat) -> BudgetPocket {
@@ -260,6 +319,7 @@ struct TransactionForm<More: View>: View {
     // MARK: Sentence
 
     private var sentence: Text {
+        if let share = glance?.share { return share.text(category: category?.name ?? "", isVisible: isBalanceVisible) }
         let text = outlook.text(category: category?.name ?? "", isVisible: isBalanceVisible)
         return isDone ? Text.strong(L("Tersimpan.")) + Text(verbatim: " ") + (doneText ?? text) : text
     }
@@ -352,6 +412,7 @@ struct TransactionForm<More: View>: View {
                 .font(.app(16, weight: .medium))
                 .foregroundStyle(Color.appText)
                 .frame(minHeight: 46)
+                .folded(glance?.isShort)
             }
         }
     }
@@ -361,7 +422,7 @@ struct TransactionForm<More: View>: View {
             HStack(spacing: 10) {
                 icon().frame(width: 22)
                 Text(value).font(.app(16, weight: .medium)).foregroundStyle(Color.appText).monospacedDigit().lineLimit(1)
-                if !isReadOnly {
+                if !isReadOnly, !isShort {
                     Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(Color.appTextTertiary)
                 }
             }
@@ -370,8 +431,32 @@ struct TransactionForm<More: View>: View {
         }
         .buttonStyle(.plain)
         // not `.disabled`: that greys out text that is only there to be read
-        .allowsHitTesting(!isReadOnly)
-        .accessibilityRemoveTraits(isReadOnly ? .isButton : [])
+        .allowsHitTesting(!isReadOnly && !isShort)
+        .accessibilityRemoveTraits(isReadOnly || isShort ? .isButton : [])
+    }
+}
+
+// MARK: - Folding
+
+private struct Folded: ViewModifier {
+    let isFolded: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(isFolded ? 0 : 1)
+            .animation(.easeOut(duration: 0.25), value: isFolded)
+            .frame(height: isFolded ? 0 : nil, alignment: .top)
+            // up and down only: the category row reaches past the page margin
+            .mask { Rectangle().padding(.horizontal, -24) }
+            .allowsHitTesting(!isFolded)
+            .accessibilityHidden(isFolded)
+    }
+}
+
+extension View {
+    /// Closed to no height, or open. nil leaves the view as it is.
+    @ViewBuilder func folded(_ isFolded: Bool?) -> some View {
+        if let isFolded { modifier(Folded(isFolded: isFolded)) } else { self }
     }
 }
 
@@ -554,6 +639,24 @@ private struct IncomePocket: View {
 extension Text {
     static func strong(_ text: String, _ color: Color = .appText) -> Text {
         Text(verbatim: text).fontWeight(.semibold).foregroundStyle(color)
+    }
+}
+
+extension BudgetCourse.Share {
+    func text(category: String, isVisible: Bool) -> Text {
+        let part: (Int) -> String = { $0 == 0 ? L("kurang dari 1%") : "\($0)%" }
+        switch line {
+        case .alreadyOver(let over):
+            return .filling(L("Budget sudah lewat %1$@ sebelum ini."), (TransactionOutlook.money(over, isVisible: isVisible), true))
+        case .alreadyUsedUp:
+            return Text(L("Budget sudah habis sebelum ini."))
+        case .tips(let percent):
+            // the end has its own colour, so it is put in apart from the percentage
+            let halves = L("Memakai %1$@, lalu %2$@.").components(separatedBy: "%2$@")
+            return .filling(halves[0], (part(percent), true)) + .strong(L("budgetnya lewat"), .appError) + Text(verbatim: halves.last ?? "")
+        case .uses(let percent):
+            return .filling(L("Memakai %1$@ dari budget %2$@."), (part(percent), true), (category, false))
+        }
     }
 }
 

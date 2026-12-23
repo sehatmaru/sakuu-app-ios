@@ -11,8 +11,8 @@ struct TransactionDetailView: View {
 
     let categories: [Category]
     var isEditable = true
-    /// Opened as a sheet: it closes with an X instead of going back.
-    let isSheet: Bool
+    /// The budget period this was opened from, which makes it a sheet: short to look, full to change. nil is the normal page.
+    let course: BudgetCourse?
     let onUpdate: ((Transaction) -> Void)?
 
     @State private var txn: Transaction
@@ -51,11 +51,22 @@ struct TransactionDetailView: View {
     @State private var shakeX: CGFloat = 0
     @State private var categoryShakeX: CGFloat = 0
     @FocusState private var noteFocused: Bool
+    // Sheet only
+    @State private var isShort: Bool
+    /// Just saved into another budget or period: the pocket keeps showing that one while the sheet closes.
+    @State private var hasMoved = false
+    /// It has been full once, so the short height waits until the form has folded back.
+    @State private var hasBeenFull = false
+    @State private var formHeight: CGFloat = 0
+    @State private var bottomHeight: CGFloat = 0
+    /// As tall as the short content; measured only while the sheet is short.
+    @State private var shortHeight: CGFloat = 0
 
-    init(transaction: Transaction, categories: [Category], accounts: [Account], isEditable: Bool = true, isSheet: Bool = false, onUpdate: ((Transaction) -> Void)? = nil) {
+    init(transaction: Transaction, categories: [Category], accounts: [Account], isEditable: Bool = true, course: BudgetCourse? = nil, onUpdate: ((Transaction) -> Void)? = nil) {
         self.categories = categories
         self.isEditable = isEditable
-        self.isSheet = isSheet
+        self.course = course
+        _isShort = State(initialValue: course != nil)
         self.onUpdate = onUpdate
         _txn = State(initialValue: transaction)
         _accounts = State(initialValue: accounts)
@@ -108,12 +119,12 @@ struct TransactionDetailView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            TransactionForm(isClosing: isSheet, types: canSwitchType ? [.expense, .income] : [], title: title,
+            TransactionForm(isClosing: false, types: canSwitchType ? [.expense, .income] : [], title: title,
                             outlook: outlook, amount: shownAmount,
                             sign: sign, isTyping: isEditingAmount,
                             category: category, frequent: frequent, dateText: dateText,
                             note: $note, noteFocused: $noteFocused, isReadOnly: !canChange, showsMovedAmounts: true,
-                            amountShake: shakeX, categoryShake: categoryShakeX, onLeave: close, onType: setType,
+                            amountShake: shakeX, categoryShake: categoryShakeX, glance: glance, onLeave: close, onType: setType,
                             onAmount: canChange ? { startTyping() } : nil, onCategory: { categoryId = $0.id }, onOpen: { noteFocused = false; sheet = $0 }) {
                 if draftType == .expense, !isEditingAmount { plans }
             }
@@ -130,6 +141,12 @@ struct TransactionDetailView: View {
                     recorderAndDelete.transition(.opacity)
                 }
             }
+        }
+        .modifier(SheetBehavior(isOn: course != nil, detents: detents, detent: detent, isLocked: isDirty,
+                                onTap: isShort && canChange ? { isShort = false } : nil, onClose: close))
+        .task(id: [formHeight, bottomHeight, isShort ? 1 : 0]) { await measureShort() }
+        .onChange(of: isShort) { _, short in
+            if short { isEditingAmount = false; noteFocused = false } else { hasBeenFull = true }
         }
         .animation(.settle(0.35), value: isDirty)
         .animation(.settle(0.3), value: noteFocused)
@@ -173,6 +190,33 @@ struct TransactionDetailView: View {
         } message: { Text(errorMessage ?? "") }
     }
 
+    // MARK: - Sheet
+
+    private var glance: TransactionGlance? {
+        guard let course else { return nil }
+        let isSame = draftType == txn.type && amount == Int(txn.amount) && categoryId == txn.categoryId && abs(date.timeIntervalSince(txn.date)) < 1
+        return TransactionGlance(isShort: isShort, title: txn.shortName ?? title, share: isSame && !hasMoved ? course.share(of: txn) : nil,
+                                 onOpen: canChange ? { isShort = false } : nil, onHeight: { formHeight = $0 })
+    }
+
+    private var shortDetent: PresentationDetent { shortHeight > 0 ? .height(shortHeight) : .medium }
+    /// With changes waiting it can't get smaller; without the right to change anything it can't get bigger.
+    private var detents: Set<PresentationDetent> {
+        !canChange ? [shortDetent] : isDirty && !isShort ? [.large] : [shortDetent, .large]
+    }
+    private var detent: Binding<PresentationDetent> {
+        Binding(get: { isShort ? shortDetent : .large }, set: { isShort = $0 != .large })
+    }
+
+    private func measureShort() async {
+        guard isShort, formHeight > 0 else { return }
+        if hasBeenFull { try? await Task.sleep(for: .milliseconds(500)) }
+        guard !Task.isCancelled else { return }
+        // the system adds the bottom safe area to a detent's height itself
+        let height = ceil(TransactionGlance.topBarHeight + formHeight + bottomHeight)
+        if abs(height - shortHeight) >= 1 { shortHeight = height }
+    }
+
     // MARK: - Data
 
     private func loadContext() async {
@@ -185,13 +229,15 @@ struct TransactionDetailView: View {
         if let fetched = try? await fetchedAccounts { accounts = fetched }
         budgets = (try? await fetchedBudgets) ?? budgets
         allTransactions = store.transactions
+        var plan: CardInstallment?
         if txn.type == .expense, let card = savedAccount, card.isCreditCard {
-            installment = (try? await SupabaseRepository.shared.fetchInstallments(accountIds: [card.id]))?
+            plan = (try? await SupabaseRepository.shared.fetchInstallments(accountIds: [card.id]))?
                 .first { $0.transactionId == txn.id }
-        } else {
-            installment = nil
         }
-        subscription = txn.type == .expense ? (try? await SupabaseRepository.shared.fetchSubscription(sourceTransactionId: txn.id)) ?? nil : nil
+        let bill = txn.type == .expense ? (try? await SupabaseRepository.shared.fetchSubscription(sourceTransactionId: txn.id)) ?? nil : nil
+        // together with the draft: one without the other counts as an unsaved change, and Simpan flashed by
+        installment = plan
+        subscription = bill
         draftMonths = savedMonths
         draftRepeat = savedRepeat
     }
@@ -226,12 +272,13 @@ struct TransactionDetailView: View {
                 .font(.app(15))
                 .foregroundStyle(Color.appTextSecondary)
                 .frame(minHeight: 44)
-                .padding(.top, 8)
+                .padding(.top, isShort ? 0 : 8)
         } else if canChange {
             TransactionPlanButtons(frequency: draftRepeat, months: draftMonths,
                                    installmentText: account?.isCreditCard == true ? (draftMonths > 0 ? L("Cicil %lld bulan", draftMonths) : L("Cicil")) : nil,
                                    date: date, onRepeat: { showsRepeatSheet = true }, onInstallment: openInstallment)
                 .padding(.top, 8)
+                .folded(course == nil ? nil : isShort)
         }
         if installment != nil, draftMonths > 0 { installmentProgress.padding(.top, 18) }
     }
@@ -385,10 +432,16 @@ struct TransactionDetailView: View {
                     }
                     .buttonStyle(.plain)
                     .fixedSize()
+                    .opacity(isShort ? 0 : 1)
+                    .allowsHitTesting(!isShort)
+                    .accessibilityHidden(isShort)
                 }
             }
+            .frame(height: isShort ? (by == nil ? 0 : 44) : nil)
             .padding(.horizontal, 24)
             .padding(.bottom, 8)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bottomHeight = $0 }
+            .animation(.easeOut(duration: 0.25), value: isShort)
         }
     }
 
@@ -483,13 +536,24 @@ struct TransactionDetailView: View {
                     categoryId: isTransfer ? nil : categoryId, amount: Double(amount), type: draftType,
                     description: trimmed.isEmpty ? nil : trimmed, note: txn.note, date: date)
                 try await applyPlans(to: updated, wallet: account)
+                let stays = updated.type == .expense && updated.categoryId == txn.categoryId
+                    && course.map { updated.date >= $0.interval.start && updated.date < $0.interval.end } ?? true
+                hasMoved = !stays
                 txn = updated
                 isSaving = false
                 onUpdate?(updated)
                 NotificationCenter.default.post(name: .dataDidChange, object: nil)
                 ToastCenter.shared.show(L("Perubahan tersimpan"), icon: .success)
+                if course != nil {
+                    // moved out of the budget and period on show: nothing left to see here
+                    guard stays else { dismiss(); return }
+                    if !isDirty { isShort = true }
+                }
+                let isWaiting = isDirty
                 await loadContext()
                 resetDraft(to: updated)
+                // an installment or bill counts as saved only once it is loaded back
+                if course != nil, isWaiting { isShort = true }
             } catch is CancellationError {
                 isSaving = false
             } catch {
@@ -581,6 +645,81 @@ struct TransactionDetailView: View {
             NotificationCenter.default.post(name: .dataDidChange, object: nil)
         }), duration: 3.8)
         dismiss()
+    }
+}
+
+private extension TransactionGlance {
+    /// The form's header: 44 and the 8 above it.
+    static let topBarHeight: CGFloat = 52
+}
+
+/// What makes the detail a sheet: its two heights, a tap that opens it, and unsaved changes that hold it open.
+private struct SheetBehavior: ViewModifier {
+    let isOn: Bool
+    let detents: Set<PresentationDetent>
+    let detent: Binding<PresentationDetent>
+    let isLocked: Bool
+    /// nil while a tap belongs to the form.
+    let onTap: (() -> Void)?
+    let onClose: () -> Void
+
+    func body(content: Content) -> some View {
+        if isOn {
+            content
+                .contentShape(Rectangle())
+                .gesture(TapGesture().onEnded { onTap?() }, including: onTap == nil ? .subviews : .all)
+                .presentationDetents(detents, selection: detent)
+                .presentationDragIndicator(.visible)
+                .interactiveDismissDisabled(isLocked)
+                .background(DismissAttempt(onAttempt: onClose))
+                .accessibilityAction(.escape, onClose)
+        } else {
+            content
+        }
+    }
+}
+
+/// SwiftUI can hold a sheet open but doesn't say that someone tried to close it; UIKit's delegate does. SwiftUI's own
+/// delegate stays in charge of everything else.
+private struct DismissAttempt: UIViewControllerRepresentable {
+    let onAttempt: () -> Void
+
+    final class Delegate: NSObject, UISheetPresentationControllerDelegate {
+        nonisolated(unsafe) weak var original: (any UIAdaptivePresentationControllerDelegate)?
+        var onAttempt: () -> Void = {}
+
+        func presentationControllerDidAttemptToDismiss(_ controller: UIPresentationController) {
+            original?.presentationControllerDidAttemptToDismiss?(controller)
+            onAttempt()
+        }
+
+        nonisolated override func responds(to selector: Selector!) -> Bool {
+            super.responds(to: selector) || original?.responds(to: selector) == true
+        }
+        nonisolated override func forwardingTarget(for selector: Selector!) -> Any? { original }
+    }
+
+    final class Host: UIViewController {
+        let delegate = Delegate()
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            attach()
+        }
+
+        func attach() {
+            var top: UIViewController = self
+            while let parent = top.parent { top = parent }
+            guard let sheet = top.sheetPresentationController, sheet.delegate !== delegate else { return }
+            delegate.original = sheet.delegate
+            sheet.delegate = delegate
+        }
+    }
+
+    func makeUIViewController(context: Context) -> Host { Host() }
+    func updateUIViewController(_ host: Host, context: Context) {
+        host.delegate.onAttempt = onAttempt
+        if host.viewIfLoaded?.window != nil { host.attach() }
     }
 }
 
