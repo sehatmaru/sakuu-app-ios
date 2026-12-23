@@ -225,6 +225,8 @@ struct AddWalletView: View {
         .accessibilityElement(children: isWaiting ? .combine : .contain)
         .accessibilityAddTraits(isWaiting ? .isButton : [])
         .accessibilityHidden(!isWaiting && !isPicked)
+        // fades as one picture, so its outline does not shine through
+        .compositingGroup()
         .pullFade(shownPull, from: 0.86, to: 1)
         // what appears on the card moves with it
         .geometryGroup()
@@ -261,7 +263,7 @@ struct AddWalletView: View {
             if form.type == nil {
                 Text("Ambil satu kartu").font(.app(15, weight: .medium)).padding(.top, 29)
             } else {
-                WalletFormPanel(form: form, room: room, onDone: advance)
+                WalletFormPanel(form: form, room: room, isTyping: nameFocused, onDone: advance)
                     .modifier(entry)
                     .id(form.step)
                     .opacity(landing == nil ? 1 : 0)

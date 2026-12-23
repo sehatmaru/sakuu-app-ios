@@ -5,6 +5,8 @@ struct WalletFormPanel: View {
     @Bindable var form: WalletForm
     /// How tall it may get; the rows move closer on a small phone.
     let room: CGFloat
+    /// The name is being typed on the card: the ready-made ones make way for the keyboard.
+    let isTyping: Bool
     let onDone: () -> Void
 
     private static let top: CGFloat = 32
@@ -99,7 +101,7 @@ struct WalletFormPanel: View {
     // MARK: Name and colour
 
     @ViewBuilder private var naming: some View {
-        if form.type == .cash {
+        if form.type == .cash, !isTyping {
             Grid(horizontalSpacing: 10, verticalSpacing: 10) {
                 ForEach([0, 2], id: \.self) { first in
                     GridRow {

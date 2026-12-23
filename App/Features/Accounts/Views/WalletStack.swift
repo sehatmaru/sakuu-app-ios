@@ -164,7 +164,7 @@ struct WalletStrip: View {
         .padding(.horizontal, 15)
         .frame(height: StackPlace.strip)
         .frame(height: height, alignment: .top)
-        .background(alignment: .top) { CardSurface.sweep.frame(height: WalletFace.height) }
+        .background(alignment: .top) { CardSurface.sweep.frame(height: max(height, WalletFace.height)) }
         .background(account.walletColor)
         .clipShape(shape)
         .background { UnevenRoundedRectangle(topLeadingRadius: Self.radius + 1.5, topTrailingRadius: Self.radius + 1.5).fill(Color.appBackground).padding(-1.5) }
