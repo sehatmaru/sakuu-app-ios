@@ -13,7 +13,10 @@ struct AddWalletView: View {
     @State private var saveFailed = false
     @State private var headHeight: CGFloat = 34
     @State private var panelHeight: CGFloat = 0
+    /// Goes to true as the cards come up.
+    @State private var isUp = false
     @FocusState private var nameFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// In stack order, with a few names to recognise each by.
     static var types: [(type: Account.AccountType, label: String, examples: String)] { [
@@ -72,6 +75,25 @@ struct AddWalletView: View {
         return places
     }
 
+    // MARK: Motion
+
+    private func motion(_ duration: Double, delay: Double = 0) -> Animation? {
+        reduceMotion ? nil : .timingCurve(0.2, 0.95, 0.25, 1, duration: duration).delay(delay)
+    }
+
+    private struct Question: Hashable {
+        let type: Account.AccountType?
+        let step: WalletForm.Step
+    }
+
+    /// Comes in from the side it lies on; up from below when the pocket has just opened.
+    private var entry: StepEntry {
+        let isFirst = form.goesForward && form.stepIndex == 0
+        return StepEntry(from: isFirst ? CGSize(width: 0, height: 60) : CGSize(width: form.goesForward ? 36 : -36, height: 0),
+                         animation: reduceMotion ? .easeOut(duration: 0.2) : isFirst ? motion(0.52, delay: 0.16) : motion(0.34),
+                         isStill: reduceMotion)
+    }
+
     // MARK: Body
 
     var body: some View {
@@ -87,13 +109,14 @@ struct AddWalletView: View {
                     ForEach(Array(Self.types.enumerated()), id: \.element.type) { index, entry in
                         card(index: index, entry: entry, places: places, height: height)
                     }
-                    pocket(places, room: room(in: height)).zIndex(11)
+                    pocket(places, room: room(in: height), height: height).zIndex(11)
                 }
                 .padding(.horizontal, 24)
             }
         }
         .background { Color.appBackground.ignoresSafeArea() }
         .foregroundStyle(Color.appText)
+        .onAppear { isUp = true }
         .onChange(of: form.step) { _, step in
             nameFocused = false
             // the field is on the card a moment later
@@ -141,6 +164,8 @@ struct AddWalletView: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(entry)
+        .id(Question(type: form.type, step: form.step))
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headHeight = $0 }
         .offset(y: Self.headTop)
     }
@@ -175,17 +200,18 @@ struct AddWalletView: View {
         let isPicked = form.type == entry.type
         let isWaiting = form.type == nil
         let color = isPicked ? form.cardColor : Color(hex: WalletForm.typeColors[entry.type] ?? "")
-        let y = isWaiting ? places.pocket - places.gap * CGFloat(Self.types.count - index)
+        let y = !isUp ? height + 40 + CGFloat(index) * 10
+            : isWaiting ? places.pocket - places.gap * CGFloat(Self.types.count - index)
             : isPicked ? places.card : height + 40 + CGFloat(index) * 14
         return ZStack(alignment: .topLeading) {
             typeFace(entry.type, label: entry.label, examples: entry.examples, color: color).opacity(isPicked ? 0 : 1)
-            if isPicked { WalletFormFace(form: form, label: entry.label, nameFocused: $nameFocused) }
+            if isPicked { WalletFormFace(form: form, label: entry.label, nameFocused: $nameFocused).transition(.opacity) }
         }
         .foregroundStyle(isPicked && color.isLight ? Color(hex: "1C1C1E") : .white)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .frame(height: isPicked ? places.cardHeight : 130, alignment: .top)
         .background { CardSurface.sweep }
-        .background(color)
+        .background(color.animation(.easeOut(duration: 0.45), value: color))
         .clipShape(RoundedRectangle(cornerRadius: WalletStrip.radius))
         .background { RoundedRectangle(cornerRadius: WalletStrip.radius + 1.5).fill(Color.appBackground).padding(-1.5) }
         .contentShape(RoundedRectangle(cornerRadius: WalletStrip.radius))
@@ -194,6 +220,9 @@ struct AddWalletView: View {
         .accessibilityAddTraits(isWaiting ? .isButton : [])
         .accessibilityHidden(!isWaiting && !isPicked)
         .offset(y: y)
+        .animation(motion(0.56, delay: Double(index) * 0.04), value: isUp)
+        .animation(motion(0.6), value: form.type)
+        .animation(motion(0.5), value: places)
         .zIndex(isPicked ? 10 : Double(index))
     }
 
@@ -216,7 +245,7 @@ struct AddWalletView: View {
 
     // MARK: Pocket
 
-    private func pocket(_ places: Places, room: CGFloat) -> some View {
+    private func pocket(_ places: Places, room: CGFloat, height: CGFloat) -> some View {
         let shape = UnevenRoundedRectangle(topLeadingRadius: 18, bottomLeadingRadius: 32, bottomTrailingRadius: 32, topTrailingRadius: 18)
         let ring = UnevenRoundedRectangle(topLeadingRadius: 19.5, bottomLeadingRadius: 33.5, bottomTrailingRadius: 33.5, topTrailingRadius: 19.5)
         return ZStack(alignment: .top) {
@@ -224,6 +253,8 @@ struct AddWalletView: View {
                 Text("Ambil satu kartu").font(.app(15, weight: .medium)).padding(.top, 29)
             } else {
                 WalletFormPanel(form: form, room: room, onDone: advance)
+                    .modifier(entry)
+                    .id(form.step)
                     .fixedSize(horizontal: false, vertical: true)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { panelHeight = $0 }
             }
@@ -238,7 +269,10 @@ struct AddWalletView: View {
         }
         .clipShape(shape)
         .background { ring.fill(Color.appBackground).padding(-1.5) }
-        .offset(y: places.pocket)
+        .offset(y: isUp ? places.pocket : height + 40)
+        .animation(motion(0.56, delay: 0.2), value: isUp)
+        .animation(motion(0.6), value: form.type)
+        .animation(motion(0.5), value: places)
     }
 
     // MARK: Saving
@@ -263,6 +297,22 @@ struct AddWalletView: View {
                 saveFailed = true
             }
         }
+    }
+}
+
+/// A step's question and answers slide in as it opens; what was there is gone at once.
+private struct StepEntry: ViewModifier {
+    let from: CGSize
+    let animation: Animation?
+    let isStill: Bool
+    @State private var isIn = false
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(isIn ? 1 : 0)
+            .offset(isIn || isStill ? .zero : from)
+            .onAppear { withAnimation(animation) { isIn = true } }
+            .transition(.identity)
     }
 }
 
@@ -306,6 +356,7 @@ struct WalletFormFace: View {
     /// The type's name, until there is one of its own.
     let label: String
     let nameFocused: FocusState<Bool>.Binding
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var ink: Color { form.cardColor.isLight ? Color(hex: "1C1C1E") : .white }
     private var asksForFigure: Bool { form.step == .amount || form.step == .limit }
@@ -325,6 +376,11 @@ struct WalletFormFace: View {
             HStack(spacing: 12) {
                 CardLogoBox(logo: form.provider.flatMap { UIImage(named: $0.id) != nil ? $0.id : nil }, symbol: form.symbol,
                             color: form.cardColor, size: CGSize(width: 48, height: 30))
+                    // a picked logo pops in
+                    .keyframeAnimator(initialValue: 1.0, trigger: form.provider) { box, scale in box.scaleEffect(scale) } keyframes: { _ in
+                        CubicKeyframe(reduceMotion || form.provider == nil ? 1 : 0.5, duration: 0.01)
+                        SpringKeyframe(1, duration: 0.46, spring: .bouncy)
+                    }
                 if form.step == .provider {
                     Text(form.provider == nil ? label : form.name).lineLimit(1)
                 } else {
