@@ -103,6 +103,8 @@ struct WalletStack: View {
 /// One wallet as the visible edge of its card: logo, name and amount. The next card covers the rest.
 struct WalletStrip: View {
     static let fullHeight: CGFloat = 82
+    /// The whole card in the detail; the light on a strip is the top of that card's.
+    static let cardHeight: CGFloat = 216
     static let radius: CGFloat = 20
 
     let account: Account
@@ -157,7 +159,8 @@ struct WalletStrip: View {
         .padding(.horizontal, 15)
         .frame(height: StackPlace.strip)
         .frame(height: height, alignment: .top)
-        .background { shape.fill(account.walletColor).overlay(shape.fill(CardSurface.sweep)) }
+        .background(alignment: .top) { CardSurface.sweep.frame(height: Self.cardHeight) }
+        .background(account.walletColor)
         .clipShape(shape)
         .background { UnevenRoundedRectangle(topLeadingRadius: Self.radius + 1.5, topTrailingRadius: Self.radius + 1.5).fill(Color.appBackground).padding(-1.5) }
         .contentShape(shape)

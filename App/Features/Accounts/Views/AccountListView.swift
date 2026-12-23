@@ -85,7 +85,7 @@ struct AccountListView: View {
     private let detailCardTop: CGFloat = 8
     private let cardAnimation = Animation.timingCurve(0.2, 0.9, 0.25, 1, duration: 0.54)
 
-    private let cardHeight: CGFloat = 216
+    private let cardHeight = WalletStrip.cardHeight
 
     private struct WalletGroup: Identifiable {
         let type: Account.AccountType
@@ -606,10 +606,10 @@ struct AccountListView: View {
             ZStack(alignment: .top) {
                 WalletStrip(account: account, isMain: account.id == mainWalletID,
                             statement: viewModel.statement(for: account, transactions: accountTransactions[account.id] ?? []),
-                            isBalanceVisible: isBalanceVisible)
+                            isBalanceVisible: isBalanceVisible, height: cardHeight)
                 WalletCard(account: account, showsStripAmount: false, isBalanceVisible: isBalanceVisible,
                            isMain: account.id == mainWalletID, investmentPill: investmentPill(for: account),
-                           investmentFacts: isUp ? investmentFacts(for: account) : [])
+                           investmentFacts: isUp ? investmentFacts(for: account) : [], castsShadow: false)
                     .frame(height: cardHeight)
                     .opacity(isUp ? 1 : 0)
             }
@@ -1211,6 +1211,8 @@ struct CardSurface: View {
     let color: Color
     let symbol: String
     var symbolTilted = false
+    /// Off while the card fades in over its own strip: the shadow would show through and dim it.
+    var castsShadow = true
 
     static let sweep = LinearGradient(stops: [.init(color: .white.opacity(0.18), location: 0), .init(color: .white.opacity(0), location: 0.55)],
                                       startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -1234,8 +1236,8 @@ struct CardSurface: View {
                 RoundedRectangle(cornerRadius: 22)
                     .strokeBorder(LinearGradient(colors: [.white.opacity(0.22), .white.opacity(0)], startPoint: .top, endPoint: .center), lineWidth: 1)
             )
-            .shadow(color: .black.opacity(0.08), radius: 1, y: 1)
-            .shadow(color: .black.opacity(0.28), radius: 15, y: 14)
+            .shadow(color: .black.opacity(castsShadow ? 0.08 : 0), radius: 1, y: 1)
+            .shadow(color: .black.opacity(castsShadow ? 0.28 : 0), radius: 15, y: 14)
     }
 }
 
@@ -1324,6 +1326,7 @@ struct WalletCard: View {
     var investmentPill: (symbol: String, text: String)?
     /// Investment wallets, on the open card: label and value lines under the name.
     var investmentFacts: [(String, String)] = []
+    var castsShadow = true
 
     private var ink: Color { account.cardInk }
 
@@ -1348,7 +1351,7 @@ struct WalletCard: View {
     }
 
     var body: some View {
-        CardSurface(color: account.walletColor, symbol: account.typeSymbol)
+        CardSurface(color: account.walletColor, symbol: account.typeSymbol, castsShadow: castsShadow)
             .overlay(alignment: .top) {
                 HStack(spacing: 12) {
                     CardLogoBox(logo: account.brandLogo, symbol: account.typeSymbol, color: account.walletColor)
