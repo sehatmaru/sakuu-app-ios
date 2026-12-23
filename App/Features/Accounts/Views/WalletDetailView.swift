@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// What a wallet's page hands to the list it was opened from.
-enum WalletDetailAction { case save, pay, recordPayment, subscriptions, move, updateValue, archive, delete }
+enum WalletDetailAction { case save, pay, recordPayment, subscriptions, move, updateValue, saveValue, archive, delete }
 
 /// Detail wallet: the card, one sentence and the wallet's rows. For looking at the balance and looking after the wallet;
 /// transactions are recorded elsewhere. It is the edit page too: every change shows at once and waits in the draft for Simpan.
@@ -9,6 +9,8 @@ struct WalletDetailView: View {
     /// As it is stored; `account` is how it will look once saved.
     let stored: Account
     @Bindable var draft: WalletDraft
+    /// Perbarui nilai, while it is being typed.
+    let value: ValueEdit?
     /// This wallet's transactions only.
     let transactions: [Transaction]
     let subscriptions: [CardSubscription]
@@ -23,20 +25,28 @@ struct WalletDetailView: View {
     let onAction: (WalletDetailAction) -> Void
 
     private enum Sheet: Identifiable {
-        case color, limits, debt
+        case color, limits, debt, valueDate
         var id: Self { self }
     }
     @State private var sheet: Sheet?
-    @State private var isTyping = false
+    @State private var isTypingBalance = false
     /// The first digit replaces the old balance.
     @State private var isFresh = true
     @FocusState private var nameFocused: Bool
+    @FocusState private var noteFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var scroll = Scroll()
 
     /// Kept outside view state so scrolling doesn't re-render the page.
     private final class Scroll { var y: CGFloat = 0 }
 
-    private var account: Account { draft.current.applied(to: stored, from: draft.saved) }
+    private var account: Account {
+        var account = draft.current.applied(to: stored, from: draft.saved)
+        if let value { account.currentBalance = Double(value.amount) }
+        return account
+    }
+
+    private var isTyping: Bool { isTypingBalance || value != nil }
 
     /// Between the header and the card: the default wallet's label stands in here.
     static let cardTop: CGFloat = 26
@@ -57,7 +67,7 @@ struct WalletDetailView: View {
                         .pullRise(pull, index: 0)
                 }
                 if let chart { chart.padding(.top, 28).pullRise(pull, index: 1) }
-                if !isTyping { rows.padding(.top, 16) }
+                if let value { valueRows(value).padding(.top, 16) } else if !isTyping { rows.padding(.top, 16) }
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 24)
@@ -72,6 +82,7 @@ struct WalletDetailView: View {
         .background { Color.appBackground.ignoresSafeArea().pullFade(pull, from: 0.7, to: 0.72) }
         .animation(.settle(0.35), value: draft.isDirty)
         .animation(.settle(0.3), value: nameFocused)
+        .animation(reduceMotion ? nil : .settle(0.3), value: noteFocused)
         .sheet(item: $sheet) { sheet in
             switch sheet {
             case .color:
@@ -82,6 +93,12 @@ struct WalletDetailView: View {
             case .debt:
                 CardFiguresSheet(title: L("Sesuaikan utang"), figures: [.billed, .running], account: account,
                                  edit: $draft.current, isBalanceVisible: isBalanceVisible)
+            case .valueDate:
+                if let value {
+                    PickerSheet(title: L("Tanggal"), actionTitle: nil, onDone: { self.sheet = nil }) {
+                        DayPicker(selected: value.date, color: .appPrimary) { value.date = $0; self.sheet = nil }
+                    }
+                }
             }
         }
     }
@@ -96,15 +113,17 @@ struct WalletDetailView: View {
 
     private func editAmount() {
         nameFocused = false
-        if account.isInvestment { onAction(.updateValue) }
+        noteFocused = false
+        if account.isInvestment { if value == nil { onAction(.updateValue) } }
         else if account.isCreditCard { sheet = .debt }
         else {
             isFresh = true
-            withAnimation(.settle(0.3)) { isTyping = true }
+            withAnimation(reduceMotion ? nil : .settle(0.3)) { isTypingBalance = true }
         }
     }
 
     private func press(_ key: String) {
+        if let value { return withAnimation(.snappy(duration: 0.2)) { value.press(key) } }
         guard let next = NumberPad.apply(key, to: isFresh ? 0 : draft.current.balance) else { return }
         isFresh = false
         withAnimation(.snappy(duration: 0.2)) { draft.current.balance = next }
@@ -117,6 +136,7 @@ struct WalletDetailView: View {
     }
 
     private var sentence: Text? {
+        if let value { return valueSentence(value) }
         if isTyping { return Text(isFresh ? L("Saldo sekarang. Ketik angka yang benar.") : L("Saldo baru dicatat sebagai penyesuaian.")) }
         if account.isCreditCard { return nil }
         if account.isInvestment { return investmentSentence }
@@ -127,6 +147,24 @@ struct WalletDetailView: View {
         let flow = transactions.monthFlow(of: account.id)
         guard flow.in + flow.out > 0 else { return Text(L("Belum ada transaksi bulan ini.")) }
         return .filling(L("Bulan ini keluar %1$@, masuk %2$@."), (short(flow.out), true), (short(flow.in), true))
+    }
+
+    /// What the typed value means, with every figure shown: typing shows the card's own amount too.
+    private func valueSentence(_ value: ValueEdit) -> Text {
+        let summary = InvestmentSummary(account: stored, transactions: transactions)
+        let last = Text(verbatim: value.last.formattedAsCurrency())
+        switch value.line(capital: summary.capital) {
+        case .last:
+            let strong = Text.strong(value.last.formattedAsCurrency())
+            guard let updated = summary.lastUpdated else { return .filling(L("Nilai terakhir %@.", "%1$@"), [strong]) }
+            return .filling(L("Nilai terakhir %1$@, %2$@."), [strong, Text(verbatim: TransactionDates.daysAgo(updated))])
+        case .same: return Text(L("Sama dengan nilai terakhir."))
+        case .up(let delta): return .filling(L("%1$@ dari %2$@."), [.strong(L("Naik %@", delta.formattedAsCurrency()), .appPrimaryText), last])
+        case .down(let delta): return .filling(L("%1$@ dari %2$@."), [.strong(L("Turun %@", delta.formattedAsCurrency()), .appError), last])
+        case .lostAll:
+            let capital = "Rp" + summary.capital.abbreviatedRupiah().replacingOccurrences(of: " ", with: "\u{00A0}")
+            return .filling(L("%1$@ berarti rugi seluruh modal %2$@."), [.strong("Rp0", .appWarning), Text(verbatim: capital)])
+        }
     }
 
     private var investmentSentence: Text {
@@ -170,7 +208,7 @@ struct WalletDetailView: View {
         }
         if account.isInvestment {
             let updated = InvestmentSummary(account: account, transactions: transactions).lastUpdated
-            row("arrow.triangle.2.circlepath", L("Perbarui nilai"), updated.map { L("Terakhir %@", InvestmentUI.daysAgo($0)) }) { onAction(.updateValue) }
+            row("arrow.triangle.2.circlepath", L("Perbarui nilai"), updated.map { L("Terakhir %@", TransactionDates.daysAgo($0)) }) { onAction(.updateValue) }
         }
         if account.type != .cash, !account.isInvestment {
             row("repeat", L("Tagihan berulang"), subscriptionsText) { onAction(.subscriptions) }
@@ -202,16 +240,26 @@ struct WalletDetailView: View {
     }
 
     private var nameRow: some View {
-        HStack(spacing: 14) {
-            Image(systemName: "tag").font(.system(size: 20)).foregroundStyle(Color.appTextSecondary).frame(width: 32)
+        FieldRow(icon: "tag") {
             TextField(L("Nama dompet"), text: $draft.current.name)
-                .font(.app(16, weight: .medium)).foregroundStyle(Color.appText).tint(.appPrimary)
                 .focused($nameFocused)
-                .submitLabel(.done)
                 .onChange(of: draft.current.name) { _, name in if name.count > 28 { draft.current.name = String(name.prefix(28)) } }
-                .frame(maxHeight: .infinity)
         }
-        .frame(height: 52)
+    }
+
+    /// Date and note of a new value. The first is today unless picked.
+    private func valueRows(_ value: ValueEdit) -> some View {
+        @Bindable var value = value
+        return VStack(alignment: .leading, spacing: 0) {
+            Button { noteFocused = false; sheet = .valueDate } label: {
+                FieldRow(icon: "calendar") {
+                    Text(Calendar.current.isDateInToday(value.date) ? L("Hari ini") : TransactionDates.dayMonth.string(from: value.date))
+                }
+            }
+            .buttonStyle(RowPressStyle())
+            FieldRow(icon: "pencil") { TextField(L("Tulis catatan"), text: $value.note).focused($noteFocused) }
+        }
+        .disabled(value.isSaving)
     }
 
     /// "Rp5 jt, cetak tgl 1, tempo tgl 20", with what is still missing left out.
@@ -260,11 +308,15 @@ struct WalletDetailView: View {
 
     @ViewBuilder private var bottomBar: some View {
         if isTyping {
-            AmountPad(color: .appPrimary, isEnabled: true, onPress: press,
-                      onSave: { withAnimation(.settle(0.3)) { isTyping = false } }, title: "Selesai")
-                .padding(.horizontal, 12)
-                .padding(.bottom, 4)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+            // the keyboard takes its place while a note is written
+            if !noteFocused {
+                AmountPad(color: .appPrimary, isEnabled: true, isSaving: value?.isSaving == true, onPress: press, onSave: finishTyping,
+                          title: value == nil ? "Selesai" : "Simpan")
+                    .disabled(value?.isSaving == true)
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 4)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
         } else if !nameFocused {
             Group {
                 if draft.isDirty {
@@ -285,11 +337,36 @@ struct WalletDetailView: View {
         }
     }
 
+    private func finishTyping() {
+        if value != nil { return onAction(.saveValue) }
+        withAnimation(reduceMotion ? nil : .settle(0.3)) { isTypingBalance = false }
+    }
+
     private func textButton(_ title: String, _ color: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title).font(.app(15)).foregroundStyle(color).frame(minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// One thing to fill in: its icon in a column of 32, then the text field or the value, 52 high.
+struct FieldRow<Content: View>: View {
+    let icon: String
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: icon).font(.system(size: 20)).foregroundStyle(Color.appTextSecondary).frame(width: 32)
+            content
+                .font(.app(16, weight: .medium)).foregroundStyle(Color.appText).tint(.appPrimary)
+                .monospacedDigit()
+                .lineLimit(1)
+                .submitLabel(.done)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        }
+        .frame(height: 52)
+        .contentShape(Rectangle())
     }
 }
 

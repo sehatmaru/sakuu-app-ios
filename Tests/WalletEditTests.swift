@@ -45,4 +45,39 @@ final class WalletEditTests: XCTestCase {
         draft.markSaved(draft.current)
         XCTAssertFalse(draft.isDirty)
     }
+
+    @MainActor func testNewValueSaysWhatChanged() {
+        let edit = ValueEdit(last: 20_687_500.4)
+        XCTAssertEqual(edit.line(capital: 29_300_000), .last)
+        XCTAssertFalse(edit.isChanged)
+        // the first digit replaces the last value
+        edit.press("2")
+        XCTAssertEqual(edit.amount, 2)
+        XCTAssertEqual(edit.line(capital: 0), .down(20_687_498.4))
+        for key in ["del", "0"] { edit.press(key) }
+        XCTAssertEqual(edit.line(capital: 29_300_000), .lostAll)
+        XCTAssertEqual(edit.line(capital: 0), .down(20_687_500.4))
+        for key in ["2", "0", "6", "8", "7", "5", "0", "0"] { edit.press(key) }
+        XCTAssertEqual(edit.line(capital: 0), .same)
+        edit.press("000")
+        XCTAssertEqual(edit.amount, 20_687_500_000)
+        // over 11 digits
+        edit.press("0")
+        XCTAssertEqual(edit.amount, 20_687_500_000)
+    }
+
+    @MainActor func testNewValueFollowsAReloadUntilTypedOrSaving() {
+        let edit = ValueEdit(last: 100)
+        edit.follow(120)
+        XCTAssertEqual(edit.amount, 120)
+        edit.press("5")
+        edit.follow(130)
+        XCTAssertEqual(edit.amount, 5)
+        XCTAssertEqual(edit.last, 130)
+        edit.isSaving = true
+        edit.follow(5)
+        edit.press("1")
+        XCTAssertEqual(edit.last, 130)
+        XCTAssertEqual(edit.amount, 5)
+    }
 }

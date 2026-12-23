@@ -36,7 +36,6 @@ Semua lewat `Color.app...`. Pasangan (terang / gelap), kecuali dicatat lain.
 | `appBorder` | #D2D2D7 | #505050 | Garis tepi tipis (dipakai hemat) |
 | `appInvestment` | #946200 | #E0A93B | Dompet investasi |
 | `appInvestmentTint` | #FBF3E2 | #2A2415 | Latar lembut investasi |
-| `appInvestmentPanel` | #946200 | #946200 | Panel emas di belakang teks putih |
 | `appIncome` | = `appPrimary` | | Nominal pemasukan |
 | `appExpense` | = `appText` | | Nominal pengeluaran (netral, bukan merah) |
 

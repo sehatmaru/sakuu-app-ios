@@ -131,6 +131,26 @@
         }
       }
     },
+    "%1$@ berarti rugi seluruh modal %2$@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ means losing all %2$@ you put in."
+          }
+        }
+      }
+    },
+    "%1$@ dari %2$@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ from %2$@."
+          }
+        }
+      }
+    },
     "%1$@ masih bisa pakai %2$@ setelah ini.": {
       "localizations": {
         "en": {
@@ -859,16 +879,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ · Only the Owner can change this"
-          }
-        }
-      }
-    },
-    "%@ · Investasi": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · Investment"
           }
         }
       }
@@ -3341,16 +3351,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Member · %lld people"
-          }
-        }
-      }
-    },
-    "Angka berdasarkan pembaruanmu, bukan harga pasar": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Figures are based on your updates, not market prices"
           }
         }
       }
@@ -9397,16 +9397,6 @@
         }
       }
     },
-    "Dicatat sebagai penyesuaian nilai": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recorded as a value adjustment"
-          }
-        }
-      }
-    },
     "Diganti": {
       "localizations": {
         "en": {
@@ -11533,36 +11523,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chart"
-          }
-        }
-      }
-    },
-    "Grafik belum tersedia": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chart not available yet"
-          }
-        }
-      }
-    },
-    "Grafik disembunyikan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chart hidden"
-          }
-        }
-      }
-    },
-    "Grafik muncul setelah ada 2 titik data. Isi lewat Perbarui nilai, setor, atau tarik.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chart appears once there are 2 data points. Add them with Update value, deposit or withdraw."
           }
         }
       }
@@ -17367,16 +17327,6 @@
         }
       }
     },
-    "Mau diingatkan?": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Want a reminder?"
-          }
-        }
-      }
-    },
     "Mau mulai dengan apa?": {
       "localizations": {
         "en": {
@@ -18107,16 +18057,6 @@
         }
       }
     },
-    "Modal disetor": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Capital invested"
-          }
-        }
-      }
-    },
     "Modalnya sudah berapa?": {
       "localizations": {
         "en": {
@@ -18293,6 +18233,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "YOUR NAME"
+          }
+        }
+      }
+    },
+    "Naik %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up %@"
           }
         }
       }
@@ -18567,16 +18517,6 @@
         }
       }
     },
-    "Nilai": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Value"
-          }
-        }
-      }
-    },
     "Nilai %@ belum pernah kamu perbarui.": {
       "localizations": {
         "en": {
@@ -18607,32 +18547,12 @@
         }
       }
     },
-    "Nilai = modal": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Value = capital"
-          }
-        }
-      }
-    },
     "Nilai Rp0 berarti rugi 100% dari modal. Perbarui nilai jika ini keliru.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "A value of Rp0 means a 100% loss of capital. Update the value if this is wrong."
-          }
-        }
-      }
-    },
-    "Nilai Rp0 diterima. Ini berarti rugi 100%% dari modal %@.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A value of Rp0 is accepted. It means a 100%% loss of the %@ capital."
           }
         }
       }
@@ -18697,22 +18617,22 @@
         }
       }
     },
-    "Nilai sebelumnya": {
+    "Nilai terakhir %1$@, %2$@.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Previous value"
+            "value": "Last value %1$@, %2$@."
           }
         }
       }
     },
-    "Nilai tidak bisa negatif. Isi 0 jika asetmu sudah habis.": {
+    "Nilai terakhir %@.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Value can’t be negative. Enter 0 if the asset is gone."
+            "value": "Last value %@."
           }
         }
       }
@@ -18733,6 +18653,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "It is worth less than you invested."
+          }
+        }
+      }
+    },
+    "Nilainya tetap sama": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The value stays the same"
           }
         }
       }
@@ -23073,6 +23003,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Same"
+          }
+        }
+      }
+    },
+    "Sama dengan nilai terakhir.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same as the last value."
           }
         }
       }
@@ -29145,6 +29085,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hold on…"
+          }
+        }
+      }
+    },
+    "Turun %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Down %@"
           }
         }
       }

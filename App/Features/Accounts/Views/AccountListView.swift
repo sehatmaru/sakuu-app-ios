@@ -60,9 +60,11 @@ struct AccountListView: View {
     @State private var pull: CGFloat = 0
     @State private var deleting: Account?
     @State private var stackTops = StackTops()
-    /// Perbarui nilai for an investment wallet.
-    @State private var updatingValue: Account?
-    /// "Mau diingatkan?", once, after the first investment wallet is made.
+    /// Perbarui nilai, typed on the open investment's card.
+    @State private var valueEdit: ValueEdit?
+    @State private var valueFailed = false
+    /// The investment a reminder asked for, while "Buang perubahan?" is open for the page in its way.
+    @State private var remindedID: String?
     @ObservedObject private var notificationRouter = NotificationRouter.shared
     @State private var payCard: Account?
     /// Catat tagihan: a bill that was already paid, opened from the overdue block.
@@ -162,8 +164,9 @@ struct AccountListView: View {
                            title: L("Buang perubahan?"), message: L("Perubahan yang belum disimpan akan hilang."), confirmTitle: L("Buang")) {
                 isConfirmingDiscard = false
                 draft?.discard()
-                closePage()
+                if let account = allCards.first(where: { $0.id == remindedID }) { openValue(of: account) } else { closePage() }
             }
+            .onChange(of: isConfirmingDiscard) { _, isUp in if !isUp { remindedID = nil } }
             .alert(saveError == .nameTaken ? L("Nama dompet ini sudah dipakai. Pakai nama lain.") : L("Gagal menyimpan perubahan"),
                    isPresented: Binding(get: { saveError != nil }, set: { if !$0 { saveError = nil } }), presenting: saveError) { _ in
                 Button("OK", role: .cancel) {}
@@ -194,6 +197,7 @@ struct AccountListView: View {
             .onChange(of: allCards.map(\.id)) { _, ids in
                 guard let openID, !ids.contains(openID) else { return }
                 self.openID = nil
+                valueEdit = nil
                 isPageUp = false
                 pull = 0
                 setBar(.list)
@@ -237,21 +241,9 @@ struct AccountListView: View {
                     })
                 }
             }
-            .fullScreenCover(item: $updatingValue) { account in
-                UpdateValueView(account: account,
-                                capital: InvestmentSummary(account: account, transactions: accountTransactions[account.id] ?? []).capital) { value, date, note in
-                    let ok = await viewModel.updateInvestmentValue(account: account, newValue: value, date: date, note: note)
-                    if ok, let userId = authViewModel.currentUser?.id {
-                        await syncAccountTransactions(userId: userId, forceRefresh: true)
-                        // the next reminder counts from this update
-                        if ReminderSync.ownsReminders { await ReminderSync.run(userId: userId) } else {
-                            await NotificationManager.shared.resyncInvestmentReminders(accounts: viewModel.accounts, transactions: accountTransactions.values.flatMap { $0 })
-                        }
-                    }
-                    return ok
-                }
-            }
+            .alert(L("Gagal memperbarui nilai"), isPresented: $valueFailed) { Button("OK", role: .cancel) {} }
             .onChange(of: notificationRouter.pendingInvestmentId) { _, _ in openReminderTarget() }
+            .onChange(of: draft?.isSaving) { _, _ in openReminderTarget() }
             .onChange(of: viewModel.accounts.count) { _, _ in openReminderTarget(); openRequestedCard() }
             .onAppear { openReminderTarget(); openRequestedCard() }
         }
@@ -275,7 +267,7 @@ struct AccountListView: View {
                 if bar == .form, let form {
                     WalletFormProgress(form: form).transition(.identity)
                 } else {
-                    Text("Detail wallet").font(.app(17, weight: .semibold)).foregroundStyle(Color.appText).accessibilityAddTraits(.isHeader)
+                    Text(valueEdit == nil ? L("Detail wallet") : L("Perbarui nilai")).font(.app(17, weight: .semibold)).foregroundStyle(Color.appText).accessibilityAddTraits(.isHeader)
                         .opacity(bar == .wallet ? 1 : 0)
                         .accessibilityHidden(bar != .wallet)
                         .transition(.identity)
@@ -489,12 +481,27 @@ struct AccountListView: View {
         openPage(account, animated: false)
     }
 
-    /// Tapping the reminder opens Perbarui nilai of that wallet, once the wallets have loaded.
+    /// Tapping the reminder opens that wallet's page with its value ready to type, once the wallets have loaded. What is not
+    /// saved on another page is asked about first, and a save under way is waited for.
     private func openReminderTarget() {
         guard let id = notificationRouter.pendingInvestmentId,
               let account = viewModel.accounts.first(where: { $0.id == id && $0.isInvestment && $0.isActive }) else { return }
+        guard draft?.isSaving != true, valueEdit?.isSaving != true, landingID == nil else { return }
         notificationRouter.pendingInvestmentId = nil
-        updatingValue = account
+        if form != nil || (openID != nil && openID != id && draft?.isDirty == true) {
+            remindedID = id
+            isConfirmingDiscard = true
+        } else {
+            openValue(of: account)
+        }
+    }
+
+    private func openValue(of account: Account) {
+        if form != nil || openID != account.id || !isPageUp {
+            (form, openID) = (nil, nil)
+            openPage(account, animated: false)
+        }
+        if valueEdit == nil { valueEdit = ValueEdit(last: account.balance) }
     }
 
     /// Closing takes the page back by the height the cards leave behind, so the pocket stays under the finger.
@@ -533,6 +540,7 @@ struct AccountListView: View {
     private func openPage(_ account: Account, animated: Bool = true) {
         guard openID == nil else { return }
         draft = WalletDraft(edit(of: account))
+        valueEdit = nil
         isPageUp = true
         setBar(.wallet, animated: animated)
         // a page that travels starts from its stack once it is on screen
@@ -559,6 +567,11 @@ struct AccountListView: View {
 
     /// Back, by button or swipe: asks first when something is not saved.
     private func leavePage() {
+        if let valueEdit {
+            // only out of typing; the page stays
+            if !valueEdit.isSaving { withAnimation(reduceMotion ? nil : .settle(0.3)) { self.valueEdit = nil } }
+            return
+        }
         guard draft?.isSaving != true else { return }
         if draft?.isDirty == true { isConfirmingDiscard = true } else { closePage() }
     }
@@ -566,6 +579,7 @@ struct AccountListView: View {
     private func closePage() {
         guard isPageUp else { return }
         isPageUp = false
+        valueEdit = nil
         setBar(.list)
         guard !reduceMotion else {
             withAnimation(.easeOut(duration: 0.2)) { openID = nil }
@@ -582,7 +596,7 @@ struct AccountListView: View {
         if let draft {
             let transactions = accountTransactions[account.id] ?? []
             WalletDetailView(
-                stored: draft.saving ?? account, draft: draft, transactions: transactions,
+                stored: draft.saving ?? account, draft: draft, value: valueEdit, transactions: transactions,
                 subscriptions: viewModel.subscriptions.filter { $0.accountId == account.id },
                 statement: viewModel.statement(for: account, transactions: transactions),
                 canMove: !account.isCreditCard && !moveTargets.isEmpty, isBalanceVisible: isBalanceVisible,
@@ -593,7 +607,8 @@ struct AccountListView: View {
                     case .recordPayment: recordCard = account
                     case .subscriptions: path.append(WalletSubscriptionsRoute(account: account))
                     case .move: moving = account
-                    case .updateValue: updatingValue = account
+                    case .updateValue: withAnimation(reduceMotion ? nil : .settle(0.3)) { valueEdit = ValueEdit(last: account.balance) }
+                    case .saveValue: if let valueEdit { save(valueEdit, on: account) }
                     case .archive: archiving = account
                     case .delete: deleting = account
                     }
@@ -602,6 +617,9 @@ struct AccountListView: View {
                 // its own strip beside the rows, so a swipe back never presses one
                 .overlay(alignment: .leading) { swipeBack(leavePage) }
                 .onChange(of: edit(of: account)) { _, new in draft.follow(new) }
+                .onChange(of: account.balance) { _, new in valueEdit?.follow(new) }
+                // a reminder can put another wallet in its place
+                .id(account.id)
                 .onAppear {
                     guard isPageUp, pull < 1 else { return }
                     withAnimation(.linear(duration: WalletPull.duration)) { pull = 1 }
@@ -777,6 +795,34 @@ struct AccountListView: View {
             }
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             ToastCenter.shared.show(L("Perubahan disimpan"), icon: .success)
+        }
+    }
+
+    /// The difference is logged as an adjustment, which is neither income nor expense.
+    private func save(_ edit: ValueEdit, on account: Account) {
+        guard !edit.isSaving else { return }
+        guard edit.isChanged else {
+            withAnimation(reduceMotion ? nil : .settle(0.3)) { valueEdit = nil }
+            ToastCenter.shared.show(L("Nilainya tetap sama"))
+            return
+        }
+        edit.isSaving = true
+        Task {
+            // Today keeps its time so the update sorts after a deposit made earlier the same day.
+            let when = Calendar.current.isDateInToday(edit.date) ? Date() : edit.date
+            let isSaved = await viewModel.updateInvestmentValue(account: account, newValue: Double(edit.amount), date: when, note: edit.note)
+            let userId = authViewModel.currentUser?.id
+            if isSaved, let userId { await syncAccountTransactions(userId: userId, forceRefresh: true) }
+            edit.isSaving = false
+            guard isSaved else { valueFailed = true; return }
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            if valueEdit === edit { withAnimation(reduceMotion ? nil : .settle(0.3)) { valueEdit = nil } }
+            ToastCenter.shared.show(L("Nilai diperbarui"), icon: .success)
+            // the next reminder counts from this update
+            guard let userId else { return }
+            if ReminderSync.ownsReminders { await ReminderSync.run(userId: userId) } else {
+                await NotificationManager.shared.resyncInvestmentReminders(accounts: viewModel.accounts, transactions: accountTransactions.values.flatMap { $0 })
+            }
         }
     }
 

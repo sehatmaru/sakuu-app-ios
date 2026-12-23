@@ -85,3 +85,46 @@ final class WalletDraft {
     func markSaved(_ edit: WalletEdit) { saved = edit }
     func discard() { current = saved }
 }
+
+/// An investment's new value while it is typed on its card. Saved on its own, apart from the page's draft.
+@MainActor @Observable
+final class ValueEdit {
+    /// The value stored now, and what was put in.
+    private(set) var last: Double
+    private(set) var amount: Int
+    /// The first digit replaces the last value.
+    private(set) var isFresh = true
+    var date = Calendar.current.startOfDay(for: Date())
+    var note = ""
+    var isSaving = false
+
+    enum Line: Equatable { case last, same, up(Double), down(Double), lostAll }
+
+    init(last: Double) {
+        self.last = last
+        amount = Int(last.rounded())
+    }
+
+    var isChanged: Bool { amount != Int(last.rounded()) }
+
+    func line(capital: Double) -> Line {
+        if isFresh { return .last }
+        guard isChanged else { return .same }
+        if amount == 0, capital > 0 { return .lostAll }
+        let delta = Double(amount) - last
+        return delta > 0 ? .up(delta) : .down(-delta)
+    }
+
+    func press(_ key: String) {
+        guard !isSaving, let next = NumberPad.apply(key, to: isFresh ? 0 : amount) else { return }
+        isFresh = false
+        amount = next
+    }
+
+    /// The wallet was reloaded meanwhile. While saving, the new value is this edit's own.
+    func follow(_ balance: Double) {
+        guard !isSaving else { return }
+        last = balance
+        if isFresh { amount = Int(balance.rounded()) }
+    }
+}
