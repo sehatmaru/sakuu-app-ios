@@ -57,6 +57,7 @@ Semua di `App/Shared/Components/` kecuali dicatat. Kolom "Kapan" adalah aturan p
 | `RangeCalendar(from:to:onTap:)` | `Features/Transactions/Views/TransactionFilterSheet.swift` | Satu bulan untuk memilih rentang: ketuk awal, lalu akhir. Ujung `appText`, di antaranya `appSheetField` |
 | `HomeHero`, `WalletsPocket` | `Features/Dashboard/Views/HomeHero.swift` | Total Beranda dengan kantong samping mengintip 36 pt di tepi kanan (tinggi 54, area ketuk 44x60). Ketuk saldo atau kantong, atau tarik kantong ke kiri 84 pt, membuka Dompet. Petunjuk sekali per peluncuran sampai tarikan pertama berhasil, mati saat Reduce Motion |
 | `PocketFace(level:size:)` | `PocketFace.swift` | Wajah kantong yang mengikuti `FinancialHealth.Level`: 80 ke atas tertawa (hijau), 60 senyum (oranye), 40 datar, di bawahnya cemberut (merah), nil terpejam (abu). 36 di Beranda, 40 di sheet. Bangun sekali per peluncuran (0,5 dtk), langsung diam dengan Reduce Motion |
+| `PocketDrawing(level:stage:size:color:stitch:)` | `PocketFace.swift` | Gambar kantong saja, tanpa aturan skor. Dipakai `PocketFace` dan `DraftsDoneView` |
 | `ReleaseCards(cards:inSheet:)` | `ReleaseCards.swift` | Hal baru satu versi, satu kartu per hal: `appFill`, radius 20, tinggi minimum 152, semua sama tinggi. Digeser mendatar, lebar 208 (sheet 224, `appSheetField`); satu kartu saja selebar ruang. Ikon ikut modul (`ReleaseModule`: Dompet, Transaksi, Budget, dan seterusnya), sama dengan ikon modul itu di app. Teks ikut ukuran teks HP |
 | `ReleasePocket(paper:width:)` | `ReleaseCards.swift` | Kantong dengan secarik kertas untuk "Yang baru": 44 di halaman, 60 di sheet. `paper` 0 = kertas tersembunyi. Tanpa wajah, wajah hanya `PocketFace` |
 | `BudgetPocket(icon:left:color:width:)` | `BudgetPocket.swift` | Satu budget sebagai kantong, lebar 66: isi = sisa. Hijau di bawah 80% terpakai, `appWarning` 80% sampai habis, `appError` kosong saat lewat (`BudgetFigures`). Bagian kosong 13% warna. Isi bergerak ke nilai baru 0,5 dtk, diam saat Reduce Motion. `PocketOutline` putus-putus = belum diatur. Tanpa wajah. Tanpa `icon` untuk kantong kecil (lebar 36 di deret periode, 52 di Budget baru dan Ubah budget, 72 di samping nominal). `left: nil` = garis putus-putus, belum ada nominal. `isPlain` = kantong abu: belum dipilih, atau kategori tanpa budget. |
@@ -101,6 +102,7 @@ Semua di `App/Shared/Components/` kecuali dicatat. Kolom "Kapan" adalah aturan p
 | `detailPage(addLabel:onAdd:)` | `AppTabBar.swift` | Halaman detail dengan tombol tambah mengambang |
 | `ScreenHeader` | `QuietUI.swift` | Judul besar 34, kembali hijau opsional |
 | `ToastHost` / `toastHost()` | `ToastCenter.swift` | Pasang sekali di akar |
+| `DraftsDone.shared.start(...)` / `draftsDoneHost()` | `DraftsDone.swift` | Akhir antrean draf: kantong menerima kartu, tersenyum, turun, lalu Beranda. Pasang sekali di akar, di bawah toast. Toast tindakan terakhir ditahan sampai Beranda terlihat |
 
 ## Aturan membuat komponen baru
 

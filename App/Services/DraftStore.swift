@@ -76,6 +76,13 @@ final class DraftStore: ObservableObject {
         if let data = try? JSONEncoder().encode(snapshot) { try? data.write(to: fileURL, options: .atomic) }
         updateBadge()
         DraftReminder.reschedule(drafts)
+        clearNotificationsIfDone()
+    }
+
+    /// No drafts left: their notifications have nothing to open any more.
+    private func clearNotificationsIfDone() {
+        guard drafts.isEmpty else { return }
+        Task { await DraftNotifier.clear(ifStill: { self.drafts.isEmpty }) }
     }
 
     func rescheduleReminder() { DraftReminder.reschedule(drafts) }
@@ -310,6 +317,7 @@ final class DraftStore: ObservableObject {
     /// AI reads first when it is on (rules as the fallback, 4 s each); the share extension already told the user.
     func ingestSharedText() {
         purgeExpired()
+        clearNotificationsIfDone()
         let texts = ShareInbox.drain()
         guard !texts.isEmpty else { return }
         Task { for text in texts { await ingestShared(text) } }

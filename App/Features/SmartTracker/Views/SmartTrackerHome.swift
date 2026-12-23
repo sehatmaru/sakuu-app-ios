@@ -107,7 +107,6 @@ struct SmartTrackerHomeOverlay: View {
         .animation(.settle(0.3), value: store.drafts.isEmpty)
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardIsUp = true }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardIsUp = false }
-        .onReceive(NotificationCenter.default.publisher(for: .openSmartTrackerBar)) { _ in open() }
         .onChange(of: focused) { _, isFocused in
             guard isFocused else { return }
             if WorkspaceStore.shared.allowsWriting() { tipSeen = true } else { focused = false }
@@ -116,9 +115,6 @@ struct SmartTrackerHomeOverlay: View {
             if !isShown {
                 stopVoice()
                 if !isThinking { close() }
-            } else if SmartButtonGate.shared.opensBarOnShow {
-                SmartButtonGate.shared.opensBarOnShow = false
-                open()
             }
         }
         .fullScreenCover(isPresented: $showsCamera) { CameraPicker { read(imageData: $0) }.ignoresSafeArea() }
@@ -378,11 +374,6 @@ struct SmartTrackerHomeOverlay: View {
 
     // MARK: Actions
 
-    private func open() {
-        guard isShown, WorkspaceStore.shared.allowsWriting() else { return }
-        focused = true
-    }
-
     /// X while something is read: the sentence comes back to the field, a picture is dropped. Nothing is saved.
     private func cancel() {
         reading?.cancel()
@@ -634,19 +625,12 @@ private extension Image {
     }
 }
 
-extension Notification.Name {
-    /// Asks the capture bar to open the Catat cepat bar ("Catat sekarang" in an empty Konfirmasi transaksi).
-    static let openSmartTrackerBar = Notification.Name("openSmartTrackerBar")
-}
-
 /// Pages that cover the bottom of the screen (Konfirmasi transaksi, its sheets, Smart Tracker settings) hide the
 /// capture bar and the tabs while they are open, so they never sit on top of their buttons.
 @MainActor
 final class SmartButtonGate: ObservableObject {
     static let shared = SmartButtonGate()
     @Published private(set) var hiders = 0
-    /// Set by "Buka Smart Tracker" on an empty queue: the bar opens as soon as the button is back on Beranda.
-    var opensBarOnShow = false
     func hide() { hiders += 1 }
     func show() { hiders = max(0, hiders - 1) }
 }

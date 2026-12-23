@@ -38,6 +38,9 @@ final class AppLock: NSObject, ObservableObject {
     @Published private(set) var asksByItself = true
     var isLocked: Bool { if case .locked = phase { true } else { false } }
 
+    /// The lock or the cover is still in front of the app, its fade included.
+    var isCovering: Bool { window.map { !$0.isHidden } ?? false }
+
     private override init() {
         isOn = defaults.bool(forKey: Self.onKey)
         delay = defaults.object(forKey: Self.delayKey) as? Int ?? 1

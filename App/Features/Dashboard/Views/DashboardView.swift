@@ -226,6 +226,12 @@ struct DashboardView: View {
     /// Konfirmasi transaksi is a page on the Beranda stack, not a sheet.
     private func openDraftsPage() {
         selectedTab = .home
+        // a notification whose drafts are already handled: the pocket says so and Beranda follows, without an empty page in between
+        guard !(draftStore.drafts.isEmpty && draftStore.notices.isEmpty) else {
+            DraftsDone.shared.start(saved: 0, ignored: 0, toast: nil, close: {}, reopen: { openDraftsPage() })
+            homePath = NavigationPath()
+            return
+        }
         // one assignment, not reset-then-append: two changes to the path in a row can corrupt a stack that is mid-transition
         var path = NavigationPath()
         path.append(HomeRoute.drafts)
