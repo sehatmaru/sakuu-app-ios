@@ -13,7 +13,6 @@ struct DashboardView: View {
     @ObservedObject private var workspaceStore = WorkspaceStore.shared
     @State private var showAddSheet = false
     @State private var announcementPaywall: PlusReason?
-@StateObject private var tabAvatar = TabAvatarCache()
 @ObservedObject private var draftStore = DraftStore.shared
 @State private var showsAIConsent = false
 @ObservedObject private var plusStore = PlusStore.shared
@@ -47,8 +46,6 @@ struct DashboardView: View {
 
     enum AppTab: Hashable {
         case home, transactions, budget, profile
-        /// The + beside the bar; selecting it opens the form instead of a page.
-        case add
     }
 
     /// Pages pushed on Beranda by value.
@@ -109,7 +106,7 @@ struct DashboardView: View {
                     TabRow(items: tabItems, selection: selectedTab, onTap: tapTab)
                     if viewModel.hasLoadedOnce, let userId = authViewModel.currentUser?.id {
                         SmartTrackerHomeOverlay(userId: userId, isFresh: viewModel.recentTransactions.isEmpty, isShown: isShown,
-                                                onOpenQueue: { openDraftsPage() })
+                                                onAdd: addTransaction, onOpenQueue: { openDraftsPage() })
                     }
                 }
             }
@@ -252,21 +249,18 @@ struct DashboardView: View {
     }
 
     private func tapTab(_ tab: AppTab) {
-        if tab == .add {
-            if WorkspaceStore.shared.allowsWriting() { showAddSheet = true }
-        } else if tab == selectedTab {
-            topRequests[tab, default: 0] += 1
-        } else {
-            selectedTab = tab
-        }
+        if tab == selectedTab { topRequests[tab, default: 0] += 1 } else { selectedTab = tab }
     }
 
     private var tabItems: [TabRow<AppTab>.Item] {
-        [.init(id: .home, title: L("Beranda"), icon: Image(systemName: "house.fill")),
-         .init(id: .transactions, title: L("Transaksi"), icon: Image(systemName: "list.bullet")),
-         .init(id: .add, title: L("Tambah"), icon: Image(systemName: "plus")),
-         .init(id: .budget, title: L("Budget"), icon: Image(systemName: "chart.pie.fill")),
-         .init(id: .profile, title: L("Profil"), icon: Image(uiImage: avatarImage).renderingMode(.original))]
+        [.init(id: .home, title: L("Beranda"), icon: .home),
+         .init(id: .transactions, title: L("Transaksi"), icon: .transactions),
+         .init(id: .budget, title: L("Budget"), icon: .budget),
+         .init(id: .profile, title: L("Profil"), icon: .profile, photo: authViewModel.avatarImage)]
+    }
+
+    private func addTransaction() {
+        if WorkspaceStore.shared.allowsWriting() { showAddSheet = true }
     }
 
     @TabContentBuilder<AppTab>
@@ -295,7 +289,7 @@ struct DashboardView: View {
             .tabPage(topRequests[.home])
         }
         Tab(value: AppTab.transactions) {
-            TransactionListView(isActive: selectedTab == .transactions, todayRequests: topRequests[.transactions] ?? 0) { if WorkspaceStore.shared.allowsWriting() { showAddSheet = true } }
+            TransactionListView(isActive: selectedTab == .transactions, todayRequests: topRequests[.transactions] ?? 0, onAdd: addTransaction)
                 .tabPage(topRequests[.transactions])
         }
         Tab(value: AppTab.budget) {
@@ -304,14 +298,6 @@ struct DashboardView: View {
         Tab(value: AppTab.profile) {
             ProfileView(cash: viewModel.balance, assets: viewModel.assetsTotal).tabPage(topRequests[.profile])
         }
-    }
-
-    /// The initials avatar drawn as a bitmap, since tab items only take images.
-    /// Drawn again only when the initials or the photo change: this runs on every pass over the tabs, and a push
-    /// or pop of a page triggers several.
-    @MainActor
-    private var avatarImage: UIImage {
-        tabAvatar.image(initials: authViewModel.currentUser?.initials ?? "U", photo: authViewModel.avatarImage)
     }
 
     // MARK: - Beranda
@@ -1050,24 +1036,5 @@ private extension View {
     /// One tab: the system's bar stays hidden, and tapping the tab again reaches the page inside.
     func tabPage(_ topRequests: Int?) -> some View {
         toolbar(.hidden, for: .tabBar).environment(\.tabTopRequests, topRequests ?? 0)
-    }
-}
-
-/// The Profil tab's avatar bitmap, kept until the initials or the photo change.
-@MainActor
-final class TabAvatarCache: ObservableObject {
-    private var key = ""
-    private var photo: UIImage?
-    private var cached: UIImage?
-
-    func image(initials: String, photo: UIImage?) -> UIImage {
-        if let cached, key == initials, self.photo === photo { return cached }
-        let renderer = ImageRenderer(content: InitialsAvatar(initials: initials, size: 28, fontSize: 11, image: photo))
-        renderer.scale = UITraitCollection.current.displayScale
-        let image = renderer.uiImage?.withRenderingMode(.alwaysOriginal) ?? UIImage()
-        key = initials
-        self.photo = photo
-        cached = image
-        return image
     }
 }

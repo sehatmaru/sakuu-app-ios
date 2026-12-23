@@ -91,6 +91,16 @@ struct DesignGalleryView: View {
                             .overlay(Image(systemName: "building.2").foregroundStyle(.white))
                     }
                 }
+                section("Ikon tab") {
+                    VStack(spacing: 16) {
+                        ForEach([false, true], id: \.self) { isActive in
+                            HStack(spacing: 24) {
+                                ForEach(TabIcon.Kind.allCases, id: \.self) { TabIcon(kind: $0, isActive: isActive, size: 34) }
+                            }
+                            .foregroundStyle(isActive ? Color.appPrimaryText : Color.appTextSecondary)
+                        }
+                    }
+                }
                 section("Wajah kantong") {
                     HStack(spacing: 16) {
                         ForEach(FinancialHealth.Level.allCases, id: \.self) { PocketFace(level: $0) }

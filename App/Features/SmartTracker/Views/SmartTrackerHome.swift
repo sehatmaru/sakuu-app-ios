@@ -1,8 +1,8 @@
 import PhotosUI
 import SwiftUI
 
-/// Smart Tracker's capture bar: one Liquid Glass capsule that always sits over the tab bar, on every tab. A picture, one
-/// sentence, the microphone, and the way to Konfirmasi transaksi with the number of drafts. It rises over the keyboard while
+/// Smart Tracker's capture bar: one Liquid Glass capsule that always sits over the tabs. The + for the form, one sentence,
+/// a picture, the microphone, and the way to Konfirmasi transaksi with the number of drafts. It rises over the keyboard while
 /// typing and says what it is doing while a sentence or a picture is read (X stops that).
 struct SmartTrackerHomeOverlay: View {
     let userId: String
@@ -10,6 +10,8 @@ struct SmartTrackerHomeOverlay: View {
     var isFresh = false
     /// False while a page covers the tabs. The bar stays alive but out of sight, and starts over when it leaves.
     var isShown = true
+    /// The + opens the add-transaction form.
+    var onAdd: () -> Void
     var onOpenQueue: () -> Void
     @ObservedObject private var store = DraftStore.shared
     /// The tip over the capsule is shown until it is first used, then never again.
@@ -199,7 +201,7 @@ struct SmartTrackerHomeOverlay: View {
         .overlay { if retryHint { Capsule().strokeBorder(Color.stGreen, lineWidth: 1.5) } }
     }
 
-    /// The picture menu; while something is read or went wrong, what it is about.
+    /// The + for the form; while something is read or went wrong, what it is about.
     @ViewBuilder private var leading: some View {
         if voice.isListening || heardNothing {
             Button { stopVoice() } label: { Image(systemName: "xmark").captureCircle() }
@@ -215,18 +217,26 @@ struct SmartTrackerHomeOverlay: View {
         } else if notice == .cameraOff {
             Image(systemName: "camera.slash").captureCircle().accessibilityHidden(true)
         } else {
-            Menu {
-                Button { startImage(camera: true) } label: { Label("Kamera", systemImage: "camera") }
-                Button { startImage(camera: false) } label: { Label("Galeri", systemImage: "photo.on.rectangle") }
-            } label: {
-                Image(systemName: "photo").captureCircle()
-                    // a Plus feature stays visible, with a small green dot instead of a lock (design 7a)
-                    .overlay(alignment: .topTrailing) {
-                        if !plus.isPlus { Circle().fill(Color.appPrimary).frame(width: 9, height: 9).offset(x: -1, y: 1) }
-                    }
-            }
-            .accessibilityLabel(L("Catat dari gambar"))
+            Button {
+                focused = false
+                onAdd()
+            } label: { Image(systemName: "plus").captureCircle() }
+                .accessibilityLabel(L("Tambah transaksi"))
         }
+    }
+
+    private var imageMenu: some View {
+        Menu {
+            Button { startImage(camera: true) } label: { Label("Kamera", systemImage: "camera") }
+            Button { startImage(camera: false) } label: { Label("Galeri", systemImage: "photo.on.rectangle") }
+        } label: {
+            Image(systemName: "photo").captureCircle()
+                // a Plus feature stays visible, with a small green dot instead of a lock (design 7a)
+                .overlay(alignment: .topTrailing) {
+                    if !plus.isPlus { Circle().fill(Color.appPrimary).frame(width: 9, height: 9).offset(x: -1, y: 1) }
+                }
+        }
+        .accessibilityLabel(L("Catat dari gambar"))
     }
 
     @ViewBuilder private var middle: some View {
@@ -258,7 +268,7 @@ struct SmartTrackerHomeOverlay: View {
             case .cameraOff: status(L("Kamera belum diizinkan"), L("Ubah di Pengaturan iPhone"))
             }
         } else {
-            TextField("", text: $text, prompt: Text(L("Catat, kopi 25rb gopay")).foregroundStyle(Color.appTextSecondary))
+            TextField("", text: $text, prompt: Text(store.drafts.isEmpty ? L("Catat, kopi 25rb") : L("Catat cepat")).foregroundStyle(Color.appTextSecondary))
                 .font(.app(16))
                 .foregroundStyle(Color.appText)
                 .tint(Color.stGreen)
@@ -289,6 +299,7 @@ struct SmartTrackerHomeOverlay: View {
             Button { submit(text, source: .typed) } label: { Self.sendMark }
             .accessibilityLabel(L("Buat draf"))
         } else {
+            if notice == nil, !heardNothing { imageMenu }
             // with the camera off, voice is still a way to record (design 4)
             Button { startVoice() } label: { Image(systemName: "mic").captureCircle() }
                 .accessibilityLabel(L("Catat dengan suara"))

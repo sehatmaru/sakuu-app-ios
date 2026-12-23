@@ -213,17 +213,22 @@ struct BottomBarGated<Content: View>: View {
     }
 }
 
-/// The tabs, without a container. The keyboard covers them; it does not push them up.
+/// The tabs, without a container: icon and name, with a soft oval behind the one that is showing. The keyboard covers
+/// them; it does not push them up.
 struct TabRow<Tab: Hashable>: View {
     struct Item: Identifiable {
         let id: Tab
         let title: String
-        let icon: Image
+        let icon: TabIcon.Kind
+        /// Takes the icon's place, cut to the budget pocket.
+        var photo: UIImage?
     }
 
     let items: [Item]
     let selection: Tab
     let onTap: (Tab) -> Void
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 0) {
@@ -231,13 +236,17 @@ struct TabRow<Tab: Hashable>: View {
                 let isActive = item.id == selection
                 Button { onTap(item.id) } label: {
                     VStack(spacing: 3) {
-                        item.icon.font(.system(size: 20, weight: .medium)).frame(width: 25, height: 25)
+                        icon(item, isActive: isActive)
+                            .keyframeAnimator(initialValue: 1.0, trigger: isActive) { view, scale in
+                                view.scaleEffect(scale)
+                            } keyframes: { _ in
+                                MoveKeyframe(isActive && !reduceMotion ? 0.82 : 1)
+                                SpringKeyframe(1, duration: 0.42, spring: .init(duration: 0.3, bounce: 0.45))
+                            }
                         Text(item.title).font(.system(size: 11, weight: isActive ? .semibold : .medium)).lineLimit(1)
                     }
                     .foregroundStyle(isActive ? Color.appPrimaryText : Color.appTextSecondary)
-                    .frame(maxWidth: 78).frame(height: BottomBar.tabHeight)
-                    .background { if isActive { Capsule().fill(Color(light: 0x787880, dark: 0xFFFFFF).opacity(0.13)) } }
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity).frame(height: BottomBar.tabHeight)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -245,12 +254,35 @@ struct TabRow<Tab: Hashable>: View {
                 .accessibilityAddTraits(isActive ? .isSelected : [])
             }
         }
+        .background { oval }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isTabBar)
         .padding(.horizontal, 16)
         .padding(.bottom, BottomBar.floor)
         .frame(maxHeight: .infinity, alignment: .bottom)
         .ignoresSafeArea(.all, edges: .bottom)
+    }
+
+    @ViewBuilder private func icon(_ item: Item, isActive: Bool) -> some View {
+        if let photo = item.photo {
+            TabPhoto(image: photo, isActive: isActive)
+        } else {
+            TabIcon(kind: item.icon, isActive: isActive)
+        }
+    }
+
+    /// One oval that slides, so only the tabs move when the page behind them changes.
+    private var oval: some View {
+        GeometryReader { geo in
+            let column = geo.size.width / CGFloat(max(items.count, 1))
+            let index = items.firstIndex { $0.id == selection } ?? 0
+            Capsule()
+                .fill(colorScheme == .dark ? Color.white.opacity(0.1) : Color(light: 0x787880, dark: 0x787880).opacity(0.13))
+                .frame(width: 78, height: BottomBar.tabHeight)
+                .frame(width: column)
+                .offset(x: column * CGFloat(index))
+                .animation(reduceMotion ? nil : .settle(0.32), value: index)
+        }
     }
 }
 
