@@ -16,7 +16,6 @@ struct WalletSubscriptionsView: View {
     @State private var monthOffset = 0
     /// nil shows the whole month.
     @State private var picked: Int?
-    @State private var swipe: CGFloat = 0
     @AppStorage("isBalanceVisible") private var isBalanceVisible = true
     @Environment(\.dismiss) private var dismiss
 
@@ -131,9 +130,8 @@ struct WalletSubscriptionsView: View {
             .transition(.opacity)
         }
         .contentShape(Rectangle())
-        .gesture(SidewaysPan(onMove: { _, distance in swipe = distance }, onEnd: { finished in
-            if finished, abs(swipe) > 50 { go(swipe < 0 ? 1 : -1) }
-            swipe = 0
+        .gesture(SidewaysPan(onMove: { _, _ in }, onSwipe: { distance in
+            if abs(distance) > 50 { go(distance < 0 ? 1 : -1) }
         }))
     }
 

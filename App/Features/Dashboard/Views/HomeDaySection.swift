@@ -247,6 +247,8 @@ struct SidewaysPan: UIGestureRecognizerRepresentable {
     let onMove: (_ x: CGFloat, _ translation: CGFloat) -> Void
     /// False when the system took the drag away.
     var onEnd: (_ finished: Bool) -> Void = { _ in }
+    /// How far it went, once let go. A distance kept in state from `onMove` can still be the old one after a quick flick.
+    var onSwipe: (_ translation: CGFloat) -> Void = { _ in }
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         let leftOnly: Bool
@@ -271,7 +273,9 @@ struct SidewaysPan: UIGestureRecognizerRepresentable {
     func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
         switch recognizer.state {
         case .began, .changed: onMove(context.converter.localLocation.x, recognizer.translation(in: recognizer.view).x)
-        case .ended: onEnd(true)
+        case .ended:
+            onEnd(true)
+            onSwipe(recognizer.translation(in: recognizer.view).x)
         case .cancelled, .failed: onEnd(false)
         default: break
         }
