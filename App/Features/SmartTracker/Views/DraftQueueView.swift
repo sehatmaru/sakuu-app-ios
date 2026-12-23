@@ -265,6 +265,7 @@ struct DraftQueueView: View {
                     cardView(item)
                         .frame(height: cardHeight)
                         .allowsHitTesting(front)
+                        .accessibilityHidden(!front)
                         .modifier(DraftCardSurface(depth: behind ? eff : Double(sink)))
                         .blur(radius: behind ? 2.5 * eff : 2.5 * sink)
                         .scaleEffect(behind ? 1 - 0.06 * eff : 1 - 0.06 * sink, anchor: .top)
@@ -529,7 +530,7 @@ struct DraftQueueView: View {
                 if ready.isEmpty { ToastCenter.shared.show(L("Belum ada draf yang lengkap"), icon: .error) } else { showsSaveAll = true }
             } label: {
                 Text(L("Simpan semua (%lld)", ready.count))
-                    .font(.app(17, weight: .semibold)).monospacedDigit().lineLimit(1)
+                    .font(.app(17, weight: .semibold)).monospacedDigit().lineLimit(1).fixedSize()
                     .foregroundStyle(ready.isEmpty ? Color.appPrimaryText : .white)
                     .padding(.horizontal, 26)
                     .frame(minWidth: 150).frame(height: 50)

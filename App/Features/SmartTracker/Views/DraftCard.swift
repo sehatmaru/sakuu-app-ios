@@ -426,7 +426,7 @@ struct DraftCardShell<Content: View>: View {
             .frame(maxHeight: isTyping && contentHeight > 0 ? contentHeight : .infinity)
             .layoutPriority(1)
             source
-                .frame(minHeight: isTyping ? 56 : nil, maxHeight: isTyping ? .infinity : isSmall ? 60 : 68, alignment: isTyping ? .top : .center)
+                .frame(minHeight: isTyping ? 56 : isSmall ? 60 : 68, maxHeight: isTyping ? .infinity : isSmall ? 60 : 68, alignment: isTyping ? .top : .center)
                 .overlay(alignment: .top) {
                     DashedLine().stroke(Color.appStitch.opacity(0.55), style: StrokeStyle(lineWidth: 2, dash: [7, 6])).frame(height: 2)
                 }
@@ -491,6 +491,7 @@ struct DraftSource: View {
                     }
                     Spacer(minLength: 0)
                 }
+                .frame(minHeight: 44, alignment: isTyping ? .top : .center)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
