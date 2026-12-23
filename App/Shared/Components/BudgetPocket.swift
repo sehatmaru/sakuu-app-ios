@@ -10,11 +10,14 @@ struct BudgetPocket: View {
     var width: CGFloat = 66
     /// How long the level takes to move to a new value.
     var duration: Double = 0.5
+    /// A filled grey pocket: nothing chosen yet, or a category without a budget.
+    var isPlain = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
+            if isPlain { face(ink: .appTextSecondary, stitch: .appBorder, fill: .appFill) }
             Group {
                 face(ink: color, stitch: color.opacity(0.55), fill: color.opacity(0.13))
                 // the same pocket in full colour, cut off at the level, so the icon stays readable where the level crosses it
@@ -22,8 +25,8 @@ struct BudgetPocket: View {
                     .mask(alignment: .bottom) { Rectangle().frame(height: 2 + 56 * min(max(left ?? 0, 0), 1)) }
             }
             // kept while there is no amount, so the level rises from empty with the first one
-            .opacity(left == nil ? 0 : 1)
-            if left == nil {
+            .opacity(left == nil || isPlain ? 0 : 1)
+            if left == nil, !isPlain {
                 PocketOutline().stroke(Color.appBorder, style: StrokeStyle(lineWidth: 1.6 * max(66 / width, 1), lineCap: .round, dash: [5, 4]))
                 symbol(.appTextTertiary)
             }

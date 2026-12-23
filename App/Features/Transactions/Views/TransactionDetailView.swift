@@ -1,10 +1,9 @@
 import SwiftUI
 
-/// Transaction detail in the add form's style: a panel in the type colour, the details
-/// below, then what the transaction did to the budget or balances. Delete asks first and
-/// can be undone for a few seconds.
+/// Transaction detail on the same `TransactionForm` as the add page, without the keypad until the amount is tapped.
+/// Delete can be undone for a few seconds.
 ///
-/// Every row edits in place: changes wait in the draft fields until Simpan.
+/// Everything edits in place: changes wait in the draft fields until Simpan.
 struct TransactionDetailView: View {
     @EnvironmentObject private var authViewModel: AuthViewModel
     @ObservedObject private var workspace = WorkspaceStore.shared
@@ -12,20 +11,21 @@ struct TransactionDetailView: View {
 
     let categories: [Category]
     var isEditable = true
+    /// Opened as a sheet: it closes with an X instead of going back.
+    let isSheet: Bool
     let onUpdate: ((Transaction) -> Void)?
 
     @State private var txn: Transaction
     @State private var accounts: [Account]
-    @State private var monthTransactions: [Transaction] = []
-    @State private var activeBudgets: [Budget] = []
-    @State private var allTransactions: [Transaction] = []
+    /// nil until loaded.
+    @State private var budgets: [Budget]?
+    @State private var allTransactions = TransactionStore.shared.transactions
     /// The 0% plan this card purchase is split into, if any.
     @State private var installment: CardInstallment?
     /// The recurring bill made from this transaction (Enhancement "Cicilan dan berulang setelah transaksi"), if any.
     @State private var subscription: CardSubscription?
     @State private var planKind: TransactionPlanSheet.Kind?
     @State private var payoffItem: RunningInstallment?
-    @State private var isEntered = false
 
     // Draft: what the rows show; `txn` stays the saved version until Simpan.
     @State private var amount = 0
@@ -41,8 +41,9 @@ struct TransactionDetailView: View {
     @State private var draftMonths = 0
     @State private var showsRepeatSheet = false
     @State private var showsInstallmentSheet = false
-    @State private var dragX: CGFloat = 0
-    @State private var sheet: PickerKind?
+    /// Simpan was tapped without a category.
+    @State private var asksForCategory = false
+    @State private var sheet: TransactionField?
     @State private var preferences: [CategoryPreference] = []
     @State private var isSaving = false
     @State private var isConfirmingDiscard = false
@@ -51,15 +52,10 @@ struct TransactionDetailView: View {
     @State private var categoryShakeX: CGFloat = 0
     @FocusState private var noteFocused: Bool
 
-    enum PickerKind: String, Identifiable {
-        case category, account, target, date
-        var id: String { rawValue }
-    }
-
-        
-    init(transaction: Transaction, categories: [Category], accounts: [Account], isEditable: Bool = true, onUpdate: ((Transaction) -> Void)? = nil) {
+    init(transaction: Transaction, categories: [Category], accounts: [Account], isEditable: Bool = true, isSheet: Bool = false, onUpdate: ((Transaction) -> Void)? = nil) {
         self.categories = categories
         self.isEditable = isEditable
+        self.isSheet = isSheet
         self.onUpdate = onUpdate
         _txn = State(initialValue: transaction)
         _accounts = State(initialValue: accounts)
@@ -77,7 +73,6 @@ struct TransactionDetailView: View {
         var id: Int { kind == .installment ? 0 : 1 }
     }
 
-    private var style: TransactionStyle { .of(draftType) }
     private var category: Category? { categories.first { $0.id == categoryId } }
     private var account: Account? { accounts.first { $0.id == accountId } }
     private var counterparty: Account? { accounts.first { $0.id == targetId } }
@@ -85,50 +80,55 @@ struct TransactionDetailView: View {
     private var savedAccount: Account? { accounts.first { $0.id == txn.accountId } }
     private var isTransfer: Bool { draftType == .transfer }
     private var isAdjustment: Bool { draftType == .adjustment }
-    /// A transfer into a card pays its bill: debt goes down, not an expense.
-    private var isBillPayment: Bool { isTransfer && counterparty?.isCreditCard == true }
-    private var typeLabel: String { isBillPayment ? L("Bayar tagihan") : style.label }
-    private var typeIcon: String { isBillPayment ? "creditcard" : style.icon }
+    private var outlook: TransactionOutlook {
+        TransactionOutlook(type: draftType, amount: Double(amount), date: date, account: account, target: isTransfer ? counterparty : nil,
+                           categoryId: categoryId, budgets: budgets, transactions: allTransactions, saved: txn, asksForCategory: asksForCategory)
+    }
+
     private var signedAdjustment: Double { txn.delta ?? txn.amount }
+    private var shownAmount: Int { isAdjustment ? Int(abs(signedAdjustment)) : amount }
+    private var sign: String { isAdjustment ? (signedAdjustment < 0 ? "−" : "+") : "" }
+    private var frequent: [Category] { typeCategories.mostUsed(for: draftType, in: allTransactions) }
+
+    /// Only expense and income can turn into each other; any other type is named instead.
+    private var canSwitchType: Bool { canChange && (txn.type == .expense || txn.type == .income) }
+    private var title: String {
+        switch txn.type {
+        case .expense: L("Pengeluaran")
+        case .income: L("Pemasukan")
+        case .transfer: L("Transfer")
+        case .adjustment: L("Penyesuaian saldo")
+        case .cardPayment: L("Bayar tagihan")
+        }
+    }
+
+    private var dateText: String {
+        ([TransactionDates.dayName(date, weekday: false)] + [TransactionDates.timeOfDay(date)].compactMap { $0 }).joined(separator: ", ")
+    }
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            VStack(spacing: 0) {
-                panel
-                if isEditingAmount {
-                    amountSummary
-                        .transition(.opacity.combined(with: .move(edge: .top)))
-                    Spacer(minLength: 0)
-                    AmountPad(color: .appPrimary, isEnabled: amount > 0, onPress: press,
-                              onSave: { withAnimation(.settle(0.3)) { isEditingAmount = false } }, title: "Selesai")
-                        .padding(.horizontal, 12)
-                        .padding(.bottom, 4)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                } else {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 0) {
-                            rows
-                            planActions
-                            others
-                        }
-                        .animation(.settle(0.35), value: draftType)
-                        .animation(.settle(0.35), value: draftMonths)
-                        .padding(.top, 12)
-                        .padding(.bottom, 96)
-                        // exactly as wide as the screen: a long note or amount can no longer make the detail scroll sideways
-                        .containerRelativeFrame(.horizontal)
-                    }
-                    .sheetScrollSlack()
-                    .scrollIndicators(.hidden)
-                    .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-                    .scrollDismissesKeyboard(.interactively)
-                    .transition(.opacity)
-                }
+        VStack(spacing: 0) {
+            TransactionForm(isClosing: isSheet, types: canSwitchType ? [.expense, .income] : [], title: title,
+                            outlook: outlook, amount: shownAmount,
+                            sign: sign, isTyping: isEditingAmount,
+                            category: category, frequent: frequent, dateText: dateText,
+                            note: $note, noteFocused: $noteFocused, isReadOnly: !canChange, showsMovedAmounts: true,
+                            amountShake: shakeX, categoryShake: categoryShakeX, onLeave: close, onType: setType,
+                            onAmount: canChange ? { startTyping() } : nil, onCategory: { categoryId = $0.id }, onOpen: { noteFocused = false; sheet = $0 }) {
+                if draftType == .expense, !isEditingAmount { plans }
             }
-
-            if !isEditingAmount, !noteFocused, isDirty {
-                footer
+            if isEditingAmount {
+                AmountPad(color: .appPrimary, isEnabled: amount > 0, onPress: press,
+                          onSave: { withAnimation(.settle(0.3)) { isEditingAmount = false } }, title: "Selesai")
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 4)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
+            } else if !noteFocused {
+                if isDirty {
+                    footer.transition(.move(edge: .bottom).combined(with: .opacity))
+                } else {
+                    recorderAndDelete.transition(.opacity)
+                }
             }
         }
         .animation(.settle(0.35), value: isDirty)
@@ -141,11 +141,7 @@ struct TransactionDetailView: View {
         .navigationBarBackButtonHidden(true)
         .background(KeepSwipeBack())
         .hidesTabBarWhilePushed()
-        .tint(.white)
-        .task {
-            try? await Task.sleep(for: .milliseconds(150))
-            isEntered = true
-        }
+        .onChange(of: categoryId) { _, _ in asksForCategory = false }
         .task { await loadContext() }
         .task { preferences = (try? await SupabaseRepository.shared.fetchCategoryPreferences()) ?? [] }
         .sheet(item: Binding(get: { planKind.map(PlanSheetID.init) }, set: { planKind = $0?.kind })) { id in
@@ -182,18 +178,13 @@ struct TransactionDetailView: View {
     private func loadContext() async {
         guard let userId = authViewModel.currentUser?.id else { return }
         async let fetchedAccounts = SupabaseRepository.shared.fetchAccounts(userId: userId)
-        async let budgets = SupabaseRepository.shared.fetchBudgets(userId: userId)
+        async let fetchedBudgets = SupabaseRepository.shared.fetchBudgets(userId: userId)
         // The month of this transaction and everything since come from the shared store, not a download of the whole history.
         let store = TransactionStore.shared
         try? await store.ensureLoaded(userId: userId, since: PaydayCycle.current.period(containing: txn.date).start)
         if let fetched = try? await fetchedAccounts { accounts = fetched }
-        let calendar = Calendar.current
-        let allTransactions = store.transactions
-        monthTransactions = allTransactions.filter {
-            PaydayCycle.current.contains($0.date, periodOf: txn.date, calendar: calendar)
-        }
-        activeBudgets = ((try? await budgets) ?? []).filter(\.isActive)
-        self.allTransactions = allTransactions
+        budgets = (try? await fetchedBudgets) ?? budgets
+        allTransactions = store.transactions
         if txn.type == .expense, let card = savedAccount, card.isCreditCard {
             installment = (try? await SupabaseRepository.shared.fetchInstallments(accountIds: [card.id]))?
                 .first { $0.transactionId == txn.id }
@@ -215,11 +206,8 @@ struct TransactionDetailView: View {
     private var savedMonths: Int { installment?.months ?? 0 }
     private var savedRepeat: CardSubscription.Frequency? { subscription?.isActive == true ? subscription?.frequency : nil }
 
-    /// The two exclude each other (C2): turn the other off first.
     private func openInstallment() {
-        if draftRepeat != nil {
-            ToastCenter.shared.show(L("Matikan berulangnya dulu untuk membuatnya cicilan."), icon: .error)
-        } else if let installment, !installment.isUntouchedByBilling(billed: billedParts(of: installment)) {
+        if let installment, !installment.isUntouchedByBilling(billed: billedParts(of: installment)) {
             planKind = .installment   // part of it is billed: only the explanation
         } else {
             showsInstallmentSheet = true
@@ -230,172 +218,75 @@ struct TransactionDetailView: View {
         savedAccount.map { CreditStatement.billedParts(of: plan, purchaseDate: txn.date, card: $0) } ?? 0
     }
 
-    /// "Lunasi lebih cepat" for a running installment; setting or changing it is the chip under the amount.
-    @ViewBuilder private var planActions: some View {
-        if isEditable, draftType == .expense, installment != nil, draftMonths > 0,
-           let running = runningPlan, running.settlement == nil, running.remainingParts > 0 {
-            action(L("Lunasi lebih cepat"), "checkmark.circle") { payoffItem = running }
-                .padding(.horizontal, 24)
-                .transition(.opacity.combined(with: .move(edge: .top)))
-                .rise(isEntered, y: 12, delay: 0.42, fade: 0.4, move: 0.5)
+    // MARK: - Ulangi, Cicil and the installment under them
+
+    @ViewBuilder private var plans: some View {
+        if txn.isRecurring {
+            Label(L("Dari tagihan berulang"), systemImage: "repeat")
+                .font(.app(15))
+                .foregroundStyle(Color.appTextSecondary)
+                .frame(minHeight: 44)
+                .padding(.top, 8)
+        } else if canChange {
+            TransactionPlanButtons(frequency: draftRepeat, months: draftMonths,
+                                   installmentText: account?.isCreditCard == true ? (draftMonths > 0 ? L("Cicil %lld bulan", draftMonths) : L("Cicil")) : nil,
+                                   date: date, onRepeat: { showsRepeatSheet = true }, onInstallment: openInstallment)
+                .padding(.top, 8)
         }
+        if installment != nil, draftMonths > 0 { installmentProgress.padding(.top, 18) }
     }
 
-    private func action(_ title: String, _ icon: String, _ run: @escaping () -> Void) -> some View {
-        Button(action: run) {
-            HStack(spacing: 12) {
-                Image(systemName: icon).font(.system(size: 17)).foregroundStyle(Color.appPrimary).frame(width: 24)
-                Text(title).font(.app(16, weight: .medium)).foregroundStyle(Color.appText)
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.appTextTertiary)
+    /// The monthly part, a segment per month (green once billed) and the next bill.
+    private var installmentProgress: some View {
+        let running = runningPlan
+        let billed = running?.billedParts ?? draftMonths
+        let next = running.flatMap { $0.billingDates.indices.contains(billed) ? $0.billingDates[billed] : nil }
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
+                Text.strong("Rp" + (Double(amount) / Double(draftMonths)).formattedAsDigits()).font(.app(17)) + Text(verbatim: " " + L("per bulan"))
+                Spacer(minLength: 12)
+                Text(L("%1$lld dari %2$lld ditagih", billed, draftMonths))
             }
-            .frame(height: 50).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
-    // MARK: - Panel
-
-    private static let types = TransactionStyle.entryTypes
-    private var typeIndex: Int { Self.types.firstIndex { $0.type == draftType } ?? 0 }
-    /// Expense and income switch by swiping the panel, like the add page; any other type keeps its label.
-    private var canSwitchType: Bool { canChange && (txn.type == .expense || txn.type == .income) }
-    private let switchable = 0...1
-
-    private var panel: some View {
-        VStack(spacing: 0) {
-            ZStack {
-                HStack {
-                    Button("Tutup") { close() }.font(.app(17))
-                    Spacer()
-                }
-                if canSwitchType { typeDots }
-            }
-            .frame(height: 44)
-            .padding(.horizontal, 20)
-            .zIndex(1)
-
-            if canSwitchType {
-                typeCarousel.padding(.top, 4)
-            } else {
-                Label(typeLabel, systemImage: typeIcon)
-                    .font(.app(13, weight: .semibold))
-                    .labelStyle(PillLabelStyle())
-                    .padding(.horizontal, 12)
-                    .frame(height: 28)
-                    .background(.white.opacity(0.18), in: Capsule())
-            }
-
-            HStack(alignment: .top, spacing: 4) {
-                Text(amountSign + "Rp")
-                    .font(.app(22))
-                    .opacity(0.75)
-                    .padding(.top, 8)
-                Text((isAdjustment ? abs(signedAdjustment) : Double(amount)).formattedAsDigits())
-                    .font(.app(56, weight: .light))
-                    .tracking(-2)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .contentTransition(.numericText())
-            }
-            .monospacedDigit()
-            .padding(.horizontal, 24)
-            .offset(x: shakeX)
-            .animation(.easeOut(duration: 0.06), value: shakeX)
-            .contentShape(Rectangle())
-            // a tap, not a Button: a swipe that starts on the amount still switches the type
-            .onTapGesture {
-                guard canChange else { return }
-                noteFocused = false
-                withAnimation(.settle(0.3)) { isEditingAmount = true }
-            }
-            .padding(.top, 10)
-            .accessibilityElement()
-            .accessibilityLabel(L("Nominal Rp%@", amount.formatted()))
-            .accessibilityAddTraits(canChange ? .isButton : [])
-
-            heroChips
-        }
-        .rise(isEntered, y: 14, fade: 0.5, move: 0.6)
-        .foregroundStyle(.white)
-        .frame(maxWidth: .infinity)
-        .padding(.bottom, 28)
-        .background {
-            UnevenRoundedRectangle(bottomLeadingRadius: 32, bottomTrailingRadius: 32)
-                .fill(style.color)
-                .animation(.easeInOut(duration: 0.45), value: draftType)
-                .ignoresSafeArea(edges: .top)
-        }
-        .contentShape(Rectangle())
-        .gesture(typeSwipe, including: canSwitchType ? .all : .subviews)
-    }
-
-    /// The add page's type strip: the current type large, its neighbour faded, sliding as you swipe.
-    private var typeCarousel: some View {
-        GeometryReader { geo in
-            let itemWidth: CGFloat = 180
-            HStack(spacing: 0) {
-                ForEach(Self.types.indices, id: \.self) { i in
-                    let isCurrent = i == typeIndex
-                    HStack(spacing: 8) {
-                        Image(systemName: Self.types[i].icon).font(.system(size: 17, weight: .bold))
-                        Text(Self.types[i].label)
+            SegmentBar(value: Double(billed) / Double(draftMonths), count: draftMonths, height: 10, spacing: draftMonths > 12 ? 2 : draftMonths > 6 ? 3 : 4)
+                .padding(.top, 12)
+            HStack {
+                Text(running == nil ? L("Semua sudah ditagih") : next.map { L("Berikutnya %@", TransactionDates.dayMonth.string(from: $0)) } ?? "")
+                Spacer(minLength: 12)
+                if isEditable, let running, running.settlement == nil, running.remainingParts > 0 {
+                    Button { payoffItem = running } label: {
+                        Text(L("Lunasi lebih cepat")).font(.app(15, weight: .semibold)).foregroundStyle(Color.appPrimaryText)
+                            .frame(minHeight: 44).contentShape(Rectangle())
                     }
-                    .font(.app(22, weight: .bold))
-                    .frame(width: itemWidth, height: 44)
-                    .opacity(isCurrent ? 1 : switchable.contains(i) ? 0.45 : 0.15)
-                    .scaleEffect(isCurrent ? 1 : 0.8)
-                    .animation(.settle(0.38), value: typeIndex)
-                    .contentShape(Rectangle())
-                    .onTapGesture { setType(i) }
-                    .accessibilityAddTraits(isCurrent ? [.isButton, .isSelected] : .isButton)
+                    .buttonStyle(.plain)
                 }
             }
-            .offset(x: (geo.size.width - itemWidth) / 2 - CGFloat(typeIndex) * itemWidth + dragX)
+            .frame(minHeight: 44)
+            .padding(.top, 4)
         }
-        .frame(height: 44)
-        .clipped()
+        .font(.app(15))
+        .foregroundStyle(Color.appTextSecondary)
+        .monospacedDigit()
+        .lineLimit(1)
     }
 
-    private var typeSwipe: some Gesture {
-        DragGesture(minimumDistance: 6)
-            .onChanged { value in
-                var dx = value.translation.width
-                if (typeIndex == switchable.lowerBound && dx > 0) || (typeIndex == switchable.upperBound && dx < 0) { dx *= 0.3 }
-                dragX = dx
-            }
-            .onEnded { _ in
-                let dx = dragX
-                let next = dx < -40 ? typeIndex + 1 : dx > 40 ? typeIndex - 1 : typeIndex
-                withAnimation(.settle(0.46)) { dragX = 0 }
-                setType(min(max(next, switchable.lowerBound), switchable.upperBound))
-            }
-    }
+    // MARK: - Type
 
-    private var typeDots: some View {
-        HStack(spacing: 6) {
-            ForEach(Self.types.indices, id: \.self) { i in
-                Capsule()
-                    .fill(.white)
-                    .frame(width: i == typeIndex ? 18 : 6, height: 6)
-                    .opacity(i == typeIndex ? 1 : 0.5)
-            }
-        }
-        .animation(.settle(0.3), value: typeIndex)
-        .accessibilityHidden(true)
-    }
-
-    /// The category belongs to the old type, so it is cleared; the other kinds of plan do not apply to income.
-    private func setType(_ index: Int) {
-        guard switchable.contains(index), index != typeIndex else { return }
+    /// The category belongs to the type it was picked for: another type starts without one, the stored type gets its own back.
+    private func setType(_ new: Transaction.TransactionType) {
+        guard new != draftType else { return }
         noteFocused = false
-        withAnimation(.settle(0.46)) { draftType = Self.types[index].type }
-        categoryId = nil
-        if draftType != .expense { draftRepeat = nil; draftMonths = 0 }
+        withAnimation(.settle(0.3)) {
+            draftType = new
+            let isStored = new == txn.type
+            categoryId = isStored ? txn.categoryId : nil
+            draftRepeat = isStored ? savedRepeat : nil
+            draftMonths = isStored && account?.isCreditCard == true ? savedMonths : 0
+        }
     }
 
-    private var amountSign: String {
-        isAdjustment ? (signedAdjustment < 0 ? "−" : "+") : style.sign
+    private func startTyping() {
+        noteFocused = false
+        withAnimation(.settle(0.3)) { isEditingAmount = true }
     }
 
     /// Balance adjustments and card payments have no rows to edit; so does a Workspace you can only read.
@@ -438,144 +329,7 @@ struct TransactionDetailView: View {
         withAnimation(.snappy(duration: 0.2)) { amount = next }
     }
 
-    /// What the draft would do to the wallets, as a transaction that is not saved.
-    private var draftTxn: Transaction {
-        Transaction(id: txn.id, accountId: accountId ?? txn.accountId, counterpartyAccountId: isTransfer ? targetId : nil, categoryId: categoryId,
-                    amount: Double(amount), type: draftType, description: txn.description, note: txn.note, date: date, delta: txn.delta)
-    }
-
-    // MARK: - Hero
-
-    @ViewBuilder private var heroChips: some View {
-        if hasChips {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    attributionChip
-                    if canRepeat {
-                        chip("repeat", draftRepeat.map {
-                            ($0 == .yearly ? L("Tiap tahun") : L("Tiap bulan")) + " · " + TransactionDates.dayMonth.string(from: RepeatChoiceSheet.nextDate(from: date, $0))
-                        }, empty: L("Buat berulang")) { openRepeat() }
-                        .transition(.scale(scale: 0.85).combined(with: .opacity))
-                    }
-                    if canInstall {
-                        chip("calendar.badge.clock", draftMonths > 0 ? L("Cicilan %lld bulan", draftMonths) : nil, empty: L("Atur cicilan")) { openInstallment() }
-                            .transition(.scale(scale: 0.85).combined(with: .opacity))
-                    }
-                }
-                .animation(.settle(0.3), value: draftType)
-                .animation(.settle(0.3), value: draftRepeat)
-                .animation(.settle(0.3), value: draftMonths)
-                .padding(.horizontal, 24)
-                .frame(minWidth: UIScreen.main.bounds.width)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .padding(.top, 14)
-        }
-    }
-
-    /// A recurring bill only for an expense that is not itself one; an installment only for a card expense.
-    private var canRepeat: Bool { isEditable && draftType == .expense && !txn.isRecurring }
-    private var canInstall: Bool { canRepeat && savedAccount?.isCreditCard == true }
-
-    private func openRepeat() {
-        if draftMonths > 0 {
-            ToastCenter.shared.show(L("Matikan cicilan dulu"), icon: .error)
-        } else {
-            showsRepeatSheet = true
-        }
-    }
-
-    private var hasChips: Bool {
-        (workspace.showsAttribution && workspace.member(txn.recorderId) != nil) || canRepeat
-    }
-
-    /// Like the draft cards: translucent while empty ("Buat berulang"), white with the value once set.
-    private func chip(_ icon: String, _ value: String?, empty: String, _ run: @escaping () -> Void) -> some View {
-        Button(action: run) {
-            HStack(spacing: 6) {
-                Image(systemName: icon).font(.system(size: 13, weight: .semibold))
-                Text(value ?? empty).font(.app(14, weight: value == nil ? .medium : .semibold)).lineLimit(1)
-                    .contentTransition(.opacity)
-            }
-            .foregroundStyle(value == nil ? Color.white : style.color)
-            .padding(.horizontal, 14)
-            .frame(height: 36)
-            .background(value == nil ? Color.white.opacity(0.18) : Color.white, in: Capsule())
-            .contentShape(Capsule())
-        }
-        .buttonStyle(PressScaleStyle())
-        .disabled(!canChange)
-    }
-
-    /// Who recorded it (K17): the photo and the name, plus the editor when someone else changed it last (K24).
-    @ViewBuilder private var attributionChip: some View {
-        if workspace.showsAttribution, let by = workspace.member(txn.recorderId) {
-            let editor = workspace.member(txn.updatedBy)
-            let name = editor.map { $0.id != by.id ? L("%@ · diubah %@", by.name, $0.name) : by.name } ?? by.name
-            HStack(spacing: 8) {
-                MemberAvatar(member: by, size: 24)
-                Text(name).font(.app(14, weight: .semibold)).lineLimit(1)
-            }
-            .padding(.leading, 6)
-            .padding(.trailing, 14)
-            .frame(height: 36)
-            .background(.white.opacity(0.18), in: Capsule())
-        }
-    }
-
-    struct BudgetImpact {
-        let name: String
-        let cap: Double
-        let used: Double
-        var left: Double { cap - used }
-    }
-
-    /// The category's budget with this transaction counted at its draft amount and category.
-    private var draftBudget: BudgetImpact? {
-        guard draftType == .expense, let id = categoryId, let budget = activeBudgets.first(where: { $0.categoryId == id }), budget.amount > 0 else { return nil }
-        var spent = budget.spentInCurrentPeriod(transactions: allTransactions)
-        if txn.categoryId == id { spent = max(0, spent - txn.amount) }
-        return BudgetImpact(name: category?.name ?? budget.name, cap: budget.amount, used: spent + Double(amount))
-    }
-
-    /// While the keypad is open: what it was, what changed and what is left of the budget.
-    private var amountSummary: some View {
-        let diff = Double(amount) - txn.amount
-        return VStack(spacing: 16) {
-            HStack {
-                Text(L("Sebelumnya")).font(.app(15)).foregroundStyle(Color.appTextSecondary)
-                Spacer()
-                Text("Rp" + txn.amount.formattedAsDigits()).font(.app(16, weight: .medium))
-            }
-            HStack {
-                Text(L("Selisih")).font(.app(15)).foregroundStyle(Color.appTextSecondary)
-                Spacer()
-                Text((diff < 0 ? "−Rp" : "+Rp") + abs(diff).formattedAsDigits()).font(.app(16, weight: .medium))
-            }
-            if let b = draftBudget {
-                VStack(spacing: 10) {
-                    HStack {
-                        Text(L("Budget %@", b.name)).font(.app(15)).foregroundStyle(Color.appTextSecondary).lineLimit(1)
-                        Spacer(minLength: 12)
-                        Text(b.left < 0 ? L("lewat Rp%@", (-b.left).abbreviatedRupiah()) : L("sisa Rp%@", b.left.abbreviatedRupiah()))
-                            .font(.app(16, weight: .medium))
-                    }
-                    let filled = Int((min(1, b.used / b.cap) * 30).rounded())
-                    HStack(spacing: 2) {
-                        ForEach(0..<30, id: \.self) { i in
-                            RoundedRectangle(cornerRadius: 1).fill(i < filled ? style.color : Color.appDivider)
-                        }
-                    }
-                    .frame(height: 8)
-                }
-            }
-        }
-        .monospacedDigit()
-        .padding(.horizontal, 24)
-        .padding(.top, 20)
-    }
-
-    // MARK: - Rows
+    // MARK: - Choices
 
     private var activeAccounts: [Account] { accounts.filter(\.isActive).sorted { $0.isDefault && !$1.isDefault } }
     private var cashWallets: [Account] { activeAccounts.filter { !$0.isInvestment && !$0.isCreditCard } }
@@ -613,132 +367,34 @@ struct TransactionDetailView: View {
         return shown
     }
 
-    private var rows: some View {
-        VStack(spacing: 0) {
-            noteRow
-            if isTransfer {
-                pickRow(.account, label: L("Dari"), value: account?.name ?? "—", wallet: account, index: 1)
-                pickRow(.target, label: L("Ke"), value: counterparty?.name ?? "—", wallet: counterparty, index: 2)
-            } else if isAdjustment {
-                pickRow(.account, label: L("Dompet"), value: account?.name ?? "—", wallet: account, index: 1)
-            } else {
-                pickRow(.category, label: L("Kategori"), value: category?.name ?? L("Belum dipilih"), categoryMark: category, isPlaceholder: category == nil, index: 1)
-                pickRow(.account, label: L("Dompet"), value: account?.name ?? "—", wallet: account, index: 2)
-                if let installment, draftMonths > 0, let card = savedAccount {
-                    installmentRow(installment, months: draftMonths, card: card)
-                        .transition(.opacity.combined(with: .move(edge: .top)))
+    /// Who recorded it (K17), plus the editor when someone else changed it last (K24), and the way out.
+    @ViewBuilder private var recorderAndDelete: some View {
+        let by = workspace.showsAttribution ? workspace.member(txn.recorderId) : nil
+        if isEditable || by != nil {
+            HStack(spacing: 12) {
+                if let by {
+                    let editor = workspace.member(txn.updatedBy).flatMap { $0.id == by.id ? nil : $0 }
+                    Text(L("Dicatat %@", editor.map { L("%@ · diubah %@", by.name, $0.name) } ?? by.name))
+                        .font(.app(14)).foregroundStyle(Color.appTextSecondary).lineLimit(1)
                 }
-            }
-            pickRow(.date, label: L("Tanggal"), value: TransactionDates.long(date, withYear: false), icon: "calendar", index: 3)
-            if txn.isRecurring {
-                DetailRow(label: L("Sumber"), value: L("Tagihan berulang · otomatis"), icon: "repeat", height: 50, showsSeparator: false)
-                    .rise(isEntered, y: 12, delay: 0.5, fade: 0.4, move: 0.5)
-            }
-        }
-    }
-
-    /// "Judul": the note, typed in place.
-    private var noteRow: some View {
-        HStack(spacing: 12) {
-            Text(L("Judul"))
-                .font(.app(15))
-                .foregroundStyle(Color.appTextSecondary)
-                .frame(width: 76, alignment: .leading)
-            if canChange {
-                TextField(L("Tambah judul"), text: $note)
-                    .font(.app(16, weight: .medium))
-                    .foregroundStyle(Color.appText)
-                    .submitLabel(.done)
-                    .focused($noteFocused)
-                    .onSubmit { noteFocused = false }
-            } else {
-                Text(note.isEmpty ? "—" : note)
-                    .font(.app(16, weight: .medium))
-                    .foregroundStyle(Color.appText)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            Image(systemName: "chevron.right")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color(light: 0xC7C7CC, dark: 0x505050))
-                .opacity(canChange ? 1 : 0)
-        }
-        .frame(height: 50)
-        .padding(.leading, 24)
-        .padding(.trailing, 20)
-        .rise(isEntered, y: 12, delay: 0.18, fade: 0.4, move: 0.5)
-    }
-
-    private func pickRow(_ kind: PickerKind, label: String, value: String, wallet: Account? = nil, categoryMark: Category? = nil,
-                         icon: String? = nil, isPlaceholder: Bool = false, index: Int) -> some View {
-        Button {
-            noteFocused = false
-            sheet = kind
-        } label: {
-            DetailRow(label: label, value: value, wallet: wallet, categoryMark: categoryMark, icon: icon, showsChevron: canChange, height: 50, isPlaceholder: isPlaceholder, showsSeparator: false)
-                .contentTransition(.opacity)
-                .animation(.settle(0.25), value: value)
-                .offset(x: kind == .category ? categoryShakeX : 0)
-                .animation(.easeOut(duration: 0.06), value: categoryShakeX)
-        }
-        .buttonStyle(.plain)
-        .disabled(!canChange)
-        .rise(isEntered, y: 12, delay: 0.18 + Double(index) * 0.06, fade: 0.4, move: 0.5)
-    }
-
-    /// "Cicilan 6 bulan · Rp…/bulan" and how many parts the statements have billed so far.
-    private func installmentRow(_ plan: CardInstallment, months: Int, card: Account) -> some View {
-        let billed = CreditStatement.billedParts(of: plan, purchaseDate: txn.date, card: card)
-        let monthly = txn.amount / Double(max(1, months))
-        return VStack(alignment: .leading, spacing: 0) {
-            DetailRow(label: L("Cicilan"), value: L("%lld bulan · Rp%@/bulan", months, monthly.formattedAsDigits()),
-                      icon: "calendar.badge.clock", height: 50, showsSeparator: false)
-            VStack(alignment: .leading, spacing: 8) {
-                SegmentBar(value: Double(billed) / Double(max(1, months)), count: months, height: 6, spacing: 3)
-                Text("\(billed) dari \(months) sudah ditagih")
-                    .font(.app(13))
-                    .foregroundStyle(Color.appTextSecondary)
-                    .monospacedDigit()
+                Spacer(minLength: 0)
+                if isEditable {
+                    Button { startDelete() } label: {
+                        Text(L("Hapus transaksi")).font(.app(15)).foregroundStyle(Color.appError)
+                            .frame(minHeight: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .fixedSize()
+                }
             }
             .padding(.horizontal, 24)
-            .padding(.vertical, 12)
-        }
-        .rise(isEntered, y: 12, delay: 0.3, fade: 0.4, move: 0.5)
-    }
-
-    /// "Lainnya": delete, a red row like "Hapus Workspace".
-    @ViewBuilder private var others: some View {
-        if isEditable {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(L("Lainnya"))
-                    .font(.app(13, weight: .semibold))
-                    .foregroundStyle(Color.appTextSecondary)
-                    .padding(.horizontal, 24)
-                    .padding(.top, 22)
-                    .padding(.bottom, 4)
-                Button { startDelete() } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "trash").font(.system(size: 17)).frame(width: 24)
-                        Text(L("Hapus transaksi")).font(.app(16, weight: .medium))
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Color(light: 0xC7C7CC, dark: 0x505050))
-                    }
-                    .foregroundStyle(Color.appError)
-                    .frame(height: 50)
-                    .padding(.horizontal, 24)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-            .rise(isEntered, y: 12, delay: 0.48, fade: 0.4, move: 0.5)
+            .padding(.bottom, 8)
         }
     }
 
     // MARK: - Pickers
 
-    @ViewBuilder private func pickerSheet(_ kind: PickerKind) -> some View {
+    @ViewBuilder private func pickerSheet(_ kind: TransactionField) -> some View {
         switch kind {
         case .category:
             CategoryPickerSheet(title: L("Kategori"), categories: typeCategories, selectedId: categoryId, frequentIds: [],
@@ -757,7 +413,7 @@ struct TransactionDetailView: View {
             })
         case .date:
             PickerSheet(title: L("Tanggal"), actionTitle: nil, onDone: { sheet = nil }) {
-                DayPicker(selected: date, color: style.color) { day in
+                DayPicker(selected: date, color: .appPrimary) { day in
                     date = keepingTime(of: date, on: day)
                     closeSheet()
                 }
@@ -773,7 +429,7 @@ struct TransactionDetailView: View {
     }
 
     /// Picking the other side of a transfer swaps the two wallets.
-    private func choose(_ acc: Account, for kind: PickerKind) {
+    private func choose(_ acc: Account, for kind: TransactionField) {
         if kind == .target {
             if acc.id == accountId { accountId = targetId }
             targetId = acc.id
@@ -783,6 +439,8 @@ struct TransactionDetailView: View {
                     ?? WalletRules.transferTargets(from: acc, in: activeAccounts).first?.id
             }
             accountId = acc.id
+            // only a card can split a purchase; the stored card gets its plan back
+            if !acc.isCreditCard { draftMonths = 0 } else if acc.id == txn.accountId, draftType == txn.type, draftRepeat == nil { draftMonths = savedMonths }
         }
     }
 
@@ -809,21 +467,13 @@ struct TransactionDetailView: View {
         guard isDirty, !isSaving else { return }
         guard amount > 0 else { shake($shakeX); return }
         guard let account else { return }
-        guard isTransfer || categoryId != nil else { shake($categoryShakeX); return }
+        guard isTransfer || categoryId != nil else { asksForCategory = true; shake($categoryShakeX); return }
         if isTransfer, targetId == nil || targetId == account.id {
             errorMessage = L("Pilih dompet tujuan yang berbeda.")
             return
         }
-        // A transfer into or out of an asset cannot exceed what the source holds (the saved amount is already out of it).
-        if isTransfer, assetMode != nil {
-            let available = account.balance + (account.id == txn.accountId ? txn.amount : 0)
-            if Double(amount) > available {
-                let money = "Rp" + available.formattedAsDigits()
-                errorMessage = assetMode == .withdraw ? L("Melebihi nilai %@ %@", account.name, money) : L("Melebihi saldo %@ %@", account.name, money)
-                shake($shakeX)
-                return
-            }
-        }
+        // A transfer into or out of an asset can't exceed what the source holds; the sentence says how much fits.
+        guard outlook.assetMost == nil else { shake($shakeX); return }
         let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
         isSaving = true
         Task {
@@ -897,13 +547,8 @@ struct TransactionDetailView: View {
         SmartSheetFooter(primary: L("Simpan"), isBusy: isSaving, secondary: L("Batal"),
                          onPrimary: save, onSecondary: discardDraft)
         .padding(.horizontal, 24)
+        .padding(.top, 8)
         .padding(.bottom, Self.footerBottomPadding)
-        .background(alignment: .bottom) {
-            LinearGradient(colors: [Color.appBackground.opacity(0), Color.appBackground], startPoint: .top, endPoint: .bottom)
-                .frame(height: 90)
-                .ignoresSafeArea(edges: .bottom)
-                .allowsHitTesting(false)
-        }
     }
 
     // MARK: - Delete
@@ -936,30 +581,6 @@ struct TransactionDetailView: View {
             NotificationCenter.default.post(name: .dataDidChange, object: nil)
         }), duration: 3.8)
         dismiss()
-    }
-
-    /// Card surface that stays distinct from the black page in dark mode.
-
-    /// "Rp1.450.000", or "−Rp…" for a negative balance.
-    private func rupiah(_ value: Double) -> String {
-        (value < 0 ? "−Rp" : "Rp") + value.formattedAsDigits()
-    }
-
-    private static var monthName: DateFormatter {
-        let f = DateFormatter()
-        f.dateFormat = "MMMM"
-        f.locale = AppLanguage.locale
-        return f
-    }
-}
-
-/// Small bold icon then the title, for the type pill.
-private struct PillLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 6) {
-            configuration.icon.font(.system(size: 12, weight: .bold))
-            configuration.title
-        }
     }
 }
 

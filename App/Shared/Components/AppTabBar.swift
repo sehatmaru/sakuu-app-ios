@@ -74,7 +74,7 @@ private struct DetailPageChrome: ViewModifier {
 extension View {
     /// Liquid Glass circle on iOS 26, material before.
     @ViewBuilder
-    fileprivate func glassCircle() -> some View {
+    func glassCircle() -> some View {
         if #available(iOS 26, *) {
             glassEffect(.regular.interactive(), in: Circle())
         } else {
