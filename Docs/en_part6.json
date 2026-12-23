@@ -2518,5 +2518,10 @@
   "Ungu": "Purple",
   "Oranye": "Orange",
   "Merah anggur": "Wine",
-  "Warna bawaan": "Default color"
+  "Warna bawaan": "Default color",
+  "Belum dibayar, paling lambat %@": "Unpaid, due by %@",
+  "Kurang %1$@, paling lambat %2$@": "%1$@ left, due by %2$@",
+  "Belum dibayar, lewat %lld hari": "Unpaid, %lld days late",
+  "Terbit %@": "Issued on %@",
+  "Lengkapi limit dan tanggal": "Add the limit and dates"
 }

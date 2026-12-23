@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// What a wallet's page hands to the list it was opened from.
-enum WalletDetailAction { case save, subscriptions, move, updateValue, archive, delete }
+enum WalletDetailAction { case save, pay, recordPayment, subscriptions, move, updateValue, archive, delete }
 
 /// Detail wallet: the card, one sentence and the wallet's rows. For looking at the balance and looking after the wallet;
 /// transactions are recorded elsewhere. It is the edit page too: every change shows at once and waits in the draft for Simpan.
@@ -47,6 +47,7 @@ struct WalletDetailView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 18)
                 }
+                if let chart { chart.padding(.top, 28) }
                 if !isTyping { rows.padding(.top, 16) }
             }
             .padding(.horizontal, 24)
@@ -126,6 +127,11 @@ struct WalletDetailView: View {
                                                                  Text(verbatim: short(summary.capital))])
     }
 
+    private var chart: InvestmentCourseChart? {
+        guard account.isInvestment, isBalanceVisible else { return nil }
+        return InvestmentCourseChart(series: InvestmentSeries(account: stored, transactions: transactions, range: .all))
+    }
+
     // MARK: Rows
 
     private var rows: some View {
@@ -137,6 +143,7 @@ struct WalletDetailView: View {
                 }
             }
             if account.isCreditCard {
+                billRow
                 row("calendar", L("Limit dan tanggal"), limitsText) { sheet = .limits }
             }
             if account.isInvestment {
@@ -153,6 +160,27 @@ struct WalletDetailView: View {
                 row("arrow.right.square", L("Pindahkan ke Workspace"), nil) { onAction(.move) }
             }
         }
+    }
+
+    /// The last bill in one row. It opens the payment, the history once there is nothing to pay, or what is missing.
+    @ViewBuilder private var billRow: some View {
+        if let statement {
+            let title = L("Tagihan %@", TransactionDates.formatter("LLLL").string(from: statement.dueDate).capitalized(with: AppLanguage.locale))
+            let due = TransactionDates.dayMonth.string(from: statement.dueDate)
+            switch statement.status {
+            case .unpaid: bill(title, L("Belum dibayar, paling lambat %@", due), .appWarning) { onAction(.pay) }
+            case .partial: bill(title, L("Kurang %1$@, paling lambat %2$@", short(statement.remaining), due), .appWarning) { onAction(.pay) }
+            case .overdue: bill(title, L("Belum dibayar, lewat %lld hari", statement.daysOverdue), .appError) { onAction(.recordPayment) }
+            case .paid: bill(title, L("Sudah dibayar"), .appPrimaryText) { sheet = .history }
+            case .none: bill(L("Tagihan berikutnya"), L("Terbit %@", TransactionDates.dayMonth.string(from: statement.nextStatementDate)), .appTextSecondary) { sheet = .history }
+            }
+        } else {
+            bill(L("Tagihan"), L("Lengkapi limit dan tanggal"), .appWarning) { sheet = .limits }
+        }
+    }
+
+    private func bill(_ title: String, _ detail: String, _ color: Color, action: @escaping () -> Void) -> some View {
+        row("doc.text", title, detail, color: color, action: action)
     }
 
     private var nameRow: some View {

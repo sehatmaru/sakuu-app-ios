@@ -5445,6 +5445,26 @@
         }
       }
     },
+    "Belum dibayar, lewat %lld hari": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unpaid, %lld days late"
+          }
+        }
+      }
+    },
+    "Belum dibayar, paling lambat %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unpaid, due by %@"
+          }
+        }
+      }
+    },
     "Belum dicetak": {
       "localizations": {
         "en": {
@@ -15727,6 +15747,16 @@
         }
       }
     },
+    "Kurang %1$@, paling lambat %2$@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ left, due by %2$@"
+          }
+        }
+      }
+    },
     "Kurang %@": {
       "localizations": {
         "en": {
@@ -16303,6 +16333,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Complete it first"
+          }
+        }
+      }
+    },
+    "Lengkapi limit dan tanggal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add the limit and dates"
           }
         }
       }
@@ -27103,6 +27143,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Biggest: "
+          }
+        }
+      }
+    },
+    "Terbit %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Issued on %@"
           }
         }
       }

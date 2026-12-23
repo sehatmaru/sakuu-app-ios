@@ -516,6 +516,8 @@ struct AccountListView: View {
             onRefresh: refreshWallets) { action in
                 switch action {
                 case .save: save(draft, on: account)
+                case .pay: payCard = account
+                case .recordPayment: recordCard = account
                 case .subscriptions: path.append(WalletSubscriptionsRoute(account: account))
                 case .move: moving = account
                 case .updateValue: updatingValue = account
