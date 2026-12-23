@@ -199,7 +199,7 @@ struct WalletPickerSheet: View {
         guard isBalanceVisible else { return "Rp" + hiddenAmount }
         return account.isCreditCard
             ? L("Sisa Rp%@", (account.availableCredit ?? 0).formattedAsDigits())
-            : "Rp" + account.balance.formattedAsDigits()
+            : (account.balance < 0 ? "−Rp" : "Rp") + account.balance.formattedAsDigits()
     }
 
     private func assetTag() -> some View {
