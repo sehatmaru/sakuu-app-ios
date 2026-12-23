@@ -82,14 +82,22 @@ extension View {
 }
 
 extension View {
-    /// Liquid Glass capsule on iOS 26, material before.
-    @ViewBuilder
-    func glassCapsule() -> some View {
-        if #available(iOS 26, *) {
+    /// Liquid Glass capsule on iOS 26, material before, a solid one with Reduce Transparency.
+    func glassCapsule() -> some View { modifier(GlassCapsule()) }
+}
+
+private struct GlassCapsule: ViewModifier {
+    @Environment(\.accessibilityReduceTransparency) private var isSolid
+
+    func body(content: Content) -> some View {
+        if isSolid {
+            content.background(Color.appBackground, in: Capsule())
+                .overlay(Capsule().strokeBorder(Color.appBorder, lineWidth: 1))
+        } else if #available(iOS 26, *) {
             // a lighter grey than the page, so the capsule stands off it in dark instead of sinking into it
-            glassEffect(.regular.tint(Color(light: 0xFFFFFF, dark: 0x404040).opacity(0.6)).interactive(), in: Capsule())
+            content.glassEffect(.regular.tint(Color(light: 0xFFFFFF, dark: 0x404040).opacity(0.6)).interactive(), in: Capsule())
         } else {
-            background(.regularMaterial, in: Capsule())
+            content.background(.regularMaterial, in: Capsule())
                 .overlay(Capsule().strokeBorder(Color.primary.opacity(0.08), lineWidth: 1))
                 .shadow(color: .black.opacity(0.12), radius: 12, y: 5)
         }
@@ -128,8 +136,16 @@ private struct ScrollsToTopOnTabTap: ViewModifier {
 }
 
 private struct UnderBars: ViewModifier {
+    @Environment(\.accessibilityReduceTransparency) private var isSolid
+
     func body(content: Content) -> some View {
-        if #available(iOS 26, *) {
+        if isSolid {
+            content
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    Color.appBackground.frame(height: BottomBar.room)
+                        .background { Color.appBackground.ignoresSafeArea(edges: .bottom) }
+                }
+        } else if #available(iOS 26, *) {
             content
                 .scrollEdgeEffectStyle(.soft, for: .bottom)
                 .safeAreaBar(edge: .bottom, spacing: 0) { blurShape }
@@ -137,6 +153,14 @@ private struct UnderBars: ViewModifier {
         } else {
             content
                 .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: BottomBar.room) }
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(.ultraThinMaterial)
+                        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.45)],
+                                             startPoint: .top, endPoint: .bottom))
+                        .frame(height: 180)
+                        .ignoresSafeArea(edges: .bottom)
+                        .allowsHitTesting(false)
+                }
                 .modifier(BarFade())
         }
     }
@@ -180,6 +204,8 @@ private struct BarFade: ViewModifier {
 @MainActor
 enum BottomBar {
     static let tabHeight: CGFloat = 52
+    /// From one tab to the next; narrower only when four do not fit.
+    static let tabWidth: CGFloat = 78
     static let gap: CGFloat = 8
     static let captureHeight: CGFloat = 56
 
@@ -229,6 +255,7 @@ struct TabRow<Tab: Hashable>: View {
     let onTap: (Tab) -> Void
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(spacing: 0) {
@@ -244,6 +271,7 @@ struct TabRow<Tab: Hashable>: View {
                                 SpringKeyframe(1, duration: 0.42, spring: .init(duration: 0.3, bounce: 0.45))
                             }
                         Text(item.title).font(.system(size: 11, weight: isActive ? .semibold : .medium)).lineLimit(1)
+                            .fixedSize()
                     }
                     .foregroundStyle(isActive ? Color.appPrimaryText : Color.appTextSecondary)
                     .frame(maxWidth: .infinity).frame(height: BottomBar.tabHeight)
@@ -252,14 +280,20 @@ struct TabRow<Tab: Hashable>: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(item.title)
                 .accessibilityAddTraits(isActive ? .isSelected : [])
+                // the names keep their size, so holding a tab shows it large, the way the system's own tabs do
+                .accessibilityShowsLargeContentViewer {
+                    if typeSize.isAccessibilitySize { Label { Text(item.title) } icon: { largeIcon(item) } }
+                }
             }
         }
         .background { oval }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isTabBar)
+        .accessibilityIdentifier("tabRow")
+        .frame(maxWidth: BottomBar.tabWidth * CGFloat(items.count))
         .padding(.horizontal, 16)
         .padding(.bottom, BottomBar.floor)
-        .frame(maxHeight: .infinity, alignment: .bottom)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         .ignoresSafeArea(.all, edges: .bottom)
     }
 
@@ -271,6 +305,19 @@ struct TabRow<Tab: Hashable>: View {
         }
     }
 
+    /// The large content viewer takes pictures, not shapes.
+    private func largeIcon(_ item: Item) -> Image {
+        let renderer = ImageRenderer(content: TabIcon(kind: item.icon, isActive: true, size: 60))
+        renderer.scale = 3
+        return Image(uiImage: renderer.uiImage ?? UIImage()).renderingMode(.template)
+    }
+
+    /// Wide enough for the name to clear the round ends.
+    private func ovalWidth(_ title: String) -> CGFloat {
+        let name = (title as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: 11, weight: .semibold)]).width
+        return max(74, name.rounded(.up) + 24)
+    }
+
     /// One oval that slides, so only the tabs move when the page behind them changes.
     private var oval: some View {
         GeometryReader { geo in
@@ -278,7 +325,7 @@ struct TabRow<Tab: Hashable>: View {
             let index = items.firstIndex { $0.id == selection } ?? 0
             Capsule()
                 .fill(colorScheme == .dark ? Color.white.opacity(0.1) : Color(light: 0x787880, dark: 0x787880).opacity(0.13))
-                .frame(width: 78, height: BottomBar.tabHeight)
+                .frame(width: ovalWidth(items[index].title), height: BottomBar.tabHeight)
                 .frame(width: column)
                 .offset(x: column * CGFloat(index))
                 .animation(reduceMotion ? nil : .settle(0.32), value: index)

@@ -5,8 +5,8 @@ import XCTest
 final class ExportBeforeDeleteTests: XCTestCase {
     @MainActor
     private func walkToConfirmation(_ app: XCUIApplication) {
-        let editRow = app.buttons["Ubah"].firstMatch
-        XCTAssertTrue(editRow.waitForExistence(timeout: 8), "row Ubah")
+        let editRow = app.buttons["Ubah profil"].firstMatch
+        XCTAssertTrue(editRow.waitForExistence(timeout: 8), "row Ubah profil")
         editRow.tap()
 
         // Hapus akun moved to the Ubah Profil screen (design "Profil Revamp")
@@ -30,7 +30,7 @@ final class ExportBeforeDeleteTests: XCTestCase {
     func testExportOfferShowsBeforeConfirmationAndReturns() throws {
         let app = XCUIApplication()
         app.launch()
-        let profil = app.tabBars.buttons["Profil"]
+        let profil = app.descendants(matching: .any)["tabRow"].buttons["Profil"]
         XCTAssertTrue(profil.waitForExistence(timeout: 25), "tab bar at launch")
         profil.tap()
         usleep(900_000)

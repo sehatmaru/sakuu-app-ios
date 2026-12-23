@@ -1,7 +1,7 @@
 import XCTest
 
 /// BUG-30: the capture bar belongs to the pages of the tab bar only. A page pushed
-/// over a tab (e.g. Profil > Ubah Profil) must not show it, and coming back must restore it.
+/// over a tab (e.g. Profil > Ubah profil) must not show it, and coming back must restore it.
 final class SmartButtonVisibilityTests: XCTestCase {
     @MainActor
     func testSparkleButtonHidesOnPushedPageAndReturnsOnTab() throws {
@@ -12,21 +12,18 @@ final class SmartButtonVisibilityTests: XCTestCase {
         XCTAssertTrue(fab.waitForExistence(timeout: 25), "kolom catat harus tampil di Beranda")
 
         // Every tab root keeps the button (commit 873d0e3).
-        let profil = app.tabBars.buttons["Profil"]
-        if profil.waitForExistence(timeout: 3) {
-            profil.tap()
-        } else {
-            app.tabBars.buttons.element(boundBy: 3).tap()
-        }
+        let profil = app.descendants(matching: .any)["tabRow"].buttons["Profil"]
+        XCTAssertTrue(profil.waitForExistence(timeout: 3), "tab Profil")
+        profil.tap()
         XCTAssertTrue(fab.waitForExistence(timeout: 5), "kolom catat harus tampil di root tab Profil")
 
         // A pushed page is not a tab root: the button goes away with the tab bar.
-        app.buttons["Ubah"].tap()
-        XCTAssertTrue(app.navigationBars["Ubah Profil"].waitForExistence(timeout: 5))
+        app.buttons["Ubah profil"].tap()
+        XCTAssertTrue(app.navigationBars["Ubah profil"].waitForExistence(timeout: 5))
         XCTAssertTrue(fab.waitForNonExistence(timeout: 5), "kolom catat harus tersembunyi di halaman detail")
 
         // Back to the tab: the button is back.
-        app.navigationBars["Ubah Profil"].buttons.element(boundBy: 0).tap()
+        app.navigationBars["Ubah profil"].buttons.element(boundBy: 0).tap()
         XCTAssertTrue(fab.waitForExistence(timeout: 5), "kolom catat kembali setelah balik ke tab")
     }
 
@@ -35,7 +32,7 @@ final class SmartButtonVisibilityTests: XCTestCase {
     func testTabBarHidesOnPushedPages() throws {
         let app = XCUIApplication()
         app.launch()
-        let profil = app.tabBars.buttons["Profil"]
+        let profil = app.descendants(matching: .any)["tabRow"].buttons["Profil"]
         XCTAssertTrue(profil.waitForExistence(timeout: 25), "tab bar at launch")
         profil.tap()
         usleep(900_000)
@@ -46,8 +43,23 @@ final class SmartButtonVisibilityTests: XCTestCase {
         exportRow.tap()
         XCTAssertTrue(app.staticTexts["Ekspor data"].waitForExistence(timeout: 5), "page Ekspor data")
 
-        XCTAssertTrue(app.tabBars.firstMatch.waitForNonExistence(timeout: 5), "tab bar hides on the pushed page")
+        XCTAssertTrue(app.descendants(matching: .any)["tabRow"].waitForNonExistence(timeout: 5), "tab bar hides on the pushed page")
         XCTAssertTrue(app.textFields["smartTrackerField"].waitForNonExistence(timeout: 3), "the capture bar hides too")
+    }
+
+    /// The four tabs are peers, and the + beside the field opens the form over them.
+    @MainActor
+    func testAddButtonOpensTheForm() throws {
+        let app = XCUIApplication()
+        app.launch()
+        let add = app.buttons["Tambah transaksi"]
+        XCTAssertTrue(add.waitForExistence(timeout: 25), "+ di kolom catat")
+        XCTAssertEqual(app.descendants(matching: .any)["tabRow"].buttons.count, 4)
+        add.tap()
+        let close = app.buttons["Tutup"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5), "form terbuka")
+        close.tap()
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "kembali ke tab")
     }
 
     /// BUG-32: closing the Catat cepat bar resets the form; reopening starts empty.
