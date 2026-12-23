@@ -130,14 +130,7 @@ struct BudgetAmountPage<Extras: View>: View {
         .accessibilityValue(isPlaceholder ? full(amount) : amount.formattedAsCurrency())
     }
 
-    private var cursor: some View {
-        TimelineView(.periodic(from: .now, by: 0.55)) { context in
-            RoundedRectangle(cornerRadius: 1).fill(Color.appPrimary)
-                .frame(width: 2, height: 44)
-                .opacity(reduceMotion || Int(context.date.timeIntervalSinceReferenceDate / 0.55).isMultiple(of: 2) ? 1 : 0)
-        }
-        .opacity(isDone ? 0 : 1)
-    }
+    private var cursor: some View { AmountCursor().opacity(isDone ? 0 : 1) }
 
     private var pocket: some View {
         let figures = BudgetFigures(amount: amount, spent: spent, isVisible: isBalanceVisible)

@@ -117,6 +117,7 @@ struct DesignGalleryView: View {
                         BudgetPocket(icon: "bag", left: 0, color: .appError)
                         BudgetPocket(left: 0.6, color: .appPrimary, width: 36)
                         BudgetPocket(left: nil, color: .appPrimary, width: 52)
+                        BudgetPocket(icon: "tag", left: 0, color: .appPrimary, width: 50, isPlain: true)
                     }
                 }
                 section("Grafik budget") {

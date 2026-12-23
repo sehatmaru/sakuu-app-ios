@@ -21,9 +21,11 @@ struct RepeatChoiceSheet: View {
         return f
     }
 
-    private func menuDate(_ frequency: CardSubscription.Frequency) -> String {
-        let d = date(frequency)
-        return frequency == .yearly ? TransactionDates.dayMonth.string(from: d) + " " + String(Calendar.current.component(.year, from: d))
+    private func menuDate(_ frequency: CardSubscription.Frequency) -> String { Self.shortDate(date(frequency), frequency) }
+
+    /// "23 Jan", or "23 Des 2027" for a yearly bill.
+    static func shortDate(_ d: Date, _ frequency: CardSubscription.Frequency) -> String {
+        frequency == .yearly ? TransactionDates.dayMonth.string(from: d) + " " + String(Calendar.current.component(.year, from: d))
             : TransactionDates.dayMonth.string(from: d)
     }
 

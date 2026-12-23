@@ -155,7 +155,7 @@ struct BudgetDetailView: View {
         .confirmDialog(isPresented: $failed, icon: "exclamationmark.triangle", title: L("Gagal menyimpan"),
                        message: L("Perubahan budget belum tersimpan. Coba lagi."), confirmTitle: nil, cancelTitle: L("Tutup"))
         .sheet(item: $detailTransaction) { txn in
-            TransactionDetailView(transaction: txn, categories: [category], accounts: viewModel.accounts, isEditable: false)
+            TransactionDetailView(transaction: txn, categories: [category], accounts: viewModel.accounts, isEditable: false, isSheet: true)
                 .adaptiveSheet()
         }
     }
