@@ -2547,5 +2547,9 @@
   "Uang darurat": "Emergency fund",
   "Amplop belanja": "Shopping envelope",
   "Langkah %1$lld dari %2$lld": "Step %1$lld of %2$lld",
-  "Belum dicetak": "Not printed yet"
+  "Belum dicetak": "Not printed yet",
+  "%@ dipulihkan": "%@ restored",
+  "Pulihkan %@": "Restore %@",
+  "Utang %@": "Debt %@",
+  "Arsip": "Archive"
 }

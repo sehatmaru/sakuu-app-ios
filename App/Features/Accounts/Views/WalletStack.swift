@@ -44,11 +44,13 @@ struct WalletStack: View {
     let mainID: String?
     var isOpen = true
     let isBalanceVisible: Bool
-    /// Drawn by the page while its detail opens and closes, so its place here stays empty.
-    var liftedID: String?
-    let statement: (Account) -> CreditStatement?
-    let onToggle: () -> Void
-    let onOpen: (Account) -> Void
+    /// Drawn by the page while they move, so their places here stay empty.
+    var lifted: Set<String> = []
+    var statement: (Account) -> CreditStatement? = { _ in nil }
+    var onToggle: () -> Void = {}
+    var onOpen: (Account) -> Void = { _ in }
+    /// On Diarsipkan: every card has its own button instead of opening, and the pocket stays open.
+    var restore: ((Account) -> WalletStrip.Restore)?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var leadsWithMain: Bool { accounts.first?.id == mainID }
@@ -69,7 +71,7 @@ struct WalletStack: View {
 
     private var layers: some View {
         ZStack(alignment: .top) {
-            if leadsWithMain, liftedID == nil || liftedID != mainID {
+            if leadsWithMain, let mainID, !lifted.contains(mainID) {
                 DefaultWalletTag()
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.leading, 22)
@@ -77,21 +79,30 @@ struct WalletStack: View {
             }
             ForEach(Array(accounts.enumerated()), id: \.element.id) { index, account in
                 let place = place(index)
-                Button { onOpen(account) } label: {
-                    WalletStrip(account: account, isMain: account.id == mainID, statement: statement(account),
-                                isBalanceVisible: isBalanceVisible, height: isOpen ? WalletStrip.fullHeight : 36)
+                Group {
+                    if let restore {
+                        // round below once the card in front of it is out
+                        WalletStrip(account: account, isMain: false, statement: nil, isBalanceVisible: isBalanceVisible, restore: restore(account),
+                                    bottomRadius: index + 1 < accounts.count && lifted.contains(accounts[index + 1].id) ? WalletStrip.radius : 0)
+                    } else {
+                        Button { onOpen(account) } label: {
+                            WalletStrip(account: account, isMain: account.id == mainID, statement: statement(account),
+                                        isBalanceVisible: isBalanceVisible, height: isOpen ? WalletStrip.fullHeight : 36)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint(L("Buka dompet"))
+                    }
                 }
-                .buttonStyle(.plain)
                 .scaleEffect(place.scale, anchor: .top)
                 .offset(y: place.y)
-                .opacity(place.isShown && account.id != liftedID ? 1 : 0)
+                .opacity(place.isShown && !lifted.contains(account.id) ? 1 : 0)
                 .zIndex(Double(index + 1))
                 .allowsHitTesting(isOpen)
                 .accessibilityHidden(!isOpen)
-                .accessibilityHint(L("Buka dompet"))
             }
-            WalletPocket(type: type, count: accounts.count, total: accounts.reduce(0) { $0 + $1.balance },
-                         isOpen: isOpen, isBalanceVisible: isBalanceVisible, action: onToggle)
+            WalletPocket(symbol: type.cardSymbol, title: type.title, count: accounts.count,
+                         amount: WalletStrip.money(accounts.reduce(0) { $0 + $1.balance }, isVisible: isBalanceVisible),
+                         note: type == .credit ? L("Utang") : nil, isOpen: isOpen, action: restore == nil ? onToggle : nil)
                 .offset(y: pocketTop)
                 .zIndex(Double(accounts.count + 1))
                 // read before its cards
@@ -112,6 +123,15 @@ struct WalletStrip: View {
     var height = fullHeight
     /// The note and the amounts beside the name, gone on the wallet's own page.
     var extras: CGFloat = 1
+
+    /// Diarsipkan: the amount goes under the name and Pulihkan takes its place.
+    struct Restore {
+        let isBusy: Bool
+        let action: () -> Void
+    }
+    var restore: Restore?
+    /// Square while another card or the pocket covers it.
+    var bottomRadius: CGFloat = 0
 
     /// What needs saying about the wallet, the first that applies; most say nothing.
     static func note(for account: Account, isMain: Bool, statement: CreditStatement?) -> String? {
@@ -135,21 +155,24 @@ struct WalletStrip: View {
     }
 
     var body: some View {
-        let shape = UnevenRoundedRectangle(topLeadingRadius: Self.radius, topTrailingRadius: Self.radius)
+        let shape = UnevenRoundedRectangle(topLeadingRadius: Self.radius, bottomLeadingRadius: bottomRadius,
+                                           bottomTrailingRadius: bottomRadius, topTrailingRadius: Self.radius)
         HStack(spacing: 12) {
             CardLogoBox(logo: account.brandLogo, symbol: account.typeSymbol, color: account.walletColor,
                         size: CGSize(width: 42, height: 26), radius: 7)
             VStack(alignment: .leading, spacing: 0) {
-                let note = Self.note(for: account, isMain: isMain, statement: statement)
+                let note = restore == nil ? Self.note(for: account, isMain: isMain, statement: statement) : archivedAmount
                 // down to the middle as the note goes, half of its line
                 Text(account.name).font(.app(16, weight: .semibold)).tracking(-0.2).offset(y: note == nil ? 0 : 7.5 * (1 - extras))
                 if let note {
-                    Text(note).font(.app(12)).foregroundStyle(account.cardInk.opacity(0.85)).opacity(extras)
+                    Text(note).font(.app(12)).monospacedDigit().foregroundStyle(account.cardInk.opacity(0.85)).opacity(extras)
                 }
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
-            if extras > 0 {
+            if let restore {
+                restoreButton(restore)
+            } else if extras > 0 {
                 VStack(alignment: .trailing, spacing: 0) {
                     Text(Self.money(account.balance, isVisible: isBalanceVisible)).font(.app(15, weight: .semibold))
                     if let limitLeft { Text(limitLeft).font(.app(12)).foregroundStyle(account.cardInk.opacity(0.85)) }
@@ -169,20 +192,43 @@ struct WalletStrip: View {
         .clipShape(shape)
         .background { UnevenRoundedRectangle(topLeadingRadius: Self.radius + 1.5, topTrailingRadius: Self.radius + 1.5).fill(Color.appBackground).padding(-1.5) }
         .contentShape(shape)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: restore == nil ? .combine : .contain)
+    }
+
+    private var archivedAmount: String {
+        let amount = Self.money(account.balance, isVisible: isBalanceVisible)
+        return account.isCreditCard ? L("Utang %@", amount) : amount
+    }
+
+    private func restoreButton(_ restore: Restore) -> some View {
+        Button(action: restore.action) {
+            Text("Pulihkan").font(.app(14, weight: .semibold))
+                .opacity(restore.isBusy ? 0 : 1)
+                .overlay { if restore.isBusy { ProgressView().controlSize(.small).tint(account.cardInk) } }
+                .padding(.horizontal, 13)
+                .frame(height: 32)
+                .background(account.walletColor.isLight ? Color.black.opacity(0.1) : .white.opacity(0.2), in: Capsule())
+                .frame(height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressScaleStyle())
+        .fixedSize()
+        .padding(.trailing, -3)
+        .disabled(restore.isBusy)
+        .accessibilityLabel(L("Pulihkan %@", account.name))
     }
 }
 
 /// The green pocket the cards stand in: type, number of wallets and their total.
-private struct WalletPocket: View {
-    let type: Account.AccountType
+struct WalletPocket: View {
+    let symbol: String
+    let title: String
     let count: Int
-    let total: Double
-    let isOpen: Bool
-    let isBalanceVisible: Bool
-    let action: () -> Void
-
-    private var amount: String { WalletStrip.money(total, isVisible: isBalanceVisible) }
+    var amount: String?
+    var note: String?
+    var isOpen = true
+    /// Opens and closes it; without one it only holds the cards.
+    var action: (() -> Void)?
 
     private func shape(_ grow: CGFloat = 0) -> UnevenRoundedRectangle {
         UnevenRoundedRectangle(topLeadingRadius: 14 + grow, bottomLeadingRadius: 30 + grow,
@@ -190,41 +236,51 @@ private struct WalletPocket: View {
     }
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                Image(systemName: type.cardSymbol).font(.system(size: 18, weight: .medium)).frame(width: 42)
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 6) {
-                        Text(type.title).font(.app(16, weight: .semibold)).tracking(-0.2)
-                        Group {
-                            Text(verbatim: "\(count)").font(.app(13)).monospacedDigit()
+        if let action {
+            Button(action: action) { face }
+                .buttonStyle(.plain)
+                .accessibilityLabel(label)
+                .accessibilityHint(isOpen ? L("Tutup tumpukan") : L("Buka tumpukan"))
+        } else {
+            face.accessibilityElement().accessibilityLabel(label)
+        }
+    }
+
+    private var label: String { L("%1$@, %2$lld dompet, %3$@", title, count, amount ?? "") }
+
+    private var face: some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol).font(.system(size: 18, weight: .medium)).frame(width: 42)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 6) {
+                    Text(title).font(.app(16, weight: .semibold)).tracking(-0.2)
+                    Group {
+                        Text(verbatim: "\(count)").font(.app(13)).monospacedDigit()
+                        if action != nil {
                             Image(systemName: "chevron.up").font(.system(size: 10, weight: .bold))
                                 .rotationEffect(.degrees(isOpen ? 0 : 180))
                         }
-                        .opacity(0.8)
                     }
-                    if type == .credit { Text("Utang").font(.app(12)).opacity(0.85) }
+                    .opacity(0.8)
                 }
-                .lineLimit(1)
-                Spacer(minLength: 0)
-                Text(amount).font(.app(15, weight: .semibold)).monospacedDigit().fixedSize()
+                if let note { Text(note).font(.app(12)).opacity(0.85) }
             }
-            .foregroundStyle(.white)
-            .padding(.horizontal, 15)
-            // centred in what the stitching leaves
-            .padding(.top, 8)
-            .frame(height: StackPlace.pocketHeight)
-            .background(Color.appPrimary, in: shape())
-            .overlay(alignment: .top) {
-                DashedLine().stroke(Color.appStitch, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [5, 4]))
-                    .frame(height: 2).padding(.horizontal, 16).padding(.top, 8)
-            }
-            .background { shape(1.5).fill(Color.appBackground).padding(-1.5) }
-            .contentShape(shape())
+            .lineLimit(1)
+            Spacer(minLength: 0)
+            if let amount { Text(amount).font(.app(15, weight: .semibold)).monospacedDigit().fixedSize() }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(L("%1$@, %2$lld dompet, %3$@", type.title, count, amount))
-        .accessibilityHint(isOpen ? L("Tutup tumpukan") : L("Buka tumpukan"))
+        .foregroundStyle(.white)
+        .padding(.horizontal, 15)
+        // centred in what the stitching leaves
+        .padding(.top, 8)
+        .frame(height: StackPlace.pocketHeight)
+        .background(Color.appPrimary, in: shape())
+        .overlay(alignment: .top) {
+            DashedLine().stroke(Color.appStitch, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [5, 4]))
+                .frame(height: 2).padding(.horizontal, 16).padding(.top, 8)
+        }
+        .background { shape(1.5).fill(Color.appBackground).padding(-1.5) }
+        .contentShape(shape())
     }
 }
 

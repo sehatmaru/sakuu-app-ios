@@ -463,6 +463,16 @@
         }
       }
     },
+    "%@ dipulihkan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ restored"
+          }
+        }
+      }
+    },
     "%@ disembunyikan": {
       "localizations": {
         "en": {
@@ -3531,6 +3541,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "This Apple ID already subscribes to Sakuu Pro through another account. Use Restore Purchases to move it to this account."
+          }
+        }
+      }
+    },
+    "Arsip": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive"
           }
         }
       }
@@ -21787,6 +21807,16 @@
         }
       }
     },
+    "Pulihkan %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore %@"
+          }
+        }
+      }
+    },
     "Pulihkan dompet": {
       "localizations": {
         "en": {
@@ -27297,16 +27327,6 @@
         }
       }
     },
-    "Terpakai %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ used"
-          }
-        }
-      }
-    },
     "Terpakai %@ dari budget %@.": {
       "localizations": {
         "en": {
@@ -27543,16 +27563,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Day %@"
-          }
-        }
-      }
-    },
-    "Tgl %lld": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Day %lld"
           }
         }
       }
@@ -29815,6 +29825,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Debt"
+          }
+        }
+      }
+    },
+    "Utang %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Debt %@"
           }
         }
       }
