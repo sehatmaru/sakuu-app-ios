@@ -56,6 +56,8 @@ struct ArchivedWalletsView: View {
                         }
                         .padding(.horizontal, 24)
                     }
+                    // keeps its width when the last stack goes, so that one only fades
+                    .frame(maxWidth: .infinity)
                     .padding(.top, 24)
                     .padding(.bottom, 40)
                 }
