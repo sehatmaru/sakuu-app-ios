@@ -247,7 +247,7 @@ struct SidewaysPan: UIGestureRecognizerRepresentable {
     let onMove: (_ x: CGFloat, _ translation: CGFloat) -> Void
     /// False when the system took the drag away.
     var onEnd: (_ finished: Bool) -> Void = { _ in }
-    /// How far it went, once let go. A distance kept in state from `onMove` can still be the old one after a quick flick.
+    /// How far it went, once let go.
     var onSwipe: (_ translation: CGFloat) -> Void = { _ in }
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
@@ -256,8 +256,7 @@ struct SidewaysPan: UIGestureRecognizerRepresentable {
 
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
             guard let pan = recognizer as? UIPanGestureRecognizer else { return true }
-            // a quick flick has moved before it has a speed
-            let speed = pan.velocity(in: pan.view) == .zero ? pan.translation(in: pan.view) : pan.velocity(in: pan.view)
+            let speed = pan.velocity(in: pan.view)
             return abs(speed.x) > abs(speed.y) && !(leftOnly && speed.x > 0)
         }
     }
