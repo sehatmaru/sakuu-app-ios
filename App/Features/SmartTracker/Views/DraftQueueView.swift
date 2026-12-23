@@ -185,9 +185,8 @@ struct DraftQueueView: View {
     /// True from the first sideways move until a moment after the finger lifts, so a swipe that starts on a chip
     /// or button never counts as a tap on it.
     @State private var swiping = false
-    @State private var viewingImage: DraftImageItem?
     @State private var sourceSheet: Draft?
-    @State private var noticeItem: DraftImageItem?
+    @State private var noticeItem: Draft?
     @State private var dragging = false
     @State private var exiting: UUID?
     @State private var exitDir: CGFloat = 0
@@ -271,7 +270,7 @@ struct DraftQueueView: View {
                         .scaleEffect(behind ? 1 - 0.06 * eff : 1 - 0.06 * sink, anchor: .top)
                         .opacity(out ? 0 : prev ? 1 : behind ? (eff > 2 ? 0 : 1 - 0.04 * eff) : front ? 1 - 0.04 * sink : 0)
                         .offset(x: prev ? drag - Self.cardWidth : front ? (drag > 0 ? 0 : drag) : out ? exitDir * 520 : behind ? drag * 0.08 * Double(rel) : -520,
-                                y: behind ? (eff > 2 ? -32 : -18 * eff) : -18 * sink)
+                                y: peek * (behind ? (eff > 2 ? -32 : -18 * eff) : -18 * sink))
                         // Simpan semua: the saved cards drop one after another
                         .modifier(LastCardExit(progress: falling.contains(d.id) ? 1 : 0, isSaved: true))
                         .zIndex(falling.contains(d.id) ? 10 - Double(max(rel, 0)) : prev ? 7 : out ? 6 : front ? 5 : behind ? 4 - eff : 1)
@@ -283,12 +282,21 @@ struct DraftQueueView: View {
         }
         .frame(maxWidth: .infinity, minHeight: cardHeight, alignment: .top)
         // the strip where the cards behind peek out is part of the swipe area too
-        .padding(.top, n > 2 ? 46 : n > 1 ? 28 : 12)
+        .padding(.top, stackTop)
         .contentShape(Rectangle())
         .simultaneousGesture(swipe)
     }
 
-    /// One height for every card, state and kind: the tallest realistic content, capped so it fits small screens.
+    /// How much of the cards behind shows above the front one, against the full stack.
+    private var peek: CGFloat { isTyping ? 0.25 : Self.isSmall ? 0.5 : 1 }
+    private var stackTop: CGFloat {
+        let n = items.count
+        if isTyping { return n > 1 ? 14 : 6 }
+        return (n > 2 ? 46 : n > 1 ? 28 : 12) * (Self.isSmall ? 0.5 : 1)
+    }
+
+    private var isTyping: Bool { focusedId != nil }
+    /// 375 x 667: everything is a little lower so the form still fits without scrolling.
     static let isSmall = UIScreen.main.bounds.height < 700
     private static var cardWidth: CGFloat { UIScreen.main.bounds.width }
     private static let baseCardHeight: CGFloat = 552
@@ -297,17 +305,16 @@ struct DraftQueueView: View {
     @State private var listHeight: CGFloat = 0
     /// Room left above the keyboard while a field is focused, so the card can shrink to it and keep Simpan reachable.
     @State private var roomAboveKeyboard: CGFloat = 0
-    /// The card shrinks to what is left under the notes and above the page marks, so Simpan stays on a small screen
-    /// (the rows inside still scroll). Big phones keep the full height.
+    /// One height for every card, whatever is in it: 552, or what is left between the title and the bar. While the title is
+    /// typed the card ends 10 above the keyboard.
     private var cardHeight: CGFloat {
-        // phones with room (about 700 pt below the title bar or more) keep the designed height untouched
-        let room = focusedId != nil && roomAboveKeyboard > 0 ? roomAboveKeyboard : listHeight
-        guard room > 0, room < 700 else { return Self.baseCardHeight }
-        let notes: CGFloat = (store.expiringSoon > 0 ? 36 : 0)
-        let stackTop: CGFloat = items.count > 2 ? 46 : items.count > 1 ? 28 : 12
-        let footer: CGFloat = store.drafts.count > 1 && focusedId == nil ? 80 : 0
-        return min(Self.baseCardHeight, max(focusedId != nil ? 240 : 320, room - notes - stackTop - footer - 44 - 12))
+        let notes: CGFloat = store.expiringSoon > 0 ? 36 : 0
+        if isTyping, roomAboveKeyboard > 0 { return min(Self.baseCardHeight, max(240, roomAboveKeyboard - notes - stackTop - 10)) }
+        guard listHeight > 0 else { return Self.baseCardHeight }
+        let below: CGFloat = store.drafts.count > 1 ? (Self.isSmall ? 70 : 50) : 0
+        return min(Self.baseCardHeight, max(320, listHeight - notes - stackTop - below - (items.count > 1 ? markHeight : 0)))
     }
+    private var markHeight: CGFloat { Self.isSmall ? 38 : 44 }
 
     // MARK: Body
 
@@ -353,10 +360,7 @@ struct DraftQueueView: View {
         .onChange(of: sheet?.id) { focusedId = nil }
         .plusOffer($plusReason)
         .sheet(item: $sheet) { item in sheetContent(item) }
-        .fullScreenCover(item: $viewingImage) { DraftImageViewer(id: $0.id) }
-        .sheet(item: $noticeItem) { item in
-            if let d = store.drafts.first(where: { $0.id == item.id }) { noticeSheet(d) }
-        }
+        .sheet(item: $noticeItem) { noticeSheet($0) }
         .sheet(item: $sourceSheet) { sourceSheetContent($0) }
         .sheet(isPresented: $showsSaveAll) { saveAllSheet }
 .sheet(item: $periodChoice) { d in
@@ -413,7 +417,7 @@ struct DraftQueueView: View {
                 // the marks sit halfway between the card and the bar below
                 Spacer(minLength: 0)
                 Group {
-                    if items.count > 1 { pageDots } else { Color.clear.frame(height: 44) }
+                    if items.count > 1, !isTyping { pageDots }
                 }
                 Spacer(minLength: 0)
             } else {
@@ -422,10 +426,13 @@ struct DraftQueueView: View {
 
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .contentShape(Rectangle())
+        // a tap beside the card ends typing
+        .gesture(TapGesture().onEnded { focusedId = nil }, including: isTyping ? .all : .subviews)
         // nothing can be changed while the cards are being saved and dropping
         .allowsHitTesting(leaving.isEmpty)
         .pinnedFooter(separator: false) {
-            if store.drafts.count > 1 && focusedId == nil { bulkBar.allowsHitTesting(leaving.isEmpty) }
+            if store.drafts.count > 1 && !isTyping { bulkBar.padding(.bottom, Self.isSmall ? -12 : 0).allowsHitTesting(leaving.isEmpty) }
         }
     }
 
@@ -473,7 +480,7 @@ struct DraftQueueView: View {
                     let dist = abs(k - pos)
                     mark(item, width: sizes[min(dist, 3)])
                         .opacity(dist > 3 ? 0 : dist == 0 ? 1 : 0.55)
-                        .frame(width: step, height: 44)
+                        .frame(width: step, height: markHeight)
                         .accessibilityElement()
                         .accessibilityLabel(itemTitle(item))
                         .accessibilityAddTraits(.isButton)
@@ -487,7 +494,7 @@ struct DraftQueueView: View {
             .contentShape(Rectangle())
             .gesture(dotGesture(width: geo.size.width))
         }
-        .frame(height: 44)
+        .frame(height: markHeight)
         .clipped()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(L("%lld dari %lld", pos + 1, n))
@@ -565,12 +572,12 @@ struct DraftQueueView: View {
         let model = DraftCard.Model(draft: d, accounts: store.accounts, categories: store.categories,
                                     frequent: frequent[d.kind == .income ? .income : .expense] ?? [],
                                     issues: issues(d), reread: reread(d), isReading: rescanning.contains(d.id),
-                                    isSaving: saving.contains(d.id), version: cardVersion)
+                                    isSaving: saving.contains(d.id), isTyping: isTyping, isSmall: Self.isSmall, version: cardVersion)
         // a swipe that starts on a button is not a tap on it
         return AnyView(DraftCard(model: model, budgets: budgets, history: history, title: nameBinding(d), titleFocused: $focusedId,
                          onOpen: { kind in if !swiping { sheet = DraftSheet(draftId: d.id, kind: kind) } },
                          onEdit: { change in if !swiping { edit(d.id, change) } },
-                         onIssues: { if !swiping { noticeItem = DraftImageItem(id: d.id) } },
+                         onIssues: { if !swiping { noticeItem = d } },
                          onSource: { if !swiping { sourceSheet = d } },
                          onRead: { if !swiping { if aiOut { plusReason = .aiHelp } else { rescan(d) } } },
                          onIgnore: { if !swiping { ignore(d) } },
@@ -879,7 +886,6 @@ struct DraftQueueView: View {
         if Calendar.current.isDateInYesterday(date) { return L("Masuk kemarin %@", time) }
         return L("Masuk %@ %@", DateFormatter.shortDay.string(from: date), time)
     }
-
 }
 
 extension DateFormatter {

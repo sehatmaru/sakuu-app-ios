@@ -23,7 +23,6 @@ extension Color {
     static let stInkText = Color(light: 0xFFFFFF, dark: 0x191919)
     /// Dashed outline of "Contohnya nanti" and "Belum ada aplikasi terhubung".
     static let stDash = Color(light: 0xC7C7CC, dark: 0x5C5C5C)
-    /// "Belum ada" warning card and orange placeholder values.
-    static let stWarnBg = Color(light: 0xFFF4E5, dark: 0x3A2A12)
+    /// Orange placeholder values.
     static let stWarn = Color(light: 0xC4610A, dark: 0xFF9F0A)
 }

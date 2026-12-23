@@ -11427,16 +11427,6 @@
         }
       }
     },
-    "Gambar tidak ditemukan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Image not found"
-          }
-        }
-      }
-    },
     "Gambarnya tidak terbaca. Coba foto ulang atau pilih gambar yang lebih jelas.": {
       "localizations": {
         "en": {
