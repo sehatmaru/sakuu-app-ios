@@ -7,6 +7,15 @@ extension Draft {
         isUnreadable = false
         title = ""
     }
+
+    /// Another type has other categories and maybe no destination: both are picked again.
+    mutating func change(to picked: Kind) {
+        guard kind != picked else { return }
+        kind = picked
+        categoryId = nil
+        counterpartyAccountId = nil
+        needsInvestmentWallet = false
+    }
 }
 
 /// The picker sheets of one draft field, the same ones Tambah transaksi uses (tipe, kategori, dompet, tanggal,
@@ -40,13 +49,7 @@ struct DraftFieldSheet: View {
         switch kind {
         case .type:
             DraftTypeSheet(selected: draft.kind, onDone: close) { picked in
-                edit { d in
-                    guard d.kind != picked else { return }
-                    d.kind = picked
-                    d.categoryId = nil
-                    d.counterpartyAccountId = nil
-                    d.needsInvestmentWallet = false
-                }
+                edit { $0.change(to: picked) }
                 close()
             }
         case .category:

@@ -67,9 +67,8 @@ extension Draft {
     }
 }
 
-/// "Konfirmasi transaksi" (design "Konfirmasi Transaksi", layout A): every draft is a card you can fix in place.
-/// Kategori, Dompet, Tanggal, Tipe and Nominal open the same sheets as Tambah transaksi; Simpan and Abaikan
-/// can be undone from the toast. "Simpan semua" only takes the complete ones.
+/// "Draf Transaksi": every draft is a card you can fix in place (`DraftCard`). Simpan and Abaikan can be undone from the
+/// toast. "Simpan semua" only takes the complete ones.
 struct DraftQueueView: View {
     let userId: String
     @ObservedObject private var store = DraftStore.shared
@@ -86,6 +85,13 @@ struct DraftQueueView: View {
     @State private var showsSaveAll = false
     @State private var showsDeleteAll = false
     @State private var page = PageState()
+    /// For the pockets and the sentence on the cards. Budgets are nil until they are loaded.
+    @State private var budgets: [Budget]?
+    @State private var history: [Transaction] = []
+    @State private var frequent: [CategoryType: [Category]] = [:]
+    @State private var cardVersion = 0
+    /// Goes up when something was saved, here or by Urungkan: balances and budgets moved.
+    @State private var dataChanges = 0
     /// The last card (or the whole stack, for Abaikan semua) stays drawn while it leaves for the pocket.
     @State private var leaving: [StackItem] = []
     @State private var leavesSaved = true
@@ -119,26 +125,6 @@ struct DraftQueueView: View {
         let kind: Kind
     }
 
-    private enum Level { case unread, partial, complete }
-
-    private func level(_ d: Draft) -> Level {
-        if d.isUnreadable { return .unread }
-        return d.missing.isEmpty ? .complete : .partial
-    }
-
-    private func missingNames(_ d: Draft) -> [String] {
-        d.missing.map {
-            switch $0 {
-            case .amount: L("nominal")
-            case .account: L("dompet")
-            case .counterparty: L("dompet tujuan")
-            case .category: L("kategori")
-            }
-        }
-    }
-
-    /// Slow fade of the "Membaca dengan AI" label and skeleton while a rescan runs (design 1e).
-    @State private var pulse = false
     @State private var rescanning: Set<UUID> = []
     @State private var rescanFailed: Set<UUID> = []
     /// AI read the text and found no transaction: the card suggests ignoring the draft.
@@ -153,23 +139,6 @@ struct DraftQueueView: View {
     }
 
     private var aiOut: Bool { quotaStore.quota?.isOut == true }
-
-    private func rescanButton(_ d: Draft) -> some View {
-        let busy = rescanning.contains(d.id), failed = rescanFailed.contains(d.id), out = aiOut
-        return Button { if !swiping { if out { plusReason = .aiHelp } else { rescan(d) } } } label: {
-            HStack(spacing: 8) {
-                if busy { ProgressView().controlSize(.small) } else { Image(systemName: "sparkles").font(.system(size: 16)) }
-                Text(busy ? L("Memindai ulang…") : failed ? L("Gagal. Ketuk untuk coba lagi") : out ? L("Jatah habis") : L("Baca dengan AI"))
-            }
-            .font(.app(16, weight: .semibold))
-            .foregroundStyle(failed ? Color.appError : out ? Color.appTextSecondary : Color.appPrimaryText)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background(failed || out ? Color.clear : Color.appPrimary.opacity(0.12), in: Capsule())
-            .overlay(Capsule().strokeBorder(failed ? Color.appError : out ? Color.appDivider : Color.clear, lineWidth: 1))
-        }
-        .buttonStyle(.plain)
-        .disabled(busy)
-    }
 
     private func rescan(_ d: Draft) {
         rescanFailed.remove(d.id)
@@ -214,25 +183,17 @@ struct DraftQueueView: View {
     /// True from the first sideways move until a moment after the finger lifts, so a swipe that starts on a chip
     /// or button never counts as a tap on it.
     @State private var swiping = false
-    @State private var expandedWords: Set<UUID> = []
-    @State private var expandedSource: Set<UUID> = []
     @State private var viewingImage: DraftImageItem?
     @State private var sourceSheet: DraftImageItem?
-@State private var noticeItem: DraftImageItem?
-    /// The chip row is wider than the card and a finger is on it: the row scrolls, the cards must stay put.
-    @State private var chipsOverflow = false
-    @State private var chipTouch = false
+    @State private var noticeItem: DraftImageItem?
     @State private var dragging = false
     @State private var exiting: UUID?
     @State private var exitDir: CGFloat = 0
     @State private var busy = false
-    /// Why the round AI button does nothing, shown beside it for a few seconds.
-    @State private var aiReason: (id: UUID, text: String)?
-
     private var swipe: some Gesture {
         DragGesture(minimumDistance: 20, coordinateSpace: .global)
             .onChanged { value in
-                guard !chipTouch, items.count > 1, abs(value.translation.width) > abs(value.translation.height) else { return }
+                guard items.count > 1, abs(value.translation.width) > abs(value.translation.height) else { return }
                 // the first draft cannot be pulled right, the last one cannot be pulled left
                 swiping = true
                 if (stackPosition == 0 && value.translation.width > 0) || (stackPosition == items.count - 1 && value.translation.width < 0) {
@@ -303,6 +264,7 @@ struct DraftQueueView: View {
                     cardView(item)
                         .frame(height: cardHeight)
                         .allowsHitTesting(front)
+                        .modifier(DraftCardSurface(depth: behind ? eff : Double(sink)))
                         .blur(radius: behind ? 2.5 * eff : 2.5 * sink)
                         .scaleEffect(behind ? 1 - 0.06 * eff : 1 - 0.06 * sink, anchor: .top)
                         .opacity(out ? 0 : prev ? 1 : behind ? (eff > 2 ? 0 : 1 - 0.12 * eff) : front ? 1 - 0.12 * sink : 0)
@@ -323,34 +285,8 @@ struct DraftQueueView: View {
     }
 
     /// One height for every card, state and kind: the tallest realistic content, capped so it fits small screens.
-    /// The coloured head is about a third of the card; 24 pt side padding matches the rows below.
-    private static let heroHeight: CGFloat = 176
-    /// With the keyboard up the coloured head shrinks to kind, time and amount, so the rows keep their room.
-    private var compact: Bool { focusedId != nil }
-    private var heroH: CGFloat { compact ? 112 : tight ? 124 : Self.heroHeight }
-    /// The source text opens inside the head and pushes the rows down; the card keeps its height.
-    private func heroTotal(_ d: Draft) -> CGFloat {
-        heroH + (!compact && expandedWords.contains(d.id) ? max(0, (wordsHeights[d.id] ?? 17) - 17) + 8 : 0)
-    }
-    /// Height of each draft's source text at full length, measured so the head can grow to fit it.
-    @State private var wordsHeights: [UUID: CGFloat] = [:]
     private static var cardWidth: CGFloat { UIScreen.main.bounds.width }
-    private static var baseCardHeight: CGFloat { min(580, max(500, UIScreen.main.bounds.height - 300)) }
-
-    /// Bumped when Simpan is tapped on a draft that lacks something; the missing rows shake and flash.
-    @State private var nudges: [UUID: Int] = [:]
-    @State private var flashing: Set<UUID> = []
-
-    private func nudge(_ d: Draft) {
-        focusedId = nil
-        UINotificationFeedbackGenerator().notificationOccurred(.warning)
-        withAnimation(.linear(duration: 0.5)) { nudges[d.id, default: 0] += 1 }
-        withAnimation(.easeOut(duration: 0.2)) { _ = flashing.insert(d.id) }
-        Task {
-            try? await Task.sleep(for: .milliseconds(900))
-            withAnimation(.easeOut(duration: 0.4)) { _ = flashing.remove(d.id) }
-        }
-    }
+    private static let baseCardHeight: CGFloat = 552
 
     /// Room measured for the list (below the title bar); 0 until the first layout.
     @State private var listHeight: CGFloat = 0
@@ -367,7 +303,6 @@ struct DraftQueueView: View {
         let footer: CGFloat = store.drafts.count > 1 && focusedId == nil ? 80 : 0
         return min(Self.baseCardHeight, max(focusedId != nil ? 240 : 320, room - notes - stackTop - footer - 44 - 12))
     }
-    private var tight: Bool { cardHeight < 480 }
 
     // MARK: Body
 
@@ -434,11 +369,13 @@ struct DraftQueueView: View {
                 sheet = DraftSheet(draftId: id, kind: .amount)
             }
         }
-        .task { await store.refreshReferenceData(userId: userId); await quotaStore.refresh() }
-        .onChange(of: rescanning.isEmpty) { _, idle in
-            if idle { withAnimation(.default) { pulse = false } }
-            else { withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { pulse = true } }
+        .task { await quotaStore.refresh() }
+        .task(id: dataChanges) {
+            // Simpan semua changes the data once per draft; only the last one loads
+            if dataChanges > 0 { guard (try? await Task.sleep(for: .milliseconds(400))) != nil else { return } }
+            await load()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .dataDidChange)) { _ in dataChanges += 1 }
         .trackScreen("draft_queue")
     }
 
@@ -560,120 +497,51 @@ struct DraftQueueView: View {
     // MARK: Card
 
     private func headerColor(_ d: Draft) -> Color {
-        if rescanEmpty.contains(d.id) { return Self.noticeGray }
-        return switch d.kind {
-        case .expense: Color(light: 0xD93636, dark: 0xB3302B)
-        case .income: Color(light: 0x1A8A5B, dark: 0x1B7A52)
-        case .transfer: Color(light: 0x143A73, dark: 0x1D4E96)
-        case .cardPayment: Color.stCardPayment
+        rescanEmpty.contains(d.id) ? Self.noticeGray : d.kindColor
+    }
+
+    private func load() async {
+        async let reference: Void = store.refreshReferenceData(userId: userId)
+        async let fetchedBudgets = SupabaseRepository.shared.fetchBudgets(userId: userId)
+        async let fetchedHistory = TransactionStore.shared.fetchAll(userId: userId)
+        async let fetchedPreferences = SupabaseRepository.shared.fetchCategoryPreferences()
+        if let all = try? await fetchedHistory { history = all }
+        budgets = (try? await fetchedBudgets) ?? budgets
+        let preferences = (try? await fetchedPreferences) ?? []
+        await reference
+        for (type, kind) in [(CategoryType.expense, Transaction.TransactionType.expense), (.income, .income)] {
+            frequent[type] = store.categories.filter { $0.type == type && !CategoryCatalog.isSystem($0) }
+                .arranged(by: preferences).shown.mostUsed(for: kind, in: history)
         }
+        cardVersion += 1
+    }
+
+    private func reread(_ d: Draft) -> DraftSource.Reread {
+        guard canRescan(d), !rescanning.contains(d.id) else { return .none }
+        return aiOut ? .outOfQuota : rescanFailed.contains(d.id) ? .failed : .ready
+    }
+
+    private func issues(_ d: Draft) -> [DraftIssue] {
+        d.issues(failure: failures[d.id].map { $0.isOffline ? L("Kamu sedang offline. Draf tetap aman di sini, coba lagi saat tersambung.") : $0.message })
     }
 
     private func card(_ d: Draft) -> some View {
-        let lv = level(d)
-        let isSaving = saving.contains(d.id)
-        let failure = failures[d.id]
-        let rows = fields(d)
-        return VStack(spacing: 0) {
-            cardHeader(d, reading: rescanning.contains(d.id)).zIndex(1)
-            if rescanEmpty.contains(d.id) {
-                notTransactionBody(d)
-            } else {
-            ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                // the title comes first, then the same rows as the manual form: label, mark and value, chevron
-                // laid out like the rows below (DetailRow): same side padding, hairline underneath, clear mark where the chevron sits
-                HStack(spacing: 12) {
-                    Text(L("Judul")).font(.app(15)).foregroundStyle(Color.appTextSecondary).frame(width: 76, alignment: .leading)
-                    TextField("", text: nameBinding(d), prompt: Text("Judul transaksi").foregroundStyle(Color.appTextTertiary))
-                        .font(.app(16, weight: .medium)).foregroundStyle(Color.appText)
-                        .focused($focusedId, equals: d.id)
-                        .submitLabel(.done)
-                        .onSubmit { focusedId = nil }
-                    if !nameBinding(d).wrappedValue.isEmpty {
-                        Button { nameBinding(d).wrappedValue = ""; focusedId = d.id } label: {
-                            Image(systemName: "xmark.circle.fill").font(.system(size: 15)).foregroundStyle(Color.appTextTertiary)
-                                .padding(.leading, 14).padding(.vertical, 14).contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(L("Hapus judul"))
-                    }
-                }
-                .frame(height: 48)
-                .padding(.leading, 24)
-                .padding(.trailing, 20)
-                .overlay(alignment: .bottom) { Rectangle().fill(Color.appSeparator).frame(height: 1) }
-                .padding(.horizontal, -24).padding(.trailing, 4)
-                ForEach(Array(rows.enumerated()), id: \.element.label) { _, field in
-                    fieldRow(d, field).padding(.horizontal, -24).padding(.trailing, 4)
-                }
-
-                optionChips(d)
-                if aiOn && aiOut && d.reader != .ai {
-                    Button { plusReason = .aiHelp } label: {
-                        Text(L("Coba Sakuu Pro untuk AI tanpa batas")).font(.app(15, weight: .semibold)).foregroundStyle(Color.appPrimaryText)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    }
-                }
-
-                Spacer(minLength: 16)
-
-                do {
-                    HStack(spacing: 12) {
-                        if lv == .complete {
-                            Button { if !swiping { ignore(d) } } label: {
-                                Text("Abaikan").font(.app(16, weight: .medium)).foregroundStyle(Color.appTextSecondary)
-                                    .padding(.horizontal, 12).frame(height: 48)
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(isSaving)
-                            Button { if !swiping { save(d) } } label: {
-                                HStack(spacing: 8) {
-                                    if isSaving { ProgressView().tint(.white).scaleEffect(0.8) }
-                                    Text(isSaving ? L("Menyimpan…") : failure != nil ? L("Coba lagi") : L("Simpan"))
-                                }
-                                .font(.app(17, weight: .semibold)).foregroundStyle(.white)
-                                .frame(maxWidth: .infinity).frame(height: 48)
-                                .background(Color.appPrimary, in: Capsule())
-                            }
-                            .buttonStyle(PressScaleStyle())
-                            .disabled(isSaving)
-                        } else {
-                            Button { if !swiping { ignore(d) } } label: {
-                                Text("Abaikan").font(.app(16, weight: .medium)).foregroundStyle(Color.appTextSecondary)
-                                    .padding(.horizontal, 12).frame(height: 48)
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(isSaving)
-                            // Looks off but still answers a tap: it shows what is missing.
-                            Button { if !swiping { nudge(d) } } label: {
-                                Text("Simpan")
-                                    .font(.app(17, weight: .semibold)).foregroundStyle(.white)
-                                    .frame(maxWidth: .infinity).frame(height: 48)
-                                    .background(Color.appPrimary, in: Capsule())
-                                    .opacity(0.4)
-                            }
-                            .buttonStyle(PressScaleStyle())
-                        }
-                    }
-                }
-                }
-            .padding(.horizontal, 24).padding(.top, 28).padding(.bottom, 16)
-            .frame(maxWidth: .infinity, minHeight: cardHeight - heroTotal(d), alignment: .topLeading)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollIndicators(.hidden)
-            .frame(height: cardHeight - heroTotal(d))
-            }
-        }
-        .background(Color.appBackground)
-        .clipShape(RoundedRectangle(cornerRadius: 32))
-        .overlay {
-            RoundedRectangle(cornerRadius: 32)
-                .strokeBorder(lv == .complete ? Color.appDivider : Color.stDash,
-                              style: lv == .complete ? StrokeStyle(lineWidth: 1) : StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
-        }
-        .id(d.id)
+        if rescanEmpty.contains(d.id) { return AnyView(notTransactionBody(d).id(d.id)) }
+        let model = DraftCard.Model(draft: d, accounts: store.accounts, categories: store.categories,
+                                    frequent: frequent[d.kind == .income ? .income : .expense] ?? [],
+                                    issues: issues(d), reread: reread(d), isReading: rescanning.contains(d.id),
+                                    isSaving: saving.contains(d.id), version: cardVersion)
+        // a swipe that starts on a button is not a tap on it
+        return AnyView(DraftCard(model: model, budgets: budgets, history: history, title: nameBinding(d), titleFocused: $focusedId,
+                         onOpen: { kind in if !swiping { sheet = DraftSheet(draftId: d.id, kind: kind) } },
+                         onEdit: { change in if !swiping { edit(d.id, change) } },
+                         onIssues: { if !swiping { noticeItem = DraftImageItem(id: d.id) } },
+                         onSource: { if !swiping { sourceSheet = DraftImageItem(id: d.id) } },
+                         onRead: { if !swiping { if aiOut { plusReason = .aiHelp } else { rescan(d) } } },
+                         onIgnore: { if !swiping { ignore(d) } },
+                         onSave: { if !swiping { save(d) } })
+            .equatable()
+            .id(d.id))
     }
 
     /// AI read the words and found no money in or out: the form gives way to one sentence and two answers.
@@ -687,255 +555,20 @@ struct DraftQueueView: View {
                              onSecondary: { withAnimation(.settle(0.3)) { _ = rescanEmpty.remove(d.id) } })
         }
         .padding(.horizontal, 24).padding(.top, 28).padding(.bottom, 16)
-        .frame(maxWidth: .infinity, minHeight: cardHeight - heroTotal(d), alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    /// The coloured top of the card: kind, arrival time and source on the first line, the amount below, the AI button
-    /// hanging over its lower edge.
-    private func cardHeader(_ d: Draft, reading: Bool) -> some View {
-        let thumb = d.imageId.flatMap { DraftImageStore.thumbnail($0) }
-        let failed = rescanFailed.contains(d.id)
-        // a sentence the reader could not understand lives in the title, not in rawText
-        let words = (d.rawText ?? (d.isUnreadable ? d.title : "")).trimmingCharacters(in: .whitespacesAndNewlines)
-        return VStack(alignment: .leading, spacing: compact ? 4 : words.isEmpty ? 12 : 8) {
-            HStack(spacing: 8) {
-                if rescanEmpty.contains(d.id) {
-                    Label(L("Bukan transaksi"), systemImage: "xmark.bin")
-                        .font(.app(14, weight: .semibold)).foregroundStyle(.white)
-                        .padding(.horizontal, 14).frame(height: 36)
-                        .background(Color.white.opacity(0.22), in: Capsule())
-                        .padding(.vertical, 4)
-                } else {
-                Button { if !swiping { sheet = DraftSheet(draftId: d.id, kind: .type) } } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: d.kindIcon).font(.system(size: 13, weight: .bold))
-                        Text(d.kindTitle)
-                        Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold))
-                    }
-                    .font(.app(14, weight: .semibold)).foregroundStyle(.white)
-                    .padding(.horizontal, 14).frame(height: 36)
-                    .background(Color.white.opacity(0.22), in: Capsule())
-                    .padding(.vertical, 4).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(L("Tipe"))
-                .accessibilityValue(d.kindTitle)
-                }
-                Spacer(minLength: 0)
-                Label(DateFormatter.arrivalTime.string(from: d.createdAt), systemImage: "clock")
-                    .font(.app(12, weight: .medium)).monospacedDigit().foregroundStyle(.white.opacity(0.92))
-                    .padding(.trailing, 4)
-                if let thumb {
-                    Button { if !swiping { sourceSheet = DraftImageItem(id: d.id) } } label: {
-                        Image(uiImage: thumb).resizable().scaledToFill()
-                            .frame(width: 36, height: 36)
-                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                            .overlay { RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.white, lineWidth: 2) }
-                            .padding(4).contentShape(Rectangle())
-                            .opacity(reading && pulse ? 0.45 : 1)
-                    }
-                    .buttonStyle(PressScaleStyle())
-                    .accessibilityLabel(L("Lihat gambar asli"))
-                } else {
-                    Image(systemName: d.sourceIcon).font(.system(size: 16, weight: .medium)).foregroundStyle(.white.opacity(0.9))
-                        .frame(width: 44, height: 44)
-                        .opacity(reading && pulse ? 0.45 : 1)
-                        .accessibilityLabel(d.sourceLabel)
-                }
-            }
-
-            if reading {
-                Capsule().fill(Color.white.opacity(0.22)).frame(width: 200, height: 44)
-                    .frame(maxWidth: .infinity, minHeight: 56)
-                    .opacity(pulse ? 0.45 : 1)
-                    .accessibilityHidden(true)
-            } else {
-                Button { if !swiping { sheet = DraftSheet(draftId: d.id, kind: .amount) } } label: {
-                    Group {
-                        if let amount = d.amount {
-                            HStack(alignment: .top, spacing: 2) {
-                                Text("Rp").font(.app(16, weight: .medium)).opacity(0.85).padding(.top, 6)
-                                Text(amount.formattedAsDigits())
-                                    .font(.app(compact ? 30 : amount.formattedAsDigits().count > 7 ? 38 : 46, weight: .light)).tracking(-1.5).monospacedDigit()
-                                    .lineLimit(1).minimumScaleFactor(0.5)
-                            }
-                        } else {
-                            VStack(alignment: .leading, spacing: 0) {
-                                HStack(alignment: .top, spacing: 8) {
-                                    Text("Rp").font(.app(16, weight: .medium)).padding(.top, 6)
-                                    Text("0").font(.app(compact ? 30 : 46, weight: .light)).tracking(-1.5)
-                                }
-                                .opacity(0.55)
-                            }
-                        }
-                    }
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, minHeight: compact ? 36 : 52, alignment: .topLeading)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .opacity(rescanEmpty.contains(d.id) ? 0.5 : 1)
-                .disabled(rescanEmpty.contains(d.id))
-                .modifier(ShakeEffect(shakes: CGFloat(nudges[d.id] ?? 0)))
-                .accessibilityLabel(L("Nominal"))
-            }
-            if !compact, !reading, !words.isEmpty { sourceRow(d, words) }
-        }
-        .padding(.horizontal, 24).padding(.vertical, compact ? 10 : 16)
-        .frame(maxWidth: .infinity, minHeight: heroTotal(d), maxHeight: heroTotal(d), alignment: .topLeading)
-        .background(headerColor(d), in: RoundedRectangle(cornerRadius: 32))
-        .overlay(alignment: .bottomTrailing) {
-            HStack(spacing: 8) {
-                    if let r = aiReason, r.id == d.id, !failed {
-                        Text(r.text).font(.app(13, weight: .semibold)).foregroundStyle(Color.appText)
-                            .padding(.horizontal, 12).frame(height: 40)
-                            .background(Color.appBackground, in: Capsule())
-                            .overlay(Capsule().strokeBorder(Color.appDivider, lineWidth: 1))
-                            .transition(.opacity)
-                    }
-                    if failed {
-                        Label(L("Gagal. Ketuk untuk coba lagi"), systemImage: "arrow.counterclockwise")
-                            .font(.app(13, weight: .semibold)).foregroundStyle(Color.appError)
-                            .padding(.horizontal, 12).frame(height: 40)
-                            .background(Color.appBackground, in: Capsule())
-                            .overlay(Capsule().strokeBorder(Color.appDivider, lineWidth: 1))
-                    }
-                    sparkleButton(d)
-                }
-                .offset(y: 24).padding(.trailing, 24)
-                // nothing to read again when no words were kept: no button, rather than one that explains why
-                .opacity(compact || d.rawText == nil || rescanEmpty.contains(d.id) ? 0 : 1)
-                .allowsHitTesting(!compact && d.rawText != nil && !rescanEmpty.contains(d.id))
-        }
-    }
-
-    /// The words the draft was made from, under the amount: one line, a tap opens all of it with where it came from.
-    private func sourceRow(_ d: Draft, _ words: String) -> some View {
-        let open = expandedWords.contains(d.id)
-        let expandable = (wordsHeights[d.id] ?? 0) > 20
-        let row = HStack(alignment: .top, spacing: 6) {
-            Image(systemName: "quote.opening").font(.system(size: 11, weight: .heavy)).opacity(0.7).padding(.top, 3)
-            Text(words).font(.app(13, weight: .medium)).lineLimit(open ? nil : 1).multilineTextAlignment(.leading)
-                .background {
-                    Text(words).font(.app(13, weight: .medium)).fixedSize(horizontal: false, vertical: true).hidden()
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { wordsHeights[d.id] = $0 }
-                }
-            Spacer(minLength: 0)
-            if expandable {
-                Image(systemName: open ? "chevron.up" : "chevron.down").font(.system(size: 10, weight: .bold)).opacity(0.7).padding(.top, 4)
-            }
-        }
-        .foregroundStyle(.white.opacity(0.92))
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
-        return Group {
-            if expandable {
-                Button {
-                    if swiping { return }
-                    withAnimation(.settle(0.3)) { if open { expandedWords.remove(d.id) } else { expandedWords.insert(d.id) } }
-                } label: { row }
-                .buttonStyle(.plain)
-            } else {
-                row
-            }
-        }
-        .accessibilityLabel(L("Teks asli"))
-        .accessibilityValue(words)
-    }
-
-    /// C1/C2: an installment only for a card expense, a recurring bill only for an expense. Chips under the title keep the
-    /// rows short: "Atur …" while empty, the chosen value once set.
-    @ViewBuilder private func optionChips(_ d: Draft) -> some View {
-        let wallet = store.accounts.first { $0.id == d.accountId }
-        let flags = notices(d)
-        if d.kind == .expense || !flags.isEmpty {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(flags) { noticeChip(d, $0) }
-                    if d.kind == .expense {
-                        if wallet?.isCreditCard == true {
-                            optionChip(d, kind: .installment, icon: "calendar.badge.clock", empty: L("Atur cicilan"),
-                                       value: d.installmentMonths.map { L("%lld bulan", $0) })
-                        }
-                        optionChip(d, kind: .repeats, icon: "repeat", empty: L("Buat berulang"),
-                                   value: d.repeatFrequency.map { $0 == .yearly ? L("Tiap tahun") : L("Tiap bulan") })
-                    }
-                }
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .onScrollGeometryChange(for: Bool.self) { $0.contentSize.width > $0.containerSize.width + 1 } action: { _, over in chipsOverflow = over }
-            .simultaneousGesture(DragGesture(minimumDistance: 0)
-                .onChanged { _ in if chipsOverflow { chipTouch = true } }
-                .onEnded { _ in chipTouch = false })
-            .padding(.top, 12)
-        }
-    }
-
-    /// A state flag (failed, similar, needs a look, expiring). Tap opens the details sheet.
-    private func noticeChip(_ d: Draft, _ n: Notice) -> some View {
-        let danger = n.tint == Color.stDangerText
-        return Button { if !swiping { noticeItem = DraftImageItem(id: d.id) } } label: {
-            HStack(spacing: 6) {
-                Image(systemName: n.icon).font(.system(size: 13, weight: .bold))
-                Text(n.short).font(.app(14, weight: .semibold)).lineLimit(1)
-            }
-            .foregroundStyle(danger ? Color.stDangerText : Color.stWarn)
-            .padding(.horizontal, 14).frame(height: 36)
-            .background(danger ? Color.stDangerBg : Color.stWarnBg, in: Capsule())
-            .contentShape(Capsule())
-        }
-        .buttonStyle(PressScaleStyle())
-        .accessibilityLabel(n.title)
-    }
-
-    private func optionChip(_ d: Draft, kind: DraftFieldSheet.Kind, icon: String, empty: String, value: String?) -> some View {
-        Button { if !swiping { sheet = DraftSheet(draftId: d.id, kind: kind) } } label: {
-            HStack(spacing: 6) {
-                Image(systemName: icon).font(.system(size: 13, weight: .semibold))
-                Text(value ?? empty).font(.app(14, weight: value == nil ? .medium : .semibold)).lineLimit(1)
-            }
-            .foregroundStyle(value == nil ? Color.appText : Color.appPrimaryText)
-            .padding(.horizontal, 14).frame(height: 36)
-            .background(value == nil ? Color.appFill : Color.appPrimary.opacity(0.12), in: Capsule())
-            .contentShape(Capsule())
-        }
-        .buttonStyle(PressScaleStyle())
-        .accessibilityLabel(kind == .installment ? L("Cicilan") : L("Berulang"))
-        .accessibilityValue(value ?? "")
-    }
-
-    private struct Notice: Identifiable { let id = UUID(); let icon: String; let short: String; let tint: Color; let title: String; let detail: String }
-
-    private func notices(_ d: Draft) -> [Notice] {
-        var out: [Notice] = []
-        if let f = failures[d.id] {
-            out.append(Notice(icon: f.isOffline ? "wifi.slash" : "exclamationmark.triangle", short: L("Gagal menyimpan"), tint: Color.stDangerText,
-                              title: L("Gagal menyimpan"),
-                              detail: f.isOffline ? L("Kamu sedang offline. Draf tetap aman di sini, coba lagi saat tersambung.") : f.message))
-        }
-        if let n = d.duplicateNote {
-            out.append(Notice(icon: "exclamationmark.triangle.fill", short: L("Mirip"), tint: Color.stWarn, title: L("Mirip transaksi lain"), detail: n))
-        }
-        if let n = d.note {
-            out.append(Notice(icon: "exclamationmark.triangle.fill", short: L("Perlu dicek"), tint: Color.stWarn, title: L("Perlu dicek"), detail: n))
-        }
-        if let days = Calendar.current.dateComponents([.day], from: Date(), to: d.expiresAt).day.map({ max($0, 1) }), days <= 3 {
-            out.append(Notice(icon: "exclamationmark.triangle.fill", short: L("%lld hari", days), tint: Color.stWarn, title: L("Dibuang otomatis"),
-                              detail: L("Draf ini dibuang dalam %lld hari jika tidak diproses.", days)))
-        }
-        return out
-    }
-
-    /// One flag: its own title and a sentence. Several: a short list. No body block for a single flag.
+    /// The sentence on the card names the first issue; here is each of them.
     @ViewBuilder private func noticeSheet(_ d: Draft) -> some View {
-        let items = notices(d)
+        let items = issues(d)
+        let title: (DraftIssue) -> String = { $0.title.hasSuffix(".") ? String($0.title.dropLast()) : $0.title }
         if items.count == 1, let n = items.first {
-            SmartSheet(tone: n.tint == Color.stDangerText ? .destructive : .neutral, icon: n.icon, title: n.title, message: n.detail) {
+            SmartSheet(tone: n.kind == .failed ? .destructive : .neutral, icon: "exclamationmark.triangle", title: title(n), message: n.detail) {
                 SmartSheetFooter(primary: L("Mengerti"), onPrimary: { noticeItem = nil })
             }
         } else {
-            SmartSheet(tone: .neutral, icon: "exclamationmark.triangle.fill", title: L("Yang perlu kamu tahu"),
-                       promises: items.map { SmartPromise(icon: $0.icon, title: $0.title, detail: $0.detail) }) {
+            SmartSheet(tone: .neutral, icon: "exclamationmark.triangle", title: L("Yang perlu kamu tahu"),
+                       promises: items.map { SmartPromise(icon: $0.icon, title: title($0), detail: $0.detail) }) {
                 SmartSheetFooter(primary: L("Mengerti"), onPrimary: { noticeItem = nil })
             }
         }
@@ -975,40 +608,6 @@ struct DraftQueueView: View {
         if reading { return L("Membaca dengan AI") }
         let reader = d.reader.map { $0 == .ai ? " · AI" : " · " + L("Aturan") } ?? ""
         return d.sourceLabel + " · " + Self.arrival(d.createdAt) + reader
-    }
-
-    /// The "Baca dengan AI" button as a round-ended icon beside Simpan.
-    private func sparkleButton(_ d: Draft) -> some View {
-        let busy = rescanning.contains(d.id), failed = rescanFailed.contains(d.id), out = aiOut
-        let done = d.reader == .ai
-        // why the button cannot read again: nothing left to read, or AI is off
-        let blocked: String? = done ? L("Sudah dibaca AI") : !(aiOn && RemoteSmartParser.isAvailable) ? L("AI belum aktif") : nil
-        let grey = blocked != nil && !done
-        return Button {
-            if swiping { return }
-            if let blocked {
-                let note = (id: d.id, text: blocked)
-                withAnimation(.settle(0.3)) { aiReason = note }
-                Task {
-                    try? await Task.sleep(for: .seconds(3))
-                    if aiReason?.id == note.id && aiReason?.text == note.text { withAnimation(.settle(0.3)) { aiReason = nil } }
-                }
-            } else {
-                rescan(d)
-            }
-        } label: {
-            Group {
-                if busy { ProgressView().tint(.white) }
-                else { Image(systemName: failed ? "exclamationmark.circle.fill" : done ? "checkmark" : "sparkles").font(.system(size: 22, weight: done ? .bold : .regular)) }
-            }
-            .foregroundStyle(failed ? Color.appError : .white)
-            .frame(width: 52, height: 52)
-            .background(failed ? Color.stDangerBg : (out && blocked == nil) || grey ? Color.appTextTertiary : Color.appPrimary, in: Circle())
-            .overlay(Circle().strokeBorder(Color.appBackground, lineWidth: 3))
-        }
-        .buttonStyle(PressScaleStyle())
-        .disabled(busy || (out && blocked == nil))
-        .accessibilityLabel(busy ? L("Memindai ulang…") : failed ? L("Gagal. Ketuk untuk coba lagi") : blocked ?? (out ? L("Jatah habis") : L("Baca dengan AI")))
     }
 
     /// "Notifikasi BCA sudah tercatat sebagai cicilan iPhone 15": information only, with Batalkan (K5).
@@ -1065,7 +664,7 @@ struct DraftQueueView: View {
                 }
             }
             .padding(.horizontal, 24).padding(.vertical, 16)
-            .frame(maxWidth: .infinity, minHeight: Self.heroHeight, maxHeight: Self.heroHeight, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: 176, maxHeight: 176, alignment: .topLeading)
             .background(Self.noticeGray, in: RoundedRectangle(cornerRadius: 32))
             VStack(alignment: .leading, spacing: 0) {
                 ScrollView {
@@ -1112,9 +711,7 @@ struct DraftQueueView: View {
             .padding(.horizontal, 24).padding(.top, 20).padding(.bottom, 16)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .background(Color.appBackground)
         .clipShape(RoundedRectangle(cornerRadius: 32))
-        .overlay { RoundedRectangle(cornerRadius: 32).strokeBorder(Color.appDivider, lineWidth: 1) }
         .id(n.id)
     }
 
@@ -1122,85 +719,6 @@ struct DraftQueueView: View {
     private func noticeRow(_ label: String, _ value: String, icon: String? = nil) -> some View {
         DetailRow(label: label, value: value, icon: icon, showsChevron: false, height: 48)
             .padding(.horizontal, -24).padding(.trailing, 4)
-    }
-
-    private struct Field {
-        let label: String
-        let value: String
-        let icon: String
-        let isMissing: Bool
-        let kind: DraftFieldSheet.Kind
-        var wallet: Account?
-        var category: Category?
-    }
-
-    private func fields(_ d: Draft) -> [Field] {
-        let wallet = store.accounts.first { $0.id == d.accountId }
-        let target = store.accounts.first { $0.id == d.counterpartyAccountId }
-        let category = store.categories.first { $0.id == d.categoryId }
-        var result: [Field] = []
-        if d.kind == .expense || d.kind == .income {
-            result.append(Field(label: L("Kategori"), value: category?.name ?? "", icon: category?.icon ?? "tag", isMissing: category == nil, kind: .category, category: category))
-        }
-        result.append(Field(label: d.kind == .transfer ? L("Dari dompet") : L("Dompet"), value: wallet?.name ?? "", icon: "wallet.bifold",
-                            isMissing: wallet == nil, kind: .wallet, wallet: wallet))
-        if d.kind == .transfer {
-            result.append(Field(label: L("Ke dompet"), value: target?.name ?? "", icon: "arrow.right", isMissing: target == nil, kind: .target, wallet: target))
-        }
-        result.append(Field(label: L("Tanggal"), value: Self.dateLabel(d.date), icon: "calendar", isMissing: false, kind: .date))
-        return result
-    }
-
-    /// What the user typed, said or was notified with. One line at first; a tap opens all of it.
-    private func originalText(_ d: Draft, _ words: String) -> some View {
-        let open = expandedWords.contains(d.id)
-        let isLong = words.contains("\n") || words.count > 34
-        return Button {
-            if swiping { return }
-            withAnimation(.settle(0.3)) { if open { expandedWords.remove(d.id) } else { expandedWords.insert(d.id) } }
-        } label: {
-            HStack(alignment: .top, spacing: 8) {
-                Spacer(minLength: 0)
-                Image(systemName: "quote.opening").font(.system(size: 12, weight: .heavy)).foregroundStyle(Color.appTextTertiary)
-                    .padding(.top, 3)
-                Text(words).font(.app(14)).foregroundStyle(Color.appTextSecondary)
-                    .lineLimit(open ? nil : 1).multilineTextAlignment(.center)
-                if isLong {
-                    Image(systemName: open ? "chevron.up" : "chevron.down").font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(Color.appTextTertiary).padding(.top, 4)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.top, 2).padding(.bottom, 4)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(!isLong)
-        .accessibilityLabel(L("Teks asli"))
-        .accessibilityValue(words)
-    }
-
-    private func iconBubble(_ name: String, missing: Bool) -> some View {
-        Image(systemName: name).font(.system(size: 15, weight: .medium))
-            .foregroundStyle(missing ? Color.stWarn : Color.appTextSecondary)
-            .frame(width: 36, height: 36)
-            .background(Color.appFill, in: Circle())
-    }
-
-    /// One line: icon, label, value at the end, chevron. A missing value turns icon and label amber with a plus.
-    private func fieldRow(_ d: Draft, _ f: Field) -> some View {
-        let isDate = f.kind == .date
-        return Button { if !swiping { sheet = DraftSheet(draftId: d.id, kind: f.kind) } } label: {
-            DetailRow(label: f.label, value: f.isMissing ? (f.kind == .category ? L("Belum dipilih") : L("Pilih")) : f.value,
-                      wallet: f.isMissing ? nil : f.wallet, categoryMark: f.isMissing ? nil : f.category,
-                      icon: isDate ? "calendar" : nil, showsChevron: true, height: 48, isPlaceholder: f.isMissing,
-                      placeholderColor: Color.stWarn)
-        }
-        .buttonStyle(.plain)
-        .background(f.isMissing && flashing.contains(d.id) ? Color.stWarn.opacity(0.16) : Color.clear)
-        .modifier(ShakeEffect(shakes: f.isMissing ? CGFloat(nudges[d.id] ?? 0) : 0))
-        .accessibilityLabel(f.label)
-        .accessibilityValue(f.isMissing ? "" : f.value)
     }
 
     // MARK: Sheets
@@ -1227,6 +745,8 @@ struct DraftQueueView: View {
     private func edit(_ id: UUID, _ change: (inout Draft) -> Void) {
         guard var draft = store.drafts.first(where: { $0.id == id }) else { return }
         change(&draft)
+        // everything is filled in by hand: the words that could not be read no longer hold it back
+        if draft.missing.isEmpty { draft.clearUnreadable() }
         failures[id] = nil
         store.update(draft)
     }
@@ -1236,21 +756,10 @@ struct DraftQueueView: View {
                 set: { value in edit(d.id) { $0.clearUnreadable(); $0.title = value } })
     }
 
-    private func openFirstMissing(_ d: Draft) {
-        let kind: DraftFieldSheet.Kind
-        switch d.missing.first {
-        case .amount, .none: kind = .amount
-        case .account: kind = .wallet
-        case .counterparty: kind = .target
-        case .category: kind = .category
-        }
-        sheet = DraftSheet(draftId: d.id, kind: kind)
-    }
-
     // MARK: Actions
 
     private func save(_ d: Draft) {
-        guard d.isComplete else { openFirstMissing(d); return }
+        guard d.isComplete else { return }
         guard !saving.contains(d.id) else { return }
         if store.needsPeriodChoice(d) { periodChoice = d; return }
         focusedId = nil

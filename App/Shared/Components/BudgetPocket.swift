@@ -12,6 +12,8 @@ struct BudgetPocket: View {
     var duration: Double = 0.5
     /// A filled grey pocket: nothing chosen yet, or a category without a budget.
     var isPlain = false
+    /// The grey of a plain pocket; one step lighter on a card that is itself that grey in dark.
+    var plainFill = Color.appFill
     /// What was left before one expense, 0...1: the part it took stays visible as a paler band above the level.
     var usedFrom: Double?
 
@@ -19,7 +21,7 @@ struct BudgetPocket: View {
 
     var body: some View {
         ZStack {
-            if isPlain { face(ink: .appTextSecondary, stitch: .appBorder, fill: .appFill) }
+            if isPlain { face(ink: .appTextSecondary, stitch: .appBorder, fill: plainFill) }
             Group {
                 face(ink: color, stitch: color.opacity(0.55), fill: color.opacity(0.13))
                 PocketOutline().fill(color.opacity(0.3))

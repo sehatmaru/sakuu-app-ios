@@ -31,6 +31,9 @@ extension Color {
     /// The page. A sheet over it is one step lighter in dark, the way the system's own background behaves.
     static let appBackground = Color(light: 0xFFFFFF, dark: 0x191919, darkSheet: 0x2A2A2A)
     static let appCardBackground = Color(light: 0xFFFFFF, dark: 0x2A2A2A, darkSheet: 0x363636)
+    /// The cards behind the front one in a stack: the further back, the greener.
+    static let appCardBehind = Color(light: 0xE7F2ED, dark: 0x24392F)
+    static let appCardFarBehind = Color(light: 0xCFE5DA, dark: 0x1F4635)
     static let appSuccess = appPrimary
     static let appWarning = Color(light: 0xC4610A, dark: 0xF0913A)
     static let appError = Color(light: 0xD93636, dark: 0xFF5C5C)

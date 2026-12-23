@@ -191,6 +191,16 @@
         }
       }
     },
+    "%1$@, %2$@, dibaca AI": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@, read by AI"
+          }
+        }
+      }
+    },
     "%1$@, %2$lld dompet, %3$@": {
       "localizations": {
         "en": {
@@ -329,6 +339,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ will be deleted. The wallets you made and all their transactions move to your Personal Workspace. Other members' wallets stay there."
+          }
+        }
+      }
+    },
+    "%@ belum diisi.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ still missing."
           }
         }
       }
@@ -1525,6 +1545,16 @@
         }
       }
     },
+    "%lld hal lagi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more"
+          }
+        }
+      }
+    },
     "%lld hari": {
       "localizations": {
         "en": {
@@ -2615,12 +2645,12 @@
         }
       }
     },
-    "AI belum aktif": {
+    "AI gagal membaca. Isi sendiri atau coba lagi.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI is off"
+            "value": "AI couldn't read this. Fill it in or try again."
           }
         }
       }
@@ -2661,6 +2691,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "AI took too long"
+          }
+        }
+      }
+    },
+    "AI tidak menemukan uang masuk atau keluar di teks ini.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI found no money in or out in this text."
           }
         }
       }
@@ -3695,16 +3735,6 @@
         }
       }
     },
-    "Atur cicilan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Set installment"
-          }
-        }
-      }
-    },
     "Atur nanti": {
       "localizations": {
         "en": {
@@ -3811,6 +3841,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "BCA, GoPay, and more become drafts. Needs Shortcuts on iOS 27+"
+          }
+        }
+      }
+    },
+    "Baca AI": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read with AI"
           }
         }
       }
@@ -4941,6 +4981,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No wallet to pay with"
+          }
+        }
+      }
+    },
+    "Belum ada draf yang lengkap": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No complete drafts yet"
           }
         }
       }
@@ -6355,16 +6405,6 @@
         }
       }
     },
-    "Buat berulang": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Set recurring"
-          }
-        }
-      }
-    },
     "Buat budget": {
       "localizations": {
         "en": {
@@ -7113,16 +7153,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Never the raw image"
-          }
-        }
-      }
-    },
-    "Bukan transaksi": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not a transaction"
           }
         }
       }
@@ -7993,16 +8023,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld-month installments"
-          }
-        }
-      }
-    },
-    "Cicilan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installment"
           }
         }
       }
@@ -9237,16 +9257,6 @@
         }
       }
     },
-    "Dibuang otomatis": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Discarded automatically"
-          }
-        }
-      }
-    },
     "Dibuang otomatis dalam %lld hari": {
       "localizations": {
         "en": {
@@ -9423,6 +9433,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Changed"
+          }
+        }
+      }
+    },
+    "Dihapus %lld hari lagi.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted in %lld days."
+          }
+        }
+      }
+    },
+    "Dihapus 1 hari lagi.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted in 1 day."
           }
         }
       }
@@ -12227,16 +12257,6 @@
         }
       }
     },
-    "Hapus judul": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clear title"
-          }
-        }
-      }
-    },
     "Hapus nama": {
       "localizations": {
         "en": {
@@ -13103,6 +13123,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "This month's free AI help is used up. With Sakuu Pro, Sakuu keeps helping you read hard sentences and pictures."
+          }
+        }
+      }
+    },
+    "Jatah habis": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Out of quota"
           }
         }
       }
@@ -16587,16 +16617,6 @@
         }
       }
     },
-    "Lihat gambar asli": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "View original image"
-          }
-        }
-      }
-    },
     "Lihat ke mana uangmu pergi.": {
       "localizations": {
         "en": {
@@ -17637,16 +17657,6 @@
         }
       }
     },
-    "Memindai ulang…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rescanning…"
-          }
-        }
-      }
-    },
     "Memuat": {
       "localizations": {
         "en": {
@@ -17993,16 +18003,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Minimum %@"
-          }
-        }
-      }
-    },
-    "Mirip": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Similar"
           }
         }
       }
@@ -20767,12 +20767,12 @@
         }
       }
     },
-    "Perlu dicek": {
+    "Perlu dicek.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Needs a look"
+            "value": "Needs a look."
           }
         }
       }
@@ -21373,6 +21373,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose a starting point for this Workspace's categories."
+          }
+        }
+      }
+    },
+    "Pilih tujuan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose where to"
           }
         }
       }
@@ -24397,6 +24407,16 @@
         }
       }
     },
+    "Siap disimpan.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready to save."
+          }
+        }
+      }
+    },
     "Siapa namamu?": {
       "localizations": {
         "en": {
@@ -25287,6 +25307,16 @@
         }
       }
     },
+    "Sudah ada di %1$@ %2$@, jadi tidak dicatat dua kali.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already in %1$@ %2$@, so it isn't recorded twice."
+          }
+        }
+      }
+    },
     "Sudah ada di %@ **%@**, jadi notifikasi ini tidak dibuat draf agar tidak tercatat dua kali. Bukan itu? Ketuk **Batalkan**.": {
       "localizations": {
         "en": {
@@ -25333,16 +25363,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "All set"
-          }
-        }
-      }
-    },
-    "Sudah dibaca AI": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Already read by AI"
           }
         }
       }
@@ -27877,6 +27897,16 @@
         }
       }
     },
+    "Tidak bisa disimpan sebelum lengkap.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It can't be saved until it's complete."
+          }
+        }
+      }
+    },
     "Tidak bisa diubah": {
       "localizations": {
         "en": {
@@ -28985,6 +29015,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add a note"
+          }
+        }
+      }
+    },
+    "Tulis judul": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write a title"
           }
         }
       }

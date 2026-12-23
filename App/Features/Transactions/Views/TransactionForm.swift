@@ -95,7 +95,6 @@ struct TransactionForm<More: View>: View {
     @State private var guest: Category?
     /// The pocket in the sheet starts at what was left before the expense and drops once.
     @State private var hasPoured = false
-    @Namespace private var stitch
 
     private var type: Transaction.TransactionType { outlook.type }
     private var isTransfer: Bool { type == .transfer }
@@ -179,8 +178,7 @@ struct TransactionForm<More: View>: View {
                 if types.isEmpty {
                     Text(title).font(.app(17, weight: .semibold)).foregroundStyle(Color.appText).accessibilityAddTraits(.isHeader)
                 } else {
-                    HStack(spacing: 4) { ForEach(types, id: \.self) { typeButton($0) } }
-                        .animation(reduceMotion ? nil : .settle(0.3), value: type)
+                    TransactionTypeTabs(types: types, selected: type, onPick: onType)
                 }
             }
             .opacity(isShort ? 0 : 1)
@@ -205,36 +203,6 @@ struct TransactionForm<More: View>: View {
 
     @ViewBuilder private var openAction: some View {
         if isShort, let open = glance?.onOpen { Button(L("Ubah transaksi"), action: open) }
-    }
-
-    private func typeButton(_ item: Transaction.TransactionType) -> some View {
-        let isOn = item == type
-        return Button { onType(item) } label: {
-            Text(Self.name(item))
-                .font(.app(16, weight: isOn ? .semibold : .medium))
-                .foregroundStyle(isOn ? Color.appText : .appTextSecondary)
-                .overlay(alignment: .bottom) {
-                    if isOn {
-                        DashedLine().stroke(Color.appPrimary, style: StrokeStyle(lineWidth: 2.5, dash: [6, 4]))
-                            .frame(height: 2.5)
-                            .matchedGeometryEffect(id: "stitch", in: stitch)
-                            .offset(y: 6)
-                    }
-                }
-                .padding(.horizontal, 10)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-    }
-
-    private static func name(_ type: Transaction.TransactionType) -> String {
-        switch type {
-        case .expense: Lx("Keluar", en: "Out")
-        case .income: Lx("Masuk", en: "In")
-        default: L("Transfer")
-        }
     }
 
     /// Swiping the amount goes to the type next to it; the first and last ones resist.
@@ -297,7 +265,7 @@ struct TransactionForm<More: View>: View {
 
     private var bigPocket: AnyView? {
         switch type {
-        case .expense: AnyView(glance?.share.map(sharePocket) ?? expensePocket(category, width: 72))
+        case .expense: AnyView(glance?.share.map(sharePocket) ?? outlook.pocket(for: category, width: 72))
         case .income: AnyView(IncomePocket(card: outlook.account?.walletColor ?? .appBorder, isIn: amount > 0))
         default: nil
         }
@@ -308,13 +276,6 @@ struct TransactionForm<More: View>: View {
         let after = BudgetFigures(amount: share.limit, spent: share.after, isVisible: true)
         return BudgetPocket(icon: category.map { $0.icon ?? "tag" }, left: hasPoured || reduceMotion ? after.left : before.left, color: after.color,
                             width: 72, duration: 0.7, usedFrom: before.left)
-    }
-
-    private func expensePocket(_ category: Category?, width: CGFloat) -> BudgetPocket {
-        let icon = category.map { $0.icon ?? "tag" }
-        guard let use = outlook.budgetUse else { return BudgetPocket(icon: icon, left: 0, color: .appPrimary, width: width, duration: 0.35, isPlain: true) }
-        let figures = BudgetFigures(amount: use.amount, spent: use.spent, isVisible: true)
-        return BudgetPocket(icon: icon, left: figures.left, color: figures.color, width: width, duration: 0.35)
     }
 
     // MARK: Sentence
@@ -335,7 +296,7 @@ struct TransactionForm<More: View>: View {
 
     private var categoryRow: some View {
         CategoryPockets(categories: shownCategories, selectedId: category?.id, onPick: onCategory, onMore: { onOpen(.category) }) { item in
-            type == .income ? BudgetPocket(icon: item.icon ?? "tag", left: 1, color: .appPrimary, width: 50, duration: 0.35) : expensePocket(item, width: 50)
+            type == .income ? BudgetPocket(icon: item.icon ?? "tag", left: 1, color: .appPrimary, width: 50, duration: 0.35) : outlook.pocket(for: item, width: 50)
         }
         .animation(.easeOut(duration: 0.06), value: categoryShake)
     }
@@ -404,7 +365,65 @@ struct TransactionForm<More: View>: View {
     }
 }
 
+// MARK: - Type
+
+/// Keluar, Masuk, Transfer: words with a stitched line under the chosen one.
+struct TransactionTypeTabs: View {
+    let types: [Transaction.TransactionType]
+    let selected: Transaction.TransactionType
+    let onPick: (Transaction.TransactionType) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var stitch
+
+    var body: some View {
+        HStack(spacing: 4) { ForEach(types, id: \.self) { button($0) } }
+            .animation(reduceMotion ? nil : .settle(0.3), value: selected)
+    }
+
+    private func button(_ item: Transaction.TransactionType) -> some View {
+        let isOn = item == selected
+        return Button { onPick(item) } label: {
+            Text(Self.name(item))
+                .font(.app(16, weight: isOn ? .semibold : .medium))
+                .foregroundStyle(isOn ? Color.appText : .appTextSecondary)
+                .overlay(alignment: .bottom) {
+                    if isOn {
+                        DashedLine().stroke(Color.appPrimary, style: StrokeStyle(lineWidth: 2.5, dash: [6, 4]))
+                            .frame(height: 2.5)
+                            .matchedGeometryEffect(id: "stitch", in: stitch)
+                            .offset(y: 6)
+                    }
+                }
+                .padding(.horizontal, 10)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    private static func name(_ type: Transaction.TransactionType) -> String {
+        switch type {
+        case .expense: Lx("Keluar", en: "Out")
+        case .income: Lx("Masuk", en: "In")
+        default: L("Transfer")
+        }
+    }
+}
+
 // MARK: - Amount and categories
+
+extension TransactionOutlook {
+    /// The pocket of an expense category: what its budget still holds after this expense.
+    func pocket(for category: Category?, width: CGFloat, plainFill: Color = .appFill) -> BudgetPocket {
+        let icon = category.map { $0.icon ?? "tag" }
+        guard let use = budgetUse else {
+            return BudgetPocket(icon: icon, left: 0, color: .appPrimary, width: width, duration: 0.35, isPlain: true, plainFill: plainFill)
+        }
+        let figures = BudgetFigures(amount: use.amount, spent: use.spent, isVisible: true)
+        return BudgetPocket(icon: icon, left: figures.left, color: figures.color, width: width, duration: 0.35)
+    }
+}
 
 /// The thin number at the top of a form: the longer, the smaller, so the pocket beside it keeps its place.
 struct FormAmount: View {
@@ -414,13 +433,16 @@ struct FormAmount: View {
     var tint: Color?
     let isTyping: Bool
     var hidesCursor = false
+    /// nil follows the steps of the form pages.
+    var fixedSize: CGFloat?
 
     var body: some View {
-        let size: CGFloat = amount >= 100_000_000 ? 36 : amount >= 10_000_000 ? 41 : amount >= 1_000_000 ? 46 : 54
+        let size: CGFloat = fixedSize ?? (amount >= 100_000_000 ? 36 : amount >= 10_000_000 ? 41 : amount >= 1_000_000 ? 46 : 54)
         HStack(alignment: .top, spacing: 0) {
             Text(sign + "Rp")
-                .font(.app(21)).foregroundStyle(tint ?? .appTextSecondary)
-                .padding(.top, 9).padding(.trailing, 4)
+                .font(.app(size < 36 ? 16 : 21)).foregroundStyle(tint ?? .appTextSecondary)
+                // keeps Rp at the top of the digits when they get much smaller
+                .padding(.top, size < 41 && fixedSize != nil ? 31 - size * 0.42 : 9).padding(.trailing, 4)
             HStack(spacing: 3) {
                 Text(Double(amount).formattedAsDigits())
                     .font(.app(size, weight: .ultraLight))
@@ -443,27 +465,38 @@ struct CategoryPockets: View {
     let selectedId: String?
     let onPick: (Category) -> Void
     let onMore: () -> Void
+    var width: CGFloat = 50
+    var plainFill = Color.appFill
+    /// Goes up to make the pockets jump one after another, to ask for a category.
+    var hop = 0
     let picked: (Category) -> BudgetPocket
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
-            ForEach(categories) { item in
+            ForEach(Array(categories.enumerated()), id: \.element.id) { index, item in
                 let isOn = item.id == selectedId
-                button(isOn ? picked(item) : BudgetPocket(icon: item.icon ?? "tag", left: 0, color: .appPrimary, width: 50, isPlain: true),
-                       item.name, isOn: isOn) { onPick(item) }
+                button(isOn ? picked(item) : BudgetPocket(icon: item.icon ?? "tag", left: 0, color: .appPrimary, width: width, isPlain: true, plainFill: plainFill),
+                       item.name, isOn: isOn, place: index) { onPick(item) }
             }
-            button(BudgetPocket(icon: "chevron.down", left: nil, color: .appPrimary, width: 50), Lx("Lainnya", en: "More"), isOn: false, action: onMore)
+            button(BudgetPocket(icon: "chevron.down", left: nil, color: .appPrimary, width: width), Lx("Lainnya", en: "More"), isOn: false, place: categories.count, action: onMore)
                 .accessibilityLabel(L("Semua kategori"))
             ForEach(min(categories.count, 4)..<4, id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
         }
         .padding(.horizontal, -10)
     }
 
-    private func button(_ pocket: BudgetPocket, _ name: String, isOn: Bool, action: @escaping () -> Void) -> some View {
+    private func button(_ pocket: BudgetPocket, _ name: String, isOn: Bool, place: Int, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(spacing: 7) {
+            VStack(spacing: width < 50 ? 4 : 7) {
                 pocket.offset(y: isOn ? -4 : 0)
+                    .keyframeAnimator(initialValue: CGFloat(0), trigger: hop) { view, y in
+                        view.offset(y: reduceMotion ? 0 : y)
+                    } keyframes: { _ in
+                        LinearKeyframe(0, duration: 0.01 + 0.055 * Double(place))
+                        CubicKeyframe(-9, duration: 0.17)
+                        CubicKeyframe(0, duration: 0.21)
+                    }
                 Text(name)
                     .font(.app(12, weight: isOn ? .semibold : .regular))
                     .foregroundStyle(isOn ? Color.appText : .appTextSecondary)
@@ -554,13 +587,15 @@ struct TransactionPlanButtons: View {
 // MARK: - Transfer
 
 /// The two wallets of a transfer as cards, and the button between them that turns the direction around.
-private struct TransferWallets: View {
+struct TransferWallets: View {
     let outlook: TransactionOutlook
     let isVisible: Bool
     let showsMoved: Bool
     let isReadOnly: Bool
     /// nil: only an arrow, nothing to swap.
     let onSwap: (() -> Void)?
+    /// A low card with only the names; an empty side is an outline. nil is the full card with balances.
+    var compactHeight: CGFloat?
     /// true for the wallet the money leaves.
     let onPick: (Bool) -> Void
 
@@ -603,14 +638,16 @@ private struct TransferWallets: View {
     }
 
     private func card(_ side: Side) -> some View {
-        let color = side.wallet?.walletColor ?? .appFill
-        let ink = side.wallet == nil ? Color.appText : color.isLight ? Color(hex: "1C1C1E") : .white
+        let isOutline = compactHeight != nil && side.wallet == nil
+        let color = side.wallet?.walletColor ?? (isOutline ? .clear : .appFill)
+        let ink = side.wallet == nil ? (isOutline ? Color.appTextSecondary : .appText) : color.isLight ? Color(hex: "1C1C1E") : .white
         return Button { onPick(side.isSource) } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Text(side.isSource ? L("Dari") : L("Ke")).font(.app(13)).opacity(0.8)
-                Text(side.wallet?.name ?? L("Pilih")).font(.app(16, weight: .semibold)).lineLimit(2).multilineTextAlignment(.leading)
+                Text(side.wallet?.name ?? (isOutline ? L("Pilih dompet") : L("Pilih")))
+                    .font(.app(16, weight: isOutline ? .medium : .semibold)).lineLimit(compactHeight == nil ? 2 : 1).multilineTextAlignment(.leading)
                 Spacer(minLength: 4)
-                if let wallet = side.wallet {
+                if let wallet = side.wallet, compactHeight == nil {
                     if !showsMoved { Text(label(wallet)).font(.app(12)).opacity(0.8) }
                     Text(value(wallet, isSource: side.isSource))
                         .font(.app(15, weight: .semibold))
@@ -619,12 +656,13 @@ private struct TransferWallets: View {
                 }
             }
             .foregroundStyle(ink)
-            .padding(.vertical, 14)
+            .padding(.vertical, compactHeight == nil ? 14 : 10)
             .padding(.leading, side.isSource ? 16 : 30)
             .padding(.trailing, side.isSource ? 26 : 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(height: 122)
+            .frame(height: compactHeight ?? 122)
             .background(color, in: RoundedRectangle(cornerRadius: 18))
+            .overlay { if isOutline { RoundedRectangle(cornerRadius: 18).strokeBorder(Color.appBorder, lineWidth: 1.5) } }
             .contentShape(RoundedRectangle(cornerRadius: 18))
         }
         .buttonStyle(PressScaleStyle())
@@ -647,9 +685,12 @@ private struct TransferWallets: View {
 // MARK: - Income pocket
 
 /// A green pocket with the receiving wallet's card above it; the card slides in once there is an amount.
-private struct IncomePocket: View {
+struct IncomePocket: View {
     let card: Color
     let isIn: Bool
+    var width: CGFloat = 72
+    /// What the pocket lies on, for the line that separates it from the card.
+    var surface = Color.appBackground
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -662,7 +703,7 @@ private struct IncomePocket: View {
                 .offset(x: 9, y: isIn ? 4 : -2)
                 .animation(reduceMotion ? nil : .settle(0.35), value: isIn)
             PocketOutline().fill(Color.appPrimary)
-                .overlay { PocketOutline().stroke(Color.appBackground, lineWidth: 1.5) }
+                .overlay { PocketOutline().stroke(surface, lineWidth: 1.5) }
                 .frame(width: 64, height: 49)
                 .offset(y: 14)
             DashedLine().stroke(Color.appStitch, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [5, 4]))
@@ -672,8 +713,8 @@ private struct IncomePocket: View {
                 .frame(width: 64).offset(y: 30)
         }
         .frame(width: 64, height: 64, alignment: .topLeading)
-        .scaleEffect(72 / 64)
-        .frame(width: 72, height: 72)
+        .scaleEffect(width / 64)
+        .frame(width: width, height: width)
         .accessibilityHidden(true)
     }
 }
