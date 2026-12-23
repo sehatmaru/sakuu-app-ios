@@ -724,7 +724,7 @@ private struct DismissAttempt: UIViewControllerRepresentable {
 }
 
 /// A page with its own header hides the system bar, which also switches the swipe back off: turn it back on.
-private struct KeepSwipeBack: UIViewControllerRepresentable {
+struct KeepSwipeBack: UIViewControllerRepresentable {
     /// False while there are unsaved changes, so a swipe cannot drop them.
     let isOn: Bool
 

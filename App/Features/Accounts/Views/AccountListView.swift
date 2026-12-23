@@ -148,6 +148,14 @@ struct AccountListView: View {
             if isOverlayOn {
                 detailOverlay
             }
+
+            // cards fade out under the buttons; an open detail has its own look up there
+            LinearGradient(colors: [.appBackground, .appBackground.opacity(0)], startPoint: .top, endPoint: .bottom)
+                .frame(height: 16)
+                .background(alignment: .top) { Color.appBackground.ignoresSafeArea(edges: .top).frame(height: 0) }
+                .opacity(selectedID == nil ? 1 : 0)
+                .animation(.easeOut(duration: 0.26), value: selectedID == nil)
+                .allowsHitTesting(false)
             }
             .coordinateSpace(.named(Self.space))
             .background(Color.appBackground)
@@ -155,9 +163,10 @@ struct AccountListView: View {
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
-            .navigationBarBackButtonHidden(selectedID != nil)
+            // the page draws its own plain back button
+            .navigationBarBackButtonHidden()
             // The edge swipe closes the open card (back to the list) instead of leaving the page.
-            .background { BackSwipeOff(isOff: selectedID != nil && path.count <= 1) }
+            .background { KeepSwipeBack(isOn: selectedID == nil) }
             .simultaneousGesture(
                 DragGesture(minimumDistance: 20).onEnded { value in
                     guard selectedID != nil, value.startLocation.x < 40, value.translation.width > 70,
@@ -165,10 +174,8 @@ struct AccountListView: View {
                     closeDetail()
                 }
             )
-            // The card pile sits at the bottom while a card's detail is open.
-            .hidesDetailAddButton(isOverlayOn)
             .toolbar { toolbarItems }
-            .detailPage(addLabel: L("Tambah dompet")) { showAddWallet = true }
+            .detailPage()
             .navigationDestination(for: Account.self) { account in
                 walletDetail(account).detailPage()
             }
@@ -320,7 +327,7 @@ struct AccountListView: View {
 
     // MARK: Header
 
-    /// Archive and balance; while a card's detail is open, only the back chevron.
+    /// Plain icons on the list; while a card's detail is open, only its back chevron.
     @ToolbarContentBuilder
     private var toolbarItems: some ToolbarContent {
         if selectedID != nil {
@@ -331,27 +338,42 @@ struct AccountListView: View {
                     .accessibilityLabel("Kembali")
             }
         } else {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                // 13c: the actions wait until the wallets are in.
-                Group {
-                    Button { path.append("archived") } label: {
-                        Image(systemName: "archivebox")
-                    }
-                    .tint(Color.appText)
-                    .accessibilityLabel("Diarsipkan")
+            ToolbarItem(placement: .topBarLeading) {
+                barButton(L("Kembali")) { if !path.isEmpty { path.removeLast() } } icon: { Image(systemName: "chevron.left") }
+            }
+            .withoutGlass()
+            ToolbarItem(placement: .topBarTrailing) {
+                HStack(spacing: 0) {
                     if !viewModel.hasLoadedOnce || !groups.isEmpty {
-                        Button {
-                            withAnimation(.smooth) { isBalanceVisible.toggle() }
-                            isBalanceVisibleStorage = isBalanceVisible
-                        } label: {
-                            Image(systemName: isBalanceVisible ? "eye" : "eye.slash")
+                        barButton(allClosed ? L("Buka semua") : L("Tutup semua"), action: toggleAll) {
+                            FoldIcon(isFolded: allClosed).stroke(style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+                                .frame(width: 22, height: 22)
                         }
-                        .tint(Color.appText)
-                        .accessibilityLabel(isBalanceVisible ? L("Sembunyikan saldo") : L("Tampilkan saldo"))
                     }
+                    barButton(L("Diarsipkan")) { path.append("archived") } icon: { Image(systemName: "archivebox") }
+                    barButton(L("Tambah dompet")) { showAddWallet = true } icon: { Image(systemName: "plus") }
                 }
+                // the actions wait until the wallets are in
                 .disabled(!viewModel.hasLoadedOnce)
             }
+            .withoutGlass()
+        }
+    }
+
+    private func barButton(_ label: String, action: @escaping () -> Void, @ViewBuilder icon: () -> some View) -> some View {
+        Button(action: action) {
+            icon().font(.system(size: 20)).foregroundStyle(Color.appText)
+                .frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    private var allClosed: Bool { !groups.isEmpty && groups.allSatisfy { closedTypes.contains($0.type) } }
+
+    private func toggleAll() {
+        if allClosed { setClosed([], scrollingBack: 0) } else {
+            setClosed(closedTypes.union(groups.map(\.type)), scrollingBack: .infinity)
         }
     }
 
@@ -1705,33 +1727,25 @@ private struct DeleteWalletSheet: View {
     }
 }
 
+private extension ToolbarContent {
+    /// iOS 26 puts a glass capsule behind every bar button.
+    @ToolbarContentBuilder func withoutGlass() -> some ToolbarContent {
+        if #available(iOS 26, *) { sharedBackgroundVisibility(.hidden) } else { self }
+    }
+}
 
-/// Turns the system edge-swipe back off while `isOff` and this view is on screen. A plain view, not a child view
-/// controller, so it never touches the navigation stack; the swipe comes back as soon as the view leaves the window.
-private struct BackSwipeOff: UIViewRepresentable {
-    let isOff: Bool
+/// Two chevrons: towards each other to close every pocket, apart to open them. SF Symbols only has the second one.
+private struct FoldIcon: Shape {
+    let isFolded: Bool
 
-    final class Probe: UIView {
-        var isOff = false { didSet { apply() } }
-        private var nav: UINavigationController? {
-            var r: UIResponder? = self
-            while let next = r?.next { if let n = next as? UINavigationController { return n }; r = next }
-            return nil
-        }
-        func apply() {
-            let off = isOff && window != nil
-            nav?.interactivePopGestureRecognizer?.isEnabled = !off
-            if #available(iOS 26.0, *) { nav?.interactiveContentPopGestureRecognizer?.isEnabled = !off }
-        }
-        override func didMoveToWindow() { super.didMoveToWindow(); apply() }
-        override func willMove(toWindow newWindow: UIWindow?) {
-            if newWindow == nil {
-                nav?.interactivePopGestureRecognizer?.isEnabled = true
-                if #available(iOS 26.0, *) { nav?.interactiveContentPopGestureRecognizer?.isEnabled = true }
+    func path(in rect: CGRect) -> Path {
+        let unit = rect.width / 24
+        let rows: [(edge: CGFloat, tip: CGFloat)] = isFolded ? [(9, 4), (15, 20)] : [(4, 9), (20, 15)]
+        return Path { p in
+            for row in rows {
+                p.addLines([CGPoint(x: 7, y: row.edge), CGPoint(x: 12, y: row.tip), CGPoint(x: 17, y: row.edge)]
+                    .map { CGPoint(x: rect.minX + $0.x * unit, y: rect.minY + $0.y * unit) })
             }
         }
     }
-
-    func makeUIView(context: Context) -> Probe { Probe() }
-    func updateUIView(_ view: Probe, context: Context) { view.isOff = isOff }
 }

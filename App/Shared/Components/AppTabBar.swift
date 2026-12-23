@@ -15,21 +15,10 @@ enum Haptics {
 
 // MARK: - Detail pages
 
-/// Lets a detail page hide the floating + while something covers the bottom of the screen.
-struct HidesDetailAddButton: PreferenceKey {
-    static let defaultValue = false
-    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
-}
-
 extension View {
     /// A page pushed over the tabs: the tabs and the capture bar slide away. With `onAdd`, a lone glass + takes its place at the bottom right.
     func detailPage(addLabel: String = "Tambah", onAdd: (() -> Void)? = nil) -> some View {
         modifier(DetailPageChrome(addLabel: addLabel, onAdd: onAdd))
-    }
-
-    /// Hides the detail page's + while `hidden` is true.
-    func hidesDetailAddButton(_ hidden: Bool) -> some View {
-        preference(key: HidesDetailAddButton.self, value: hidden)
     }
 }
 
@@ -37,16 +26,12 @@ private struct DetailPageChrome: ViewModifier {
     let addLabel: String
     let onAdd: (() -> Void)?
     @State private var isShown = false
-    @State private var isHiddenByPage = false
 
     func body(content: Content) -> some View {
         content
             .hidesTabBarWhilePushed()
-            .onPreferenceChange(HidesDetailAddButton.self) { hidden in
-                withAnimation(.spring(duration: 0.3)) { isHiddenByPage = hidden }
-            }
             .overlay(alignment: .bottomTrailing) {
-                if let onAdd, isShown && !isHiddenByPage {
+                if let onAdd, isShown {
                     Button(action: onAdd) {
                         Image(systemName: "plus")
                             .font(.system(size: 22, weight: .semibold))
