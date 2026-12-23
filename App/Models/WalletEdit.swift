@@ -60,6 +60,27 @@ struct WalletEdit: Equatable {
     }
 }
 
+extension WalletEdit {
+    /// What an amount typed for a card's limit or for one of its two bills would do.
+    enum FigureLine: Equatable {
+        case noLimit, limitLeft(Int), limitBelowDebt(Int)
+        /// The whole debt, and the limit left when there is one.
+        case debt(Int, left: Int?)
+        case overLimit(Int)
+
+        var isBlocked: Bool { if case .overLimit = self { true } else { false } }
+    }
+
+    func line(_ field: WritableKeyPath<WalletEdit, Int>, _ amount: Int) -> FigureLine {
+        var next = self
+        next[keyPath: field] = amount
+        let left = next.limit - next.debt
+        if field == \.limit { return next.limit == 0 ? .noLimit : left < 0 ? .limitBelowDebt(-left) : .limitLeft(left) }
+        guard next.limit > 0 else { return .debt(next.debt, left: nil) }
+        return left < 0 ? .overLimit(next.limit) : .debt(next.debt, left: left)
+    }
+}
+
 /// The page's unsaved changes, shared by the page, its star in the toolbar and Simpan.
 @MainActor @Observable
 final class WalletDraft {

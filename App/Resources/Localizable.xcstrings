@@ -203,6 +203,16 @@
         }
       }
     },
+    "%1$@, lebih %2$@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, by %2$@."
+          }
+        }
+      }
+    },
     "%1$lld dari %2$lld ditagih": {
       "localizations": {
         "en": {
@@ -4691,16 +4701,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Monthly groceries"
-          }
-        }
-      }
-    },
-    "Belanja setelah tanggal ini masuk ke tagihan bulan berikutnya.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Purchases after this date go on next month's bill."
           }
         }
       }
@@ -16667,12 +16667,12 @@
         }
       }
     },
-    "Limit baru berlaku untuk perhitungan sisa limit.": {
+    "Limit belum diisi.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The new limit applies to the remaining-limit calculation."
+            "value": "No limit yet."
           }
         }
       }
@@ -17357,12 +17357,12 @@
         }
       }
     },
-    "Melebihi limit kredit %@": {
+    "Melebihi limit kredit": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Over the credit limit %@"
+            "value": "Over the credit limit"
           }
         }
       }
@@ -18727,16 +18727,6 @@
         }
       }
     },
-    "Nominal tagihan yang sudah dicetak bank. Jatuh tempo tetap sama.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The amount the bank already printed. The due date stays the same."
-          }
-        }
-      }
-    },
     "Nominal tidak terbaca": {
       "localizations": {
         "en": {
@@ -19433,16 +19423,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "High card usage. Make sure you have enough cash to pay it off before the due date."
-          }
-        }
-      }
-    },
-    "Pemakaian sejak cut-off terakhir. Baru ditagih di cut-off berikutnya.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spending since the last cut-off. It's billed at the next cut-off."
           }
         }
       }
@@ -24827,22 +24807,22 @@
         }
       }
     },
-    "Sisa limit": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remaining limit"
-          }
-        }
-      }
-    },
     "Sisa limit %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ limit left"
+          }
+        }
+      }
+    },
+    "Sisa limit jadi %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limit left becomes %@."
           }
         }
       }
@@ -25747,16 +25727,6 @@
         }
       }
     },
-    "Tagihan dicatat sebagai utang dan tidak mengurangi total saldo.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The bill is recorded as debt and doesn't reduce your total balance."
-          }
-        }
-      }
-    },
     "Tagihan dicetak tanggal?": {
       "localizations": {
         "en": {
@@ -26243,16 +26213,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Payment date"
-          }
-        }
-      }
-    },
-    "Tanggal cetak tagihan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Statement date"
           }
         }
       }
@@ -28489,12 +28449,22 @@
         }
       }
     },
-    "Total utang": {
+    "Total utang jadi %1$@, sisa limit %2$@.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Total debt"
+            "value": "Total debt becomes %1$@, limit left %2$@."
+          }
+        }
+      }
+    },
+    "Total utang jadi %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total debt becomes %@."
           }
         }
       }
@@ -29725,6 +29695,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "How much do you owe now?"
+          }
+        }
+      }
+    },
+    "Utangnya sudah melebihi limit ini": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The debt is already over this limit"
           }
         }
       }

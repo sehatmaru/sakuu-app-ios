@@ -80,4 +80,17 @@ final class WalletEditTests: XCTestCase {
         XCTAssertEqual(edit.last, 130)
         XCTAssertEqual(edit.amount, 5)
     }
+
+    func testCardFiguresSayWhatTheyDo() {
+        var edit = WalletEdit(wallet(.credit, balance: 300, limit: 1000), billed: 200, running: 100)
+        XCTAssertEqual(edit.line(\.limit, 2000), .limitLeft(1700))
+        XCTAssertEqual(edit.line(\.limit, 250), .limitBelowDebt(50))
+        XCTAssertFalse(edit.line(\.limit, 250).isBlocked)
+        XCTAssertEqual(edit.line(\.limit, 0), .noLimit)
+        XCTAssertEqual(edit.line(\.billed, 900), .debt(1000, left: 0))
+        XCTAssertEqual(edit.line(\.running, 801), .overLimit(1000))
+        XCTAssertTrue(edit.line(\.running, 801).isBlocked)
+        edit.limit = 0
+        XCTAssertEqual(edit.line(\.running, 801), .debt(1001, left: nil))
+    }
 }

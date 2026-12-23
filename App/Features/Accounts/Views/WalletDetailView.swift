@@ -88,10 +88,10 @@ struct WalletDetailView: View {
             case .color:
                 WalletColorSheet(type: stored.type, color: $draft.current.color)
             case .limits:
-                CardFiguresSheet(title: L("Limit dan tanggal"), figures: [.limit, .statementDay, .dueDay], account: account,
+                CardFiguresSheet(title: L("Limit dan tanggal"), figures: [.limit, .statementDay, .dueDay],
                                  edit: $draft.current, isBalanceVisible: isBalanceVisible)
             case .debt:
-                CardFiguresSheet(title: L("Sesuaikan utang"), figures: [.billed, .running], account: account,
+                CardFiguresSheet(title: L("Sesuaikan utang"), figures: [.billed, .running],
                                  edit: $draft.current, isBalanceVisible: isBalanceVisible)
             case .valueDate:
                 if let value {
