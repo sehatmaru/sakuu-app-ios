@@ -229,7 +229,7 @@ private struct RestoredCardFrame: View, @MainActor Animatable {
             .background {
                 // only over what is behind it, not over what is still in front
                 outline.stroke(Color.appBackground, lineWidth: 3).mask(Rectangle().padding(.horizontal, -2).padding(.top, -2).padding(.bottom, -2 * opening))
-                outline.fill(account.walletColor)
+                outline.fill(account.walletColor).overlay { outline.fill(CardSurface.dim) }
             }
             .offset(y: RestoreFlight.y(time, from: y))
     }

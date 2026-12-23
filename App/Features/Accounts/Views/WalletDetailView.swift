@@ -378,7 +378,7 @@ struct WalletFace: View, @MainActor Animatable {
                 .background {
                     // only over the card behind it, not over the one in front
                     outline.stroke(Color.appBackground, lineWidth: 3).mask(Rectangle().padding(.horizontal, -2).padding(.top, -2)).opacity(1 - lift)
-                    outline.fill(account.walletColor)
+                    outline.fill(account.walletColor).overlay { outline.fill(CardSurface.dim) }
                 }
                 .scaleEffect(origin.scale + (1 - origin.scale) * lift, anchor: .top)
                 .opacity(origin.isShown ? 1 : lift)

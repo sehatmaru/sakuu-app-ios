@@ -216,6 +216,7 @@ struct AddWalletView: View {
         .foregroundStyle(isPicked && color.isLight ? Color(hex: "1C1C1E") : .white)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .frame(height: isPicked ? places.cardHeight : 130, alignment: .top)
+        .background(CardSurface.dim)
         .background { CardSurface.sweep }
         .background(color.animation(.easeOut(duration: 0.45), value: color))
         .clipShape(RoundedRectangle(cornerRadius: WalletStrip.radius))
