@@ -40,6 +40,10 @@ struct AccountListView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The wallet whose page is open, also while it opens and closes.
     @State private var openID: String?
+    @State private var draft: WalletDraft?
+    @State private var isConfirmingDiscard = false
+    @State private var saveError: SaveError?
+    private enum SaveError { case nameTaken, failed }
     /// Goes to true as its page opens and to false as it starts to close.
     @State private var isPageUp = false
     @State private var deleting: Account?
@@ -51,8 +55,6 @@ struct AccountListView: View {
     @State private var payCard: Account?
     /// Catat tagihan: a bill that was already paid, opened from the overdue block.
     @State private var recordCard: Account?
-    /// Shown as the main wallet at once while the change is saved.
-    @State private var pendingDefaultID: String?
     @State private var archiving: Account?
     /// K36: the wallet being moved to a shared Workspace, asking which one.
     @State private var moving: Account?
@@ -140,10 +142,20 @@ struct AccountListView: View {
             // the edge swipe closes the open wallet instead of leaving the page
             .background { KeepSwipeBack(isOn: openID == nil) }
             .toolbar { toolbarItems }
-            .detailPage()
-            .navigationDestination(for: Account.self) { account in
-                walletDetail(account).detailPage()
+            .confirmDialog(isPresented: $isConfirmingDiscard, icon: "arrow.uturn.backward", destructive: true,
+                           title: L("Buang perubahan?"), message: L("Perubahan yang belum disimpan akan hilang."), confirmTitle: L("Buang")) {
+                isConfirmingDiscard = false
+                draft?.discard()
+                closePage()
             }
+            .alert(saveError == .nameTaken ? L("Nama dompet ini sudah dipakai. Pakai nama lain.") : L("Gagal menyimpan perubahan"),
+                   isPresented: Binding(get: { saveError != nil }, set: { if !$0 { saveError = nil } }), presenting: saveError) { _ in
+                Button("OK", role: .cancel) {}
+            } message: { error in
+                // a taken name is not a connection problem
+                if error == .failed { Text("Periksa koneksi lalu coba lagi.") }
+            }
+            .detailPage()
             .navigationDestination(for: WalletSubscriptionsRoute.self) { route in
                 WalletSubscriptionsView(account: route.account,
                                         subscriptions: viewModel.subscriptions.filter { $0.accountId == route.account.id },
@@ -250,12 +262,16 @@ struct AccountListView: View {
     @ToolbarContentBuilder
     private var toolbarItems: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
-            barButton(L("Kembali")) { if openID != nil { closePage() } else if !path.isEmpty { path.removeLast() } } icon: { Image(systemName: "chevron.left") }
+            barButton(L("Kembali")) { if openID != nil { leavePage() } else if !path.isEmpty { path.removeLast() } } icon: { Image(systemName: "chevron.left") }
         }
         .withoutGlass()
         if isPageUp {
             ToolbarItem(placement: .principal) {
                 Text("Detail wallet").font(.app(17, weight: .semibold)).foregroundStyle(Color.appText).accessibilityAddTraits(.isHeader)
+            }
+            if let draft, let account = allCards.first(where: { $0.id == openID }), !account.isCreditCard, !account.isInvestment {
+                ToolbarItem(placement: .topBarTrailing) { DefaultWalletStar(draft: draft) }
+                    .withoutGlass()
             }
         } else {
             ToolbarItem(placement: .topBarTrailing) {
@@ -462,10 +478,22 @@ struct AccountListView: View {
 
     private func openPage(_ account: Account, animated: Bool = true) {
         guard openID == nil else { return }
+        draft = WalletDraft(edit(of: account))
         withAnimation(animated ? .easeOut(duration: 0.2) : nil) {
             openID = account.id
             isPageUp = true
         }
+    }
+
+    private func edit(of account: Account) -> WalletEdit {
+        let statement = viewModel.statement(for: account, transactions: accountTransactions[account.id] ?? [])
+        return WalletEdit(account, billed: statement?.remaining, running: statement?.unbilled)
+    }
+
+    /// Back, by button or swipe: asks first when something is not saved.
+    private func leavePage() {
+        guard draft?.isSaving != true else { return }
+        if draft?.isDirty == true { isConfirmingDiscard = true } else { closePage() }
     }
 
     private func closePage() {
@@ -477,16 +505,17 @@ struct AccountListView: View {
         playOdometer(after: 0.3)
     }
 
-    private func page(_ account: Account) -> some View {
+    @ViewBuilder private func page(_ account: Account) -> some View {
+        if let draft {
         let transactions = accountTransactions[account.id] ?? []
-        return WalletDetailView(
-            account: account, transactions: transactions,
+        WalletDetailView(
+            stored: account, draft: draft, transactions: transactions,
             subscriptions: viewModel.subscriptions.filter { $0.accountId == account.id }, categories: categories, accounts: viewModel.accounts,
-            statement: viewModel.statement(for: account, transactions: transactions), isMain: account.id == mainWalletID,
+            statement: viewModel.statement(for: account, transactions: transactions), 
             canMove: !account.isCreditCard && !moveTargets.isEmpty, isBalanceVisible: isBalanceVisible,
             onRefresh: refreshWallets) { action in
                 switch action {
-                case .edit: path.append(account)
+                case .save: save(draft, on: account)
                 case .subscriptions: path.append(WalletSubscriptionsRoute(account: account))
                 case .move: moving = account
                 case .updateValue: updatingValue = account
@@ -499,10 +528,12 @@ struct AccountListView: View {
             .overlay(alignment: .leading) {
                 Color.clear.frame(width: 20).contentShape(Rectangle())
                     .gesture(DragGesture(minimumDistance: 20).onEnded { value in
-                        if value.translation.width > 70, abs(value.translation.height) < 80 { closePage() }
+                        if value.translation.width > 70, abs(value.translation.height) < 80 { leavePage() }
                     })
             }
+            .onChange(of: edit(of: account)) { _, new in draft.follow(new) }
             .transition(.opacity)
+        }
     }
 
     /// Shared Workspaces a wallet of Workspace Pribadi can move into (K36): not read-only, not waiting to be deleted.
@@ -527,10 +558,7 @@ struct AccountListView: View {
         }
     }
 
-    /// The main wallet, switched at once while a change is saving.
-    private var mainWalletID: String? {
-        pendingDefaultID ?? viewModel.accounts.first(where: \.isDefault)?.id
-    }
+    private var mainWalletID: String? { viewModel.accounts.first(where: \.isDefault)?.id }
 
     /// Closes the detail first so the card settles back, then it leaves the list.
     private func archive(_ account: Account) {
@@ -554,36 +582,37 @@ struct AccountListView: View {
         }
     }
 
-    private func walletDetail(_ account: Account) -> some View {
-        let fresh = viewModel.accounts.first { $0.id == account.id } ?? account
-        let statement = viewModel.statement(for: fresh, transactions: accountTransactions[account.id] ?? [])
-        return EditWalletView(
-            account: fresh,
-            transactionCount: accountTransactions[account.id]?.count ?? 0,
-            billed: statement?.remaining, running: statement?.unbilled,
-            capital: InvestmentSummary(account: fresh, transactions: accountTransactions[account.id] ?? []).capital,
-            wealth: WealthSummary(accounts: viewModel.accounts),
-            onUpdateValue: { updatingValue = fresh },
-            nameTaken: { viewModel.isNameTaken($0, type: fresh.type, excluding: fresh.id) },
-            onSave: { edit in await save(edit, on: fresh) },
-            onArchive: { await viewModel.toggleAccountArchive(id: account.id) },
-            onUnarchive: { await viewModel.toggleAccountArchive(id: account.id) },
-            onDelete: { await viewModel.removeAccount(id: account.id) }
-        )
-    }
-
-    /// Writes the Ubah dompet edits; a new saldo is logged as an adjustment by the view model.
-    private func save(_ edit: WalletEdit, on account: Account) async -> Bool {
-        guard let userId = authViewModel.currentUser?.id else { return false }
-        let saved = await viewModel.rebalanceAccount(
-            id: account.id, name: edit.name, type: account.type, icon: edit.icon, isArchived: account.isArchived,
-            newBalance: edit.balance, oldBalance: account.balance, userId: userId,
-            creditLimit: edit.creditLimit, dueDate: edit.dueDay.map(String.init), statementDay: edit.statementDay,
-            color: edit.color, cardNetwork: edit.cardNetwork, billedDelta: edit.billedDelta, runningDelta: edit.runningDelta)
-        if saved, edit.isDefault, !account.isDefault {
-            await viewModel.setDefaultAccount(id: account.id, userId: userId)
+    /// A new balance is logged as an adjustment by the view model. The page stays open.
+    private func save(_ draft: WalletDraft, on account: Account) {
+        guard draft.isDirty, !draft.isSaving, let userId = authViewModel.currentUser?.id else { return }
+        draft.current.name = draft.current.trimmedName
+        let edit = draft.current, saved = draft.saved
+        guard !viewModel.isNameTaken(edit.name, type: account.type, excluding: account.id) else { saveError = .nameTaken; return }
+        draft.isSaving = true
+        Task {
+            defer { draft.isSaving = false }
+            var rest = edit
+            rest.isDefault = saved.isDefault
+            if rest != saved {
+                let isCard = account.isCreditCard
+                guard await viewModel.rebalanceAccount(
+                    id: account.id, name: edit.name, type: account.type, icon: account.icon, isArchived: account.isArchived,
+                    newBalance: edit.newBalance(for: account, from: saved), oldBalance: account.balance, userId: userId,
+                    creditLimit: isCard ? Double(edit.limit) : nil, dueDate: isCard ? edit.dueDay.map(String.init) : nil,
+                    statementDay: isCard ? edit.statementDay : nil, color: edit.color, cardNetwork: account.networkId,
+                    billedDelta: Double(edit.billed - saved.billed), runningDelta: Double(edit.running - saved.running))
+                else { saveError = .failed; return }
+                draft.markSaved(rest)
+            }
+            if edit.isDefault != saved.isDefault {
+                await viewModel.setDefaultAccount(id: account.id, userId: userId)
+                NotificationCenter.default.post(name: .dataDidChange, object: nil)
+                guard viewModel.accounts.first(where: { $0.id == account.id })?.isDefault == true else { saveError = .failed; return }
+                draft.markSaved(edit)
+            }
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            ToastCenter.shared.show(L("Perubahan disimpan"), icon: .success)
         }
-        return saved
     }
 
     // MARK: Data
@@ -654,8 +683,9 @@ struct AccountListView: View {
 extension Account {
     /// A known bank, e-wallet, card issuer or platform keeps its brand colour; the saved colour is for wallets without one.
     var walletColor: Color {
-        // "cash" is the generic cash icon, not a brand: the colour picked for the wallet wins over its grey default
-        if let icon, icon != "cash", let brand = WalletIcon.allIcons.first(where: { $0.id == icon }) { return brand.color }
+        // "cash" is the generic cash icon, not a brand; there, and on an investment, the colour picked for the wallet wins
+        let isPicked = isInvestment && color?.isEmpty == false
+        if let icon, icon != "cash", !isPicked, let brand = WalletIcon.allIcons.first(where: { $0.id == icon }) { return brand.color }
         if let color, !color.isEmpty { return Color(hex: color) }
         return WalletIcon.resolve(icon)?.color ?? .appPrimary
     }

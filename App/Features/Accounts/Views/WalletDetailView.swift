@@ -1,29 +1,36 @@
 import SwiftUI
 
 /// What a wallet's page hands to the list it was opened from.
-enum WalletDetailAction { case edit, subscriptions, move, updateValue, archive, delete }
+enum WalletDetailAction { case save, subscriptions, move, updateValue, archive, delete }
 
 /// Detail wallet: the card, one sentence and the wallet's rows. For looking at the balance and looking after the wallet;
-/// transactions are recorded elsewhere.
+/// transactions are recorded elsewhere. It is the edit page too: every change shows at once and waits in the draft for Simpan.
 struct WalletDetailView: View {
-    let account: Account
+    /// As it is stored; `account` is how it will look once saved.
+    let stored: Account
+    @Bindable var draft: WalletDraft
     /// This wallet's transactions only.
     let transactions: [Transaction]
     let subscriptions: [CardSubscription]
     let categories: [Category]
     let accounts: [Account]
     let statement: CreditStatement?
-    let isMain: Bool
     let canMove: Bool
     let isBalanceVisible: Bool
     let onRefresh: () async -> Void
     let onAction: (WalletDetailAction) -> Void
 
     private enum Sheet: Identifiable {
-        case history
+        case history, color, limits, debt
         var id: Self { self }
     }
     @State private var sheet: Sheet?
+    @State private var isTyping = false
+    /// The first digit replaces the old balance.
+    @State private var isFresh = true
+    @FocusState private var nameFocused: Bool
+
+    private var account: Account { draft.current.applied(to: stored, from: draft.saved) }
 
     /// Between the header and the card: the default wallet's label stands in here.
     static let cardTop: CGFloat = 26
@@ -31,7 +38,7 @@ struct WalletDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                WalletFace(account: account, isMain: isMain, isBalanceVisible: isBalanceVisible) { onAction(.edit) }
+                WalletFace(account: account, isMain: draft.current.isDefault, isBalanceVisible: isBalanceVisible || isTyping, isTyping: isTyping, onAmount: editAmount)
                     .padding(.top, Self.cardTop)
                 if let sentence {
                     sentence
@@ -40,7 +47,7 @@ struct WalletDetailView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 18)
                 }
-                rows.padding(.top, 16)
+                if !isTyping { rows.padding(.top, 16) }
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 24)
@@ -48,11 +55,44 @@ struct WalletDetailView: View {
         .refreshable { await runRefresh { await onRefresh() } }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.always)
+        .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
-        .sheet(item: $sheet) { _ in
-            WalletHistorySheet(account: account, statement: statement, transactions: transactions, categories: categories,
-                               accounts: accounts, isBalanceVisible: isBalanceVisible)
+        .animation(.settle(0.35), value: draft.isDirty)
+        .animation(.settle(0.3), value: nameFocused)
+        .fillsBehindKeyboard()
+        .sheet(item: $sheet) { sheet in
+            switch sheet {
+            case .history:
+                WalletHistorySheet(account: stored, statement: statement, transactions: transactions, categories: categories,
+                                   accounts: accounts, isBalanceVisible: isBalanceVisible)
+            case .color:
+                WalletColorSheet(type: stored.type, color: $draft.current.color)
+            case .limits:
+                CardFiguresSheet(title: L("Limit dan tanggal"), figures: [.limit, .statementDay, .dueDay], account: account,
+                                 edit: $draft.current, isBalanceVisible: isBalanceVisible)
+            case .debt:
+                CardFiguresSheet(title: L("Sesuaikan utang"), figures: [.billed, .running], account: account,
+                                 edit: $draft.current, isBalanceVisible: isBalanceVisible)
+            }
         }
+    }
+
+    // MARK: Amount
+
+    private func editAmount() {
+        nameFocused = false
+        if account.isInvestment { onAction(.updateValue) }
+        else if account.isCreditCard { sheet = .debt }
+        else {
+            isFresh = true
+            withAnimation(.settle(0.3)) { isTyping = true }
+        }
+    }
+
+    private func press(_ key: String) {
+        guard let next = NumberPad.apply(key, to: isFresh ? 0 : draft.current.balance) else { return }
+        isFresh = false
+        withAnimation(.snappy(duration: 0.2)) { draft.current.balance = next }
     }
 
     // MARK: Sentence
@@ -62,6 +102,7 @@ struct WalletDetailView: View {
     }
 
     private var sentence: Text? {
+        if isTyping { return Text(isFresh ? L("Saldo sekarang. Ketik angka yang benar.") : L("Saldo baru dicatat sebagai penyesuaian.")) }
         if account.isCreditCard { return nil }
         if account.isInvestment { return investmentSentence }
         if account.balance < 0 {
@@ -90,6 +131,14 @@ struct WalletDetailView: View {
     private var rows: some View {
         VStack(alignment: .leading, spacing: 0) {
             nameRow
+            if account.type == .cash || account.isInvestment {
+                row(L("Warna"), WalletColorSheet.name(account.color), action: { sheet = .color }) {
+                    Circle().fill(account.walletColor).frame(width: 24, height: 24)
+                }
+            }
+            if account.isCreditCard {
+                row("calendar", L("Limit dan tanggal"), limitsText) { sheet = .limits }
+            }
             if account.isInvestment {
                 let updated = InvestmentSummary(account: account, transactions: transactions).lastUpdated
                 row("arrow.triangle.2.circlepath", L("Perbarui nilai"), updated.map { L("Terakhir %@", InvestmentUI.daysAgo($0)) }) { onAction(.updateValue) }
@@ -109,9 +158,22 @@ struct WalletDetailView: View {
     private var nameRow: some View {
         HStack(spacing: 14) {
             Image(systemName: "tag").font(.system(size: 20)).foregroundStyle(Color.appTextSecondary).frame(width: 32)
-            Text(account.name).font(.app(16, weight: .medium)).foregroundStyle(Color.appText).lineLimit(1)
+            TextField(L("Nama dompet"), text: $draft.current.name)
+                .font(.app(16, weight: .medium)).foregroundStyle(Color.appText).tint(.appPrimary)
+                .focused($nameFocused)
+                .submitLabel(.done)
+                .onChange(of: draft.current.name) { _, name in if name.count > 28 { draft.current.name = String(name.prefix(28)) } }
+                .frame(maxHeight: .infinity)
         }
-        .frame(minHeight: 52)
+        .frame(height: 52)
+    }
+
+    /// "Rp5 jt, cetak tgl 1, tempo tgl 20", with what is still missing left out.
+    private var limitsText: String {
+        let edit = draft.current
+        let parts = [edit.limit > 0 ? short(Double(edit.limit)) : nil, edit.statementDay.map { L("cetak tgl %lld", $0) },
+                     edit.dueDay.map { L("tempo tgl %lld", $0) }].compactMap { $0 }
+        return parts.isEmpty ? L("Belum diisi") : parts.joined(separator: ", ")
     }
 
     private var subscriptionsText: String {
@@ -146,16 +208,31 @@ struct WalletDetailView: View {
 
     // MARK: Bottom
 
-    private var bottomBar: some View {
-        HStack {
-            textButton(L("Arsipkan"), .appTextSecondary) { onAction(.archive) }
-            Spacer()
-            textButton(L("Hapus dompet"), .appError) { onAction(.delete) }
+    @ViewBuilder private var bottomBar: some View {
+        if isTyping {
+            AmountPad(color: .appPrimary, isEnabled: true, onPress: press,
+                      onSave: { withAnimation(.settle(0.3)) { isTyping = false } }, title: "Selesai")
+                .padding(.horizontal, 12)
+                .padding(.bottom, 4)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+        } else if !nameFocused {
+            Group {
+                if draft.isDirty {
+                    SmartSheetFooter(primary: L("Simpan"), isBusy: draft.isSaving, isEnabled: !draft.current.trimmedName.isEmpty, secondary: L("Batal"),
+                                     onPrimary: { onAction(.save) }) { withAnimation(.settle(0.3)) { draft.discard() } }
+                } else {
+                    HStack {
+                        textButton(L("Arsipkan"), .appTextSecondary) { onAction(.archive) }
+                        Spacer()
+                        textButton(L("Hapus dompet"), .appError) { onAction(.delete) }
+                    }
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.vertical, 8)
+            .background(Color.appBackground)
+            .transition(.opacity)
         }
-        .padding(.horizontal, 24)
-        .padding(.top, 8)
-        .padding(.bottom, 8)
-        .background(Color.appBackground)
     }
 
     private func textButton(_ title: String, _ color: Color, action: @escaping () -> Void) -> some View {
@@ -163,6 +240,28 @@ struct WalletDetailView: View {
             Text(title).font(.app(15)).foregroundStyle(color).frame(minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// The star in the toolbar. There is always one default wallet, so it can only be handed to another one.
+struct DefaultWalletStar: View {
+    @Bindable var draft: WalletDraft
+
+    var body: some View {
+        let isOn = draft.current.isDefault
+        Button {
+            // a pick that is not saved yet can be taken back
+            if draft.saved.isDefault { ToastCenter.shared.show(L("Pilih dompet lain untuk menggantinya")) } else { draft.current.isDefault.toggle() }
+        } label: {
+            Image(systemName: isOn ? "star.fill" : "star").font(.system(size: 20))
+                .foregroundStyle(isOn ? Color.appPrimary : .appText)
+                .frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(draft.isSaving)
+        .sensoryFeedback(.selection, trigger: isOn)
+        .accessibilityLabel(L("Dompet default"))
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
 
@@ -175,6 +274,7 @@ struct WalletFace: View {
     let account: Account
     let isMain: Bool
     let isBalanceVisible: Bool
+    var isTyping = false
     let onAmount: () -> Void
 
     private var caption: String {
@@ -206,6 +306,7 @@ struct WalletFace: View {
                         .font(.app(48, weight: .ultraLight)).tracking(-1.9)
                         .lineLimit(1).minimumScaleFactor(0.5)
                         .contentTransition(.numericText())
+                    if isTyping { AmountCursor(color: account.cardInk, height: 40).padding(.top, 8) }
                 }
                 .frame(height: 56, alignment: .top)
                 Text(caption).font(.app(13)).opacity(0.88).lineLimit(1)

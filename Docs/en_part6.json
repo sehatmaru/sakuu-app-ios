@@ -2503,5 +2503,20 @@
   "Nilainya di bawah modal.": "It is worth less than you invested.",
   "Terakhir %@": "Last %@",
   "Utang, sisa limit %@": "Debt, %@ limit left",
-  "%1$lld tagihan, %2$@ sebulan": "%1$lld bills, %2$@ a month"
+  "%1$lld tagihan, %2$@ sebulan": "%1$lld bills, %2$@ a month",
+  "Saldo sekarang. Ketik angka yang benar.": "Current balance. Type the right amount.",
+  "Saldo baru dicatat sebagai penyesuaian.": "The new balance is saved as an adjustment.",
+  "Limit dan tanggal": "Limit and dates",
+  "cetak tgl %lld": "statement day %lld",
+  "tempo tgl %lld": "due day %lld",
+  "Sesuaikan utang": "Adjust debt",
+  "Pilih dompet lain untuk menggantinya": "Choose another wallet to replace it",
+  "Abu-abu": "Gray",
+  "Hijau": "Green",
+  "Hijau tua": "Dark green",
+  "Biru": "Blue",
+  "Ungu": "Purple",
+  "Oranye": "Orange",
+  "Merah anggur": "Wine",
+  "Warna bawaan": "Default color"
 }

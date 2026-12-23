@@ -2765,6 +2765,16 @@
         }
       }
     },
+    "Abu-abu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gray"
+          }
+        }
+      }
+    },
     "Acuan sehat": {
       "localizations": {
         "en": {
@@ -6041,6 +6051,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "When filled in, only notifications whose title contains these words become drafts."
+          }
+        }
+      }
+    },
+    "Biru": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blue"
           }
         }
       }
@@ -12507,12 +12527,32 @@
         }
       }
     },
+    "Hijau": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Green"
+          }
+        }
+      }
+    },
     "Hijau aman, oranye hampir habis, merah lewat batas.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Green is safe, orange is close, red is over."
+          }
+        }
+      }
+    },
+    "Hijau tua": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dark green"
           }
         }
       }
@@ -16597,6 +16637,16 @@
         }
       }
     },
+    "Limit dan tanggal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limit and dates"
+          }
+        }
+      }
+    },
     "Limit kredit": {
       "localizations": {
         "en": {
@@ -17813,6 +17863,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saving…"
+          }
+        }
+      }
+    },
+    "Merah anggur": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wine"
           }
         }
       }
@@ -19043,6 +19103,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Optional. Enter the capital you’ve already invested. The starting value goes into Total assets and isn’t recorded as an expense."
+          }
+        }
+      }
+    },
+    "Oranye": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orange"
           }
         }
       }
@@ -21037,6 +21107,16 @@
         }
       }
     },
+    "Pilih dompet lain untuk menggantinya": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose another wallet to replace it"
+          }
+        }
+      }
+    },
     "Pilih dompet tujuan": {
       "localizations": {
         "en": {
@@ -22707,6 +22787,16 @@
         }
       }
     },
+    "Saldo baru dicatat sebagai penyesuaian.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The new balance is saved as an adjustment."
+          }
+        }
+      }
+    },
     "Saldo belum cukup menutup tagihan, kurang %@.": {
       "localizations": {
         "en": {
@@ -22843,6 +22933,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Current balance"
+          }
+        }
+      }
+    },
+    "Saldo sekarang. Ketik angka yang benar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current balance. Type the right amount."
           }
         }
       }
@@ -24043,6 +24143,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adjust bill"
+          }
+        }
+      }
+    },
+    "Sesuaikan utang": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjust debt"
           }
         }
       }
@@ -29549,6 +29659,16 @@
         }
       }
     },
+    "Ungu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Purple"
+          }
+        }
+      }
+    },
     "Untuk Back Tap, Action Button, dan Screenshot": {
       "localizations": {
         "en": {
@@ -29815,6 +29935,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Color %@"
+          }
+        }
+      }
+    },
+    "Warna bawaan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default color"
           }
         }
       }
@@ -30405,6 +30535,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "of the month, payday"
+          }
+        }
+      }
+    },
+    "cetak tgl %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "statement day %lld"
           }
         }
       }
@@ -31157,6 +31297,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "due %@"
+          }
+        }
+      }
+    },
+    "tempo tgl %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "due day %lld"
           }
         }
       }

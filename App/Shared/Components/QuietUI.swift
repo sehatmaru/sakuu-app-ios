@@ -396,12 +396,14 @@ struct OdometerText: View {
 
 /// The blinking green cursor after an amount being typed on the keypad.
 struct AmountCursor: View {
+    var color = Color.appPrimary
+    var height: CGFloat = 44
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.55)) { context in
-            RoundedRectangle(cornerRadius: 1).fill(Color.appPrimary)
-                .frame(width: 2, height: 44)
+            RoundedRectangle(cornerRadius: 1).fill(color)
+                .frame(width: 2, height: height)
                 .opacity(reduceMotion || Int(context.date.timeIntervalSinceReferenceDate / 0.55).isMultiple(of: 2) ? 1 : 0)
         }
         .accessibilityHidden(true)

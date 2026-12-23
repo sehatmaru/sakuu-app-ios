@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// Sesuaikan saldo / limit / tagihan, laid out like Tambah transaksi: coloured panel with the amount
+/// Sesuaikan limit / tagihan, laid out like Tambah transaksi: coloured panel with the amount
 /// and before → after rows, the number pad with Simpan beside it. A card has two separate bills to
 /// adjust: the one the bank already printed, and the running one (spending since the last cut-off).
 struct AdjustAmountView: View {
-    enum Kind { case balance, limit, billed, running }
+    enum Kind { case limit, billed, running }
 
     let account: Account
     let kind: Kind
@@ -43,7 +43,6 @@ struct AdjustAmountView: View {
 
     private var title: String {
         switch kind {
-        case .balance: L("Sesuaikan saldo")
         case .limit: L("Limit kredit")
         case .billed: L("Tagihan terbit")
         case .running: L("Tagihan berjalan")
@@ -52,7 +51,6 @@ struct AdjustAmountView: View {
 
     private var note: String {
         switch kind {
-        case .balance: L("Selisihnya dicatat sebagai transaksi Penyesuaian saldo.")
         case .limit: L("Limit baru berlaku untuk perhitungan sisa limit.")
         case .billed: L("Nominal tagihan yang sudah dicetak bank. Jatuh tempo tetap sama.")
         case .running: L("Pemakaian sejak cut-off terakhir. Baru ditagih di cut-off berikutnya.")
@@ -125,8 +123,6 @@ struct AdjustAmountView: View {
 
             VStack(spacing: 6) {
                 switch kind {
-                case .balance:
-                    row(L("Saldo"), "\(rp(current)) → \(rp(amount))")
                 case .limit:
                     row(L("Limit kredit"), "\(rp(current)) → \(rp(amount))")
                 case .billed, .running:
