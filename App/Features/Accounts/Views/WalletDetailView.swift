@@ -17,6 +17,10 @@ struct WalletDetailView: View {
     let statement: CreditStatement?
     let canMove: Bool
     let isBalanceVisible: Bool
+    /// 0 while the card is in its stack, 1 when the page is open.
+    let pull: CGFloat
+    /// The card's place in the list, from the top of the page.
+    let origin: CardOrigin
     let onRefresh: () async -> Void
     let onAction: (WalletDetailAction) -> Void
 
@@ -29,6 +33,10 @@ struct WalletDetailView: View {
     /// The first digit replaces the old balance.
     @State private var isFresh = true
     @FocusState private var nameFocused: Bool
+    @State private var scroll = Scroll()
+
+    /// Kept outside view state so scrolling doesn't re-render the page.
+    private final class Scroll { var y: CGFloat = 0 }
 
     private var account: Account { draft.current.applied(to: stored, from: draft.saved) }
 
@@ -38,7 +46,9 @@ struct WalletDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                WalletFace(account: account, isMain: draft.current.isDefault, isBalanceVisible: isBalanceVisible || isTyping, isTyping: isTyping, onAmount: editAmount)
+                WalletFace(pull: pull, origin: cardOrigin, account: account, isMain: draft.current.isDefault, statement: statement,
+                           isBalanceVisible: isBalanceVisible || isTyping, isTyping: isTyping, onAmount: editAmount)
+                    .zIndex(1)
                     .padding(.top, Self.cardTop)
                 if let sentence {
                     sentence
@@ -46,18 +56,22 @@ struct WalletDetailView: View {
                         .foregroundStyle(Color.appTextSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 18)
+                        .pullRise(pull, index: 0)
                 }
-                if let chart { chart.padding(.top, 28) }
+                if let chart { chart.padding(.top, 28).pullRise(pull, index: 1) }
                 if !isTyping { rows.padding(.top, 16) }
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 24)
         }
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { [scroll] _, y in scroll.y = y }
         .refreshable { await runRefresh { await onRefresh() } }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.always)
         .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
+        .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar.pullFade(pull, from: 0.55, to: 1) }
+        // the list has left the screen by then
+        .background { Color.appBackground.ignoresSafeArea().pullFade(pull, from: 0.7, to: 0.72) }
         .animation(.settle(0.35), value: draft.isDirty)
         .animation(.settle(0.3), value: nameFocused)
         .fillsBehindKeyboard()
@@ -76,6 +90,12 @@ struct WalletDetailView: View {
                                  edit: $draft.current, isBalanceVisible: isBalanceVisible)
             }
         }
+    }
+
+    private var cardOrigin: CardOrigin {
+        var origin = origin
+        origin.y -= Self.cardTop - scroll.y
+        return origin
     }
 
     // MARK: Amount
@@ -136,29 +156,35 @@ struct WalletDetailView: View {
 
     private var rows: some View {
         VStack(alignment: .leading, spacing: 0) {
-            nameRow
-            if account.type == .cash || account.isInvestment {
-                row(L("Warna"), WalletColorSheet.name(account.color), action: { sheet = .color }) {
-                    Circle().fill(account.walletColor).frame(width: 24, height: 24)
-                }
+            Group(subviews: rowList) { rows in
+                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in row.pullRise(pull, index: index + 2) }
             }
-            if account.isCreditCard {
-                billRow
-                row("calendar", L("Limit dan tanggal"), limitsText) { sheet = .limits }
+        }
+    }
+
+    @ViewBuilder private var rowList: some View {
+        nameRow
+        if account.type == .cash || account.isInvestment {
+            row(L("Warna"), WalletColorSheet.name(account.color), action: { sheet = .color }) {
+                Circle().fill(account.walletColor).frame(width: 24, height: 24)
             }
-            if account.isInvestment {
-                let updated = InvestmentSummary(account: account, transactions: transactions).lastUpdated
-                row("arrow.triangle.2.circlepath", L("Perbarui nilai"), updated.map { L("Terakhir %@", InvestmentUI.daysAgo($0)) }) { onAction(.updateValue) }
-            }
-            if let last = transactions.first {
-                row("clock.arrow.circlepath", L("Riwayat"), L("Terakhir %@", TransactionDates.dayShort(last.date))) { sheet = .history }
-            }
-            if account.type != .cash, !account.isInvestment {
-                row("repeat", L("Tagihan berulang"), subscriptionsText) { onAction(.subscriptions) }
-            }
-            if canMove {
-                row("arrow.right.square", L("Pindahkan ke Workspace"), nil) { onAction(.move) }
-            }
+        }
+        if account.isCreditCard {
+            billRow
+            row("calendar", L("Limit dan tanggal"), limitsText) { sheet = .limits }
+        }
+        if account.isInvestment {
+            let updated = InvestmentSummary(account: account, transactions: transactions).lastUpdated
+            row("arrow.triangle.2.circlepath", L("Perbarui nilai"), updated.map { L("Terakhir %@", InvestmentUI.daysAgo($0)) }) { onAction(.updateValue) }
+        }
+        if let last = transactions.first {
+            row("clock.arrow.circlepath", L("Riwayat"), L("Terakhir %@", TransactionDates.dayShort(last.date))) { sheet = .history }
+        }
+        if account.type != .cash, !account.isInvestment {
+            row("repeat", L("Tagihan berulang"), subscriptionsText) { onAction(.subscriptions) }
+        }
+        if canMove {
+            row("arrow.right.square", L("Pindahkan ke Workspace"), nil) { onAction(.move) }
         }
     }
 
@@ -295,15 +321,24 @@ struct DefaultWalletStar: View {
 
 // MARK: - Card
 
-/// The wallet's card on its page: logo and name where `WalletStrip` has them, and the amount.
-struct WalletFace: View {
+/// The wallet's card on its page: logo and name where `WalletStrip` has them, and the amount. At `pull` 0 it is exactly the
+/// strip it stands in for, bitten by the card in front of it.
+struct WalletFace: View, @MainActor Animatable {
     static let height: CGFloat = 150
 
+    var pull: CGFloat = 1
+    var origin = CardOrigin()
     let account: Account
     let isMain: Bool
+    let statement: CreditStatement?
     let isBalanceVisible: Bool
     var isTyping = false
     let onAmount: () -> Void
+
+    var animatableData: CGFloat {
+        get { pull }
+        set { pull = newValue }
+    }
 
     private var caption: String {
         if account.isInvestment { return L("Nilai saat ini") }
@@ -313,16 +348,34 @@ struct WalletFace: View {
     }
 
     var body: some View {
+        let lift = WalletPull.first.value(at: WalletPull.share(pull, 0, WalletPull.lifted))
+        // the card in front starts 1.5 higher, with its outline
+        let bite = origin.bite + 1.5
+        let outline = CardOutline(edge: -bite + (WalletStrip.radius + bite) * lift)
         ZStack(alignment: .topLeading) {
-            DefaultWalletTag()
-                .padding(.leading, 22)
-                .offset(y: isMain ? -DefaultWalletTag.rise : 1)
-                .animation(.timingCurve(0.2, 1.3, 0.4, 1, duration: 0.42), value: isMain)
-            WalletStrip(account: account, isMain: isMain, statement: nil, isBalanceVisible: isBalanceVisible, height: Self.height, isNameOnly: true)
-                .clipShape(RoundedRectangle(cornerRadius: WalletStrip.radius))
-                .overlay(alignment: .bottomLeading) { amount }
+            // a tag that is only hidden would show under a card that is still a thin strip
+            if isMain || pull == 1 {
+                DefaultWalletTag()
+                    .frame(height: DefaultWalletTag.rise + 4, alignment: .top).clipped()
+                    .padding(.leading, 22)
+                    .offset(y: isMain ? -DefaultWalletTag.rise : 1)
+                    .animation(.timingCurve(0.2, 1.3, 0.4, 1, duration: 0.42), value: isMain)
+            }
+            WalletStrip(account: account, isMain: isMain, statement: statement, isBalanceVisible: isBalanceVisible, height: Self.height,
+                        extras: WalletPull.share(pull, 0.25, 0))
+                .frame(height: WalletPull.height(pull, from: origin.height - 1.5, to: Self.height), alignment: .top)
+                .overlay(alignment: .bottomLeading) { amount.opacity(WalletPull.share(pull, 0.38, 0.75)) }
+                .clipShape(outline)
+                .background {
+                    // only over the card behind it, not over the one in front
+                    outline.stroke(Color.appBackground, lineWidth: 3).mask(Rectangle().padding(.horizontal, -2).padding(.top, -2)).opacity(1 - lift)
+                    outline.fill(account.walletColor)
+                }
+                .scaleEffect(origin.scale + (1 - origin.scale) * lift, anchor: .top)
+                .opacity(origin.isShown ? 1 : lift)
         }
-        .frame(height: Self.height)
+        .offset(y: WalletPull.y(pull, from: origin.y))
+        .frame(height: Self.height, alignment: .top)
     }
 
     private var amount: some View {

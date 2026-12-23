@@ -65,7 +65,11 @@ struct WalletEdit: Equatable {
 final class WalletDraft {
     private(set) var saved: WalletEdit
     var current: WalletEdit
-    var isSaving = false
+    /// The wallet as it was when Simpan was tapped. The page shows it until everything is stored, so a change is never
+    /// counted twice while the reload comes in.
+    var saving: Account?
+
+    var isSaving: Bool { saving != nil }
 
     var isDirty: Bool { current != saved }
 

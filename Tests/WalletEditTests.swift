@@ -39,7 +39,7 @@ final class WalletEditTests: XCTestCase {
     @MainActor func testDraftIgnoresReloadsWhileSaving() {
         let draft = WalletDraft(WalletEdit(wallet(balance: 100)))
         draft.current.balance = 150
-        draft.isSaving = true
+        draft.saving = wallet(balance: 100)
         draft.follow(WalletEdit(wallet(balance: 150)))
         XCTAssertTrue(draft.isDirty)
         draft.markSaved(draft.current)

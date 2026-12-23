@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// Dompet: one card stack per wallet type (design 6c). Tap any card to open its detail like
-/// design 5a (the card lifts to the top, every other card drops into a pile at the bottom);
-/// tap a group title to fan its stack out or close it.
+/// Dompet: one stack of cards per wallet type, each in its pocket. Tapping a card pulls it out of its stack while the rest
+/// falls away, and it becomes the wallet's page; tapping a pocket pushes its cards in or lets them out.
 struct AccountListView: View {
     @EnvironmentObject var authViewModel: AuthViewModel
     @StateObject private var viewModel: AccountListViewModel
@@ -46,6 +45,8 @@ struct AccountListView: View {
     private enum SaveError { case nameTaken, failed }
     /// Goes to true as its page opens and to false as it starts to close.
     @State private var isPageUp = false
+    /// The clock of `WalletPull`: 0 in the list, 1 with the page open.
+    @State private var pull: CGFloat = 0
     @State private var deleting: Account?
     @State private var stackTops = StackTops()
     /// Perbarui nilai for an investment wallet.
@@ -101,11 +102,12 @@ struct AccountListView: View {
                     } else {
                         if let error = viewModel.errorMessage {
                             ErrorBanner(message: error).padding(.horizontal, 24).padding(.top, 16)
+                                .pullFade(listPull, from: 0.25, to: 0)
                         }
                         if groups.isEmpty {
                             emptyState.padding(.top, 120)
                         } else {
-                            hero
+                            hero.pullFade(listPull, from: 0.25, to: 0)
                         }
                         ForEach(groups) { group in
                             groupSection(group)
@@ -128,6 +130,7 @@ struct AccountListView: View {
             LinearGradient(colors: [.appBackground, .appBackground.opacity(0)], startPoint: .top, endPoint: .bottom)
                 .frame(height: 16)
                 .opacity(isPageUp ? 0 : 1)
+                .animation(.easeOut(duration: 0.15), value: isPageUp)
                 .background(alignment: .top) { Color.appBackground.ignoresSafeArea(edges: .top).frame(height: 0) }
                 .allowsHitTesting(false)
             }
@@ -177,6 +180,7 @@ struct AccountListView: View {
                 guard let openID, !ids.contains(openID) else { return }
                 self.openID = nil
                 isPageUp = false
+                pull = 0
                 playOdometer(after: 0.3)
             }
             .task {
@@ -265,31 +269,43 @@ struct AccountListView: View {
             barButton(L("Kembali")) { if openID != nil { leavePage() } else if !path.isEmpty { path.removeLast() } } icon: { Image(systemName: "chevron.left") }
         }
         .withoutGlass()
-        if isPageUp {
-            ToolbarItem(placement: .principal) {
-                Text("Detail wallet").font(.app(17, weight: .semibold)).foregroundStyle(Color.appText).accessibilityAddTraits(.isHeader)
-            }
-            if let draft, let account = allCards.first(where: { $0.id == openID }), !account.isCreditCard, !account.isInvestment {
-                ToolbarItem(placement: .topBarTrailing) { DefaultWalletStar(draft: draft) }
-                    .withoutGlass()
-            }
-        } else {
-            ToolbarItem(placement: .topBarTrailing) {
-                HStack(spacing: 0) {
-                    if !viewModel.hasLoadedOnce || !groups.isEmpty {
-                        barButton(allClosed ? L("Buka semua") : L("Tutup semua"), action: toggleAll) {
-                            FoldIcon(isFolded: allClosed).stroke(style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
-                                .frame(width: 22, height: 22)
-                        }
-                    }
-                    barButton(L("Diarsipkan")) { path.append("archived") } icon: { Image(systemName: "archivebox") }
-                    barButton(L("Tambah dompet")) { showAddWallet = true } icon: { Image(systemName: "plus") }
-                }
-                // the actions wait until the wallets are in
-                .disabled(!viewModel.hasLoadedOnce)
-            }
-            .withoutGlass()
+        ToolbarItem(placement: .principal) {
+            Text("Detail wallet").font(.app(17, weight: .semibold)).foregroundStyle(Color.appText).accessibilityAddTraits(.isHeader)
+                .opacity(isPageUp ? 1 : 0)
+                .animation(pageBarFade, value: isPageUp)
+                .accessibilityHidden(!isPageUp)
         }
+        ToolbarItem(placement: .topBarTrailing) {
+            ZStack(alignment: .trailing) {
+                if isPageUp {
+                    if let draft, let account = allCards.first(where: { $0.id == openID }), !account.isCreditCard, !account.isInvestment {
+                        DefaultWalletStar(draft: draft).transition(.opacity)
+                    }
+                } else {
+                    listActions.transition(.opacity)
+                }
+            }
+            .animation(pageBarFade, value: isPageUp)
+        }
+        .withoutGlass()
+    }
+
+    /// The page's title and star wait for the card.
+    private var pageBarFade: Animation { isPageUp && !reduceMotion ? .easeOut(duration: 0.25).delay(0.33) : .easeOut(duration: 0.15) }
+
+    private var listActions: some View {
+        HStack(spacing: 0) {
+            if !viewModel.hasLoadedOnce || !groups.isEmpty {
+                barButton(allClosed ? L("Buka semua") : L("Tutup semua"), action: toggleAll) {
+                    FoldIcon(isFolded: allClosed).stroke(style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+                        .frame(width: 22, height: 22)
+                }
+            }
+            barButton(L("Diarsipkan")) { path.append("archived") } icon: { Image(systemName: "archivebox") }
+            barButton(L("Tambah dompet")) { showAddWallet = true } icon: { Image(systemName: "plus") }
+        }
+        // the actions wait until the wallets are in
+        .disabled(!viewModel.hasLoadedOnce)
     }
 
     private func barButton(_ label: String, action: @escaping () -> Void, @ViewBuilder icon: () -> some View) -> some View {
@@ -429,12 +445,15 @@ struct AccountListView: View {
     private func groupSection(_ group: WalletGroup) -> some View {
         let isOpen = !closedTypes.contains(group.type)
         return WalletStack(type: group.type, accounts: group.accounts, mainID: mainWalletID, isOpen: isOpen, isBalanceVisible: isBalanceVisible,
-                    liftedID: openID,
+                    liftedID: reduceMotion ? nil : openID,
                     statement: { viewModel.statement(for: $0, transactions: accountTransactions[$0.id] ?? []) },
                     onToggle: { toggle(group) }, onOpen: { openPage($0) })
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).minY } action: { [stackTops] top in
                 stackTops.values[group.type] = top
             }
+            .pullFall(listPull)
+            // a stack above the screen would cross it on its way down
+            .opacity(openID != nil && !reduceMotion && isAboveScreen(group) ? 0 : 1)
             .padding(.horizontal, 24)
             // the default wallet's label stands out above its card
             .padding(.top, group.accounts.first?.id == mainWalletID ? 32 : 18)
@@ -476,13 +495,33 @@ struct AccountListView: View {
     /// All active cards in page order.
     private var allCards: [Account] { groups.flatMap(\.accounts) }
 
+    /// With Reduce Motion the page fades over a list that stays as it is.
+    private var listPull: CGFloat { reduceMotion ? 0 : pull }
+
+    private func isAboveScreen(_ group: WalletGroup) -> Bool {
+        let height = StackPlace.pocketTop(count: group.accounts.count, isOpen: !closedTypes.contains(group.type)) + StackPlace.pocketHeight
+        return (stackTops.values[group.type] ?? 0) + height < 0
+    }
+
     private func openPage(_ account: Account, animated: Bool = true) {
         guard openID == nil else { return }
         draft = WalletDraft(edit(of: account))
-        withAnimation(animated ? .easeOut(duration: 0.2) : nil) {
-            openID = account.id
-            isPageUp = true
-        }
+        isPageUp = true
+        // a page that travels starts from its stack once it is on screen
+        pull = animated && !reduceMotion ? 0 : 1
+        withAnimation(animated && reduceMotion ? .easeOut(duration: 0.2) : nil) { openID = account.id }
+    }
+
+    /// Where the open wallet's card belongs in the list right now; a new default wallet has moved to the front.
+    private func origin(of account: Account) -> CardOrigin {
+        guard let group = groups.first(where: { $0.type == account.type }),
+              let index = group.accounts.firstIndex(where: { $0.id == account.id }) else { return CardOrigin() }
+        let isOpen = !closedTypes.contains(group.type)
+        let place = StackPlace(index: index, count: group.accounts.count, leadsWithMain: group.accounts.first?.id == mainWalletID, isOpen: isOpen)
+        return CardOrigin(y: (stackTops.values[group.type] ?? 0) + place.y, scale: place.scale, isShown: place.isShown,
+                          height: isOpen ? StackPlace.strip : StackPlace.peek,
+                          // the pocket's corner is smaller than a card's; in a closed stack the card in front is wider
+                          bite: index == group.accounts.count - 1 ? 14 : isOpen ? WalletStrip.radius : 2.5)
     }
 
     private func edit(of account: Account) -> WalletEdit {
@@ -498,43 +537,52 @@ struct AccountListView: View {
 
     private func closePage() {
         guard isPageUp else { return }
-        withAnimation(.easeOut(duration: 0.2)) {
-            isPageUp = false
-            openID = nil
+        isPageUp = false
+        guard !reduceMotion else {
+            withAnimation(.easeOut(duration: 0.2)) { openID = nil }
+            playOdometer(after: 0.1)
+            return
         }
-        playOdometer(after: 0.3)
+        withAnimation(.linear(duration: WalletPull.duration)) { pull = 0 } completion: {
+            if !isPageUp { openID = nil }
+        }
+        playOdometer(after: 0.45)
     }
 
     @ViewBuilder private func page(_ account: Account) -> some View {
         if let draft {
-        let transactions = accountTransactions[account.id] ?? []
-        WalletDetailView(
-            stored: account, draft: draft, transactions: transactions,
-            subscriptions: viewModel.subscriptions.filter { $0.accountId == account.id }, categories: categories, accounts: viewModel.accounts,
-            statement: viewModel.statement(for: account, transactions: transactions), 
-            canMove: !account.isCreditCard && !moveTargets.isEmpty, isBalanceVisible: isBalanceVisible,
-            onRefresh: refreshWallets) { action in
-                switch action {
-                case .save: save(draft, on: account)
-                case .pay: payCard = account
-                case .recordPayment: recordCard = account
-                case .subscriptions: path.append(WalletSubscriptionsRoute(account: account))
-                case .move: moving = account
-                case .updateValue: updatingValue = account
-                case .archive: archiving = account
-                case .delete: deleting = account
+            let transactions = accountTransactions[account.id] ?? []
+            WalletDetailView(
+                stored: draft.saving ?? account, draft: draft, transactions: transactions,
+                subscriptions: viewModel.subscriptions.filter { $0.accountId == account.id }, categories: categories, accounts: viewModel.accounts,
+                statement: viewModel.statement(for: account, transactions: transactions),
+                canMove: !account.isCreditCard && !moveTargets.isEmpty, isBalanceVisible: isBalanceVisible,
+                pull: pull, origin: origin(of: account), onRefresh: refreshWallets) { action in
+                    switch action {
+                    case .save: save(draft, on: account)
+                    case .pay: payCard = account
+                    case .recordPayment: recordCard = account
+                    case .subscriptions: path.append(WalletSubscriptionsRoute(account: account))
+                    case .move: moving = account
+                    case .updateValue: updatingValue = account
+                    case .archive: archiving = account
+                    case .delete: deleting = account
+                    }
                 }
-            }
-            .background(Color.appBackground)
-            // its own strip beside the rows, so a swipe back never presses one
-            .overlay(alignment: .leading) {
-                Color.clear.frame(width: 20).contentShape(Rectangle())
-                    .gesture(DragGesture(minimumDistance: 20).onEnded { value in
-                        if value.translation.width > 70, abs(value.translation.height) < 80 { leavePage() }
-                    })
-            }
-            .onChange(of: edit(of: account)) { _, new in draft.follow(new) }
-            .transition(.opacity)
+                .allowsHitTesting(pull == 1)
+                // its own strip beside the rows, so a swipe back never presses one
+                .overlay(alignment: .leading) {
+                    Color.clear.frame(width: 20).contentShape(Rectangle())
+                        .gesture(DragGesture(minimumDistance: 20).onEnded { value in
+                            if value.translation.width > 70, abs(value.translation.height) < 80 { leavePage() }
+                        })
+                }
+                .onChange(of: edit(of: account)) { _, new in draft.follow(new) }
+                .onAppear {
+                    guard isPageUp, pull < 1 else { return }
+                    withAnimation(.linear(duration: WalletPull.duration)) { pull = 1 }
+                }
+                .transition(.opacity)
         }
     }
 
@@ -590,9 +638,15 @@ struct AccountListView: View {
         draft.current.name = draft.current.trimmedName
         let edit = draft.current, saved = draft.saved
         guard !viewModel.isNameTaken(edit.name, type: account.type, excluding: account.id) else { saveError = .nameTaken; return }
-        draft.isSaving = true
+        draft.saving = account
         Task {
-            defer { draft.isSaving = false }
+            // what is stored by now, then whatever changed underneath meanwhile
+            var stored = saved
+            defer {
+                draft.saving = nil
+                draft.markSaved(stored)
+                if let account = viewModel.accounts.first(where: { $0.id == account.id }) { draft.follow(self.edit(of: account)) }
+            }
             var rest = edit
             rest.isDefault = saved.isDefault
             if rest != saved {
@@ -604,13 +658,13 @@ struct AccountListView: View {
                     statementDay: isCard ? edit.statementDay : nil, color: edit.color, cardNetwork: account.networkId,
                     billedDelta: Double(edit.billed - saved.billed), runningDelta: Double(edit.running - saved.running))
                 else { saveError = .failed; return }
-                draft.markSaved(rest)
+                stored = rest
             }
             if edit.isDefault != saved.isDefault {
                 await viewModel.setDefaultAccount(id: account.id, userId: userId)
                 NotificationCenter.default.post(name: .dataDidChange, object: nil)
                 guard viewModel.accounts.first(where: { $0.id == account.id })?.isDefault == true else { saveError = .failed; return }
-                draft.markSaved(edit)
+                stored = edit
             }
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             ToastCenter.shared.show(L("Perubahan disimpan"), icon: .success)
@@ -752,8 +806,6 @@ struct CardSurface: View {
     let color: Color
     let symbol: String
     var symbolTilted = false
-    /// Off while the card fades in over its own strip: the shadow would show through and dim it.
-    var castsShadow = true
 
     static let sweep = LinearGradient(stops: [.init(color: .white.opacity(0.18), location: 0), .init(color: .white.opacity(0), location: 0.55)],
                                       startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -777,8 +829,8 @@ struct CardSurface: View {
                 RoundedRectangle(cornerRadius: 22)
                     .strokeBorder(LinearGradient(colors: [.white.opacity(0.22), .white.opacity(0)], startPoint: .top, endPoint: .center), lineWidth: 1)
             )
-            .shadow(color: .black.opacity(castsShadow ? 0.08 : 0), radius: 1, y: 1)
-            .shadow(color: .black.opacity(castsShadow ? 0.28 : 0), radius: 15, y: 14)
+            .shadow(color: .black.opacity(0.08), radius: 1, y: 1)
+            .shadow(color: .black.opacity(0.28), radius: 15, y: 14)
     }
 }
 
@@ -854,20 +906,11 @@ struct CardUsageBar: View {
     }
 }
 
-/// Full-size brand-coloured wallet card (design 3a).
+/// Full-size brand-coloured wallet card, on Diarsipkan.
 struct WalletCard: View {
     let account: Account
     var showsStripAmount: Bool
     var isBalanceVisible: Bool
-    /// Credit cards: the limit-usage bar, shown while the card sits in its stack.
-    var showsUsage = true
-    /// Marks the main wallet on the top strip, so it shows even inside a stack.
-    var isMain = false
-    /// Investment wallets: the gain pill on the card ("+4%", or the rupiah gain while nothing was put in).
-    var investmentPill: (symbol: String, text: String)?
-    /// Investment wallets, on the open card: label and value lines under the name.
-    var investmentFacts: [(String, String)] = []
-    var castsShadow = true
 
     private var ink: Color { account.cardInk }
 
@@ -877,30 +920,12 @@ struct WalletCard: View {
         return isBalanceVisible ? value.formattedAsCurrency() : "Rp" + hiddenAmount
     }
 
-    private func nameRow(compactBadge: Bool) -> some View {
-        HStack(spacing: 8) {
-            Text(account.name)
-                .font(.app(17, weight: .semibold))
-                .tracking(-0.2)
-                .lineLimit(1)
-                .fixedSize(horizontal: !compactBadge, vertical: false)
-            if isMain {
-                MainWalletBadge(compact: compactBadge)
-                    .transition(.scale(scale: 0.4, anchor: .leading).combined(with: .opacity))
-            }
-        }
-    }
-
     var body: some View {
-        CardSurface(color: account.walletColor, symbol: account.typeSymbol, castsShadow: castsShadow)
+        CardSurface(color: account.walletColor, symbol: account.typeSymbol)
             .overlay(alignment: .top) {
                 HStack(spacing: 12) {
                     CardLogoBox(logo: account.brandLogo, symbol: account.typeSymbol, color: account.walletColor)
-                    // The pill when it fits; on a tight strip, just the star.
-                    ViewThatFits(in: .horizontal) {
-                        nameRow(compactBadge: false)
-                        nameRow(compactBadge: true)
-                    }
+                    Text(account.name).font(.app(17, weight: .semibold)).tracking(-0.2).lineLimit(1)
                     Spacer(minLength: 8)
                     if showsStripAmount {
                         Text(amountText)
@@ -914,14 +939,12 @@ struct WalletCard: View {
                 .animation(.easeInOut(duration: 0.22), value: showsStripAmount)
                 .frame(height: 56)
                 .padding(.horizontal, 20)
-                .animation(.spring(duration: 0.45, bounce: 0.35), value: isMain)
             }
             .overlay(alignment: .bottom) {
                 VStack(spacing: 10) {
-                    if account.isCreditCard, showsUsage, let limit = account.creditLimit, limit > 0 {
+                    if account.isCreditCard, let limit = account.creditLimit, limit > 0 {
                         CardUsageBar(usedText: isBalanceVisible ? account.balance.formattedAsCurrency() : "Rp" + hiddenAmount,
                                      share: account.balance / limit, ink: ink)
-                            .transition(.opacity)
                     }
                     HStack(alignment: .bottom, spacing: 10) {
                         VStack(alignment: .leading, spacing: 2) {
@@ -957,15 +980,6 @@ struct WalletCard: View {
                                 }
                             }
                             .padding(.bottom, 3)
-                        } else if let pill = investmentPill {
-                            Label(pill.text, systemImage: pill.symbol)
-                                .font(.app(13, weight: .semibold))
-                                .monospacedDigit()
-                                .lineLimit(1)
-                                .padding(.horizontal, 11)
-                                .frame(height: 28)
-                                .background(ink.opacity(0.2), in: Capsule())
-                                .padding(.bottom, 4)
                         } else {
                             Text(account.typeLabel)
                                 .font(.app(12))
@@ -976,47 +990,10 @@ struct WalletCard: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 18)
-                .animation(.easeInOut(duration: 0.25), value: showsUsage)
             }
-            .overlay(alignment: .topLeading) {
-                if !investmentFacts.isEmpty {
-                    VStack(alignment: .leading, spacing: 4) {
-                        ForEach(Array(investmentFacts.enumerated()), id: \.offset) { _, fact in
-                            HStack(spacing: 6) {
-                                Text(fact.0).foregroundStyle(ink.opacity(0.8))
-                                Text(fact.1).fontWeight(.semibold).monospacedDigit()
-                            }
-                        }
-                    }
-                    .font(.app(13))
-                    .lineLimit(1)
-                    .padding(.horizontal, 20).padding(.top, 62)
-                    .transition(.opacity)
-                }
-            }
-            .animation(.easeInOut(duration: 0.3), value: investmentFacts.isEmpty)
             .foregroundStyle(ink)
             .contentShape(RoundedRectangle(cornerRadius: 22))
             .accessibilityElement(children: .combine)
-    }
-}
-
-/// Gold "Default" pill on the main wallet's card.
-struct MainWalletBadge: View {
-    /// Star only, for a strip with little room.
-    var compact = false
-
-    var body: some View {
-        HStack(spacing: 3) {
-            Image(systemName: "star.fill").font(.system(size: 9, weight: .bold))
-            if !compact { Text("Default").font(.app(11, weight: .semibold)) }
-        }
-        .foregroundStyle(Color(hex: "3D2E00"))
-        .padding(.horizontal, compact ? 5.5 : 7)
-        .frame(height: 20)
-        .background(Color(hex: "F5B301"), in: Capsule())
-        .fixedSize()
-        .accessibilityLabel("Dompet default")
     }
 }
 

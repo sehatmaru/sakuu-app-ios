@@ -69,7 +69,7 @@ struct WalletStack: View {
 
     private var layers: some View {
         ZStack(alignment: .top) {
-            if leadsWithMain {
+            if leadsWithMain, liftedID == nil || liftedID != mainID {
                 DefaultWalletTag()
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.leading, 22)
@@ -103,15 +103,15 @@ struct WalletStack: View {
 /// One wallet as the visible edge of its card: logo, name and amount. The next card covers the rest.
 struct WalletStrip: View {
     static let fullHeight: CGFloat = 82
-    static let radius: CGFloat = 20
+    nonisolated static let radius: CGFloat = 20
 
     let account: Account
     let isMain: Bool
     let statement: CreditStatement?
     let isBalanceVisible: Bool
     var height = fullHeight
-    /// On the wallet's own page: no note and no amount beside the name.
-    var isNameOnly = false
+    /// The note and the amounts beside the name, gone on the wallet's own page.
+    var extras: CGFloat = 1
 
     /// What needs saying about the wallet, the first that applies; most say nothing.
     static func note(for account: Account, isMain: Bool, statement: CreditStatement?) -> String? {
@@ -140,14 +140,16 @@ struct WalletStrip: View {
             CardLogoBox(logo: account.brandLogo, symbol: account.typeSymbol, color: account.walletColor,
                         size: CGSize(width: 42, height: 26), radius: 7)
             VStack(alignment: .leading, spacing: 0) {
-                Text(account.name).font(.app(16, weight: .semibold)).tracking(-0.2)
-                if !isNameOnly, let note = Self.note(for: account, isMain: isMain, statement: statement) {
-                    Text(note).font(.app(12)).foregroundStyle(account.cardInk.opacity(0.85))
+                let note = Self.note(for: account, isMain: isMain, statement: statement)
+                // down to the middle as the note goes, half of its line
+                Text(account.name).font(.app(16, weight: .semibold)).tracking(-0.2).offset(y: note == nil ? 0 : 7.5 * (1 - extras))
+                if let note {
+                    Text(note).font(.app(12)).foregroundStyle(account.cardInk.opacity(0.85)).opacity(extras)
                 }
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
-            if !isNameOnly {
+            if extras > 0 {
                 VStack(alignment: .trailing, spacing: 0) {
                     Text(Self.money(account.balance, isVisible: isBalanceVisible)).font(.app(15, weight: .semibold))
                     if let limitLeft { Text(limitLeft).font(.app(12)).foregroundStyle(account.cardInk.opacity(0.85)) }
@@ -155,6 +157,7 @@ struct WalletStrip: View {
                 .monospacedDigit()
                 .fixedSize()
                 .layoutPriority(1)
+                .opacity(extras)
             }
         }
         .foregroundStyle(account.cardInk)
