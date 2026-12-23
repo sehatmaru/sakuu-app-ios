@@ -10,6 +10,11 @@ final class ScrollShift {
     var offset: CGFloat {
         scrollView.map { max($0.contentOffset.y + $0.adjustedContentInset.top, 0) } ?? 0
     }
+
+    /// How far it can still go, 0 at the end.
+    var rest: CGFloat {
+        scrollView.map { max($0.contentSize.height + $0.adjustedContentInset.bottom - $0.bounds.height - $0.contentOffset.y, 0) } ?? 0
+    }
 }
 
 extension View {

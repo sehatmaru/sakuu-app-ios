@@ -48,6 +48,8 @@ final class WalletForm {
     private(set) var dueDay: Int?
     var isDefault = false
     var isSaving = false
+    /// The cards go back down before the page is gone.
+    var isClosing = false
     /// A pick stays in view for a moment before the next question; taps wait meanwhile.
     private(set) var isMovingOn = false
 

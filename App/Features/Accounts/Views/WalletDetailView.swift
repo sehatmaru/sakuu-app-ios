@@ -340,6 +340,8 @@ struct WalletFace: View, @MainActor Animatable {
     let statement: CreditStatement?
     let isBalanceVisible: Bool
     var isTyping = false
+    /// Its height on the page.
+    var restHeight = height
     let onAmount: () -> Void
 
     var animatableData: CGFloat {
@@ -368,9 +370,9 @@ struct WalletFace: View, @MainActor Animatable {
                     .offset(y: isMain ? -DefaultWalletTag.rise : 1)
                     .animation(.timingCurve(0.2, 1.3, 0.4, 1, duration: 0.42), value: isMain)
             }
-            WalletStrip(account: account, isMain: isMain, statement: statement, isBalanceVisible: isBalanceVisible, height: Self.height,
+            WalletStrip(account: account, isMain: isMain, statement: statement, isBalanceVisible: isBalanceVisible, height: restHeight,
                         extras: WalletPull.share(pull, 0.25, 0))
-                .frame(height: WalletPull.height(pull, from: origin.height - 1.5, to: Self.height), alignment: .top)
+                .frame(height: WalletPull.height(pull, from: origin.height - 1.5, to: restHeight), alignment: .top)
                 .overlay(alignment: .bottomLeading) { amount.opacity(WalletPull.share(pull, 0.38, 0.75)) }
                 .clipShape(outline)
                 .background {
@@ -382,7 +384,7 @@ struct WalletFace: View, @MainActor Animatable {
                 .opacity(origin.isShown ? 1 : lift)
         }
         .offset(y: WalletPull.y(pull, from: origin.y))
-        .frame(height: Self.height, alignment: .top)
+        .frame(height: restHeight, alignment: .top)
     }
 
     private var amount: some View {

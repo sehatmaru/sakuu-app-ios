@@ -3,10 +3,16 @@ import SwiftUI
 /// Tambah dompet: pick a card from the pocket, fill it in, and it goes into its stack. Every step is one question over the
 /// same card and the same green pocket, which stand on the bottom of the screen; the pocket holds what there is to answer.
 struct AddWalletView: View {
-    @Environment(\.dismiss) private var dismiss
     @Bindable var form: WalletForm
     /// True for a type the free plan can no longer add (US9); the offer shows instead of the next step.
     let isLimited: (Account.AccountType) -> Bool
+    /// The saved wallet while its card goes into its stack: `pull` runs from 1 to 0 and `origin` is its place there.
+    var landing: Account?
+    var isMain = false
+    var statement: CreditStatement?
+    var isBalanceVisible = true
+    var pull: CGFloat = 1
+    var origin = CardOrigin()
     let onSave: (NewWallet) async -> Bool
 
     @State private var plusReason: PlusReason?
@@ -97,26 +103,33 @@ struct AddWalletView: View {
     // MARK: Body
 
     var body: some View {
-        VStack(spacing: 0) {
-            topBar
-            GeometryReader { geo in
-                let bottom = geo.safeAreaInsets.bottom
-                let height = geo.size.height + bottom
-                // more than a home indicator is the keyboard
-                let places = places(height: height, keyboardTop: bottom > 100 ? geo.size.height : nil)
-                ZStack(alignment: .topLeading) {
-                    question.opacity(places.showsQuestion ? 1 : 0)
-                    ForEach(Array(Self.types.enumerated()), id: \.element.type) { index, entry in
-                        card(index: index, entry: entry, places: places, height: height)
-                    }
-                    pocket(places, room: room(in: height), height: height).zIndex(11)
+        GeometryReader { geo in
+            let bottom = geo.safeAreaInsets.bottom
+            let height = geo.size.height + bottom
+            // more than a home indicator is the keyboard
+            let places = places(height: height, keyboardTop: bottom > 100 ? geo.size.height : nil)
+            ZStack(alignment: .topLeading) {
+                question
+                    .opacity(places.showsQuestion && isUp && landing == nil ? 1 : 0)
+                    .animation(.easeOut(duration: 0.2), value: isUp)
+                    .animation(.easeOut(duration: 0.2), value: landing == nil)
+                ForEach(Array(Self.types.enumerated()), id: \.element.type) { index, entry in
+                    card(index: index, entry: entry, places: places, height: height)
                 }
-                .padding(.horizontal, 24)
+                if let landing { landingCard(landing, places: places).zIndex(9) }
+                pocket(places, room: room(in: height), height: height).zIndex(11)
             }
+            .padding(.horizontal, 24)
         }
-        .background { Color.appBackground.ignoresSafeArea() }
+        .background {
+            Color.appBackground.ignoresSafeArea()
+                .opacity(isUp ? 1 : 0)
+                .animation(.easeOut(duration: 0.22), value: isUp)
+                .pullFade(shownPull, from: 0.7, to: 0.72)
+        }
         .foregroundStyle(Color.appText)
         .onAppear { isUp = true }
+        .onChange(of: form.isClosing) { _, closing in if closing { isUp = false } }
         .onChange(of: form.step) { _, step in
             nameFocused = false
             // the field is on the card a moment later
@@ -124,7 +137,6 @@ struct AddWalletView: View {
         }
         .onChange(of: nameFocused) { _, focused in if !focused { form.finishTyping() } }
         .plusOffer($plusReason)
-        .toastHost()
         .alert("Gagal menyimpan dompet", isPresented: $saveFailed) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -132,21 +144,15 @@ struct AddWalletView: View {
         }
     }
 
-    private var topBar: some View {
-        ZStack {
-            WalletFormProgress(form: form)
-            HStack {
-                Button { if !form.back() { dismiss() } } label: {
-                    Image(systemName: "chevron.left").font(.system(size: 20)).frame(width: 44, height: 44).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(L("Kembali"))
-                Spacer()
-                if form.asksForDefault { WalletFormStar(form: form) }
-            }
-            .padding(.horizontal, 12)
-        }
-        .frame(height: 44)
+    private var shownPull: CGFloat { landing == nil ? 1 : pull }
+
+    /// The card as its stack draws it, under the one that was filled in: they change over before it moves.
+    private func landingCard(_ account: Account, places: Places) -> some View {
+        var origin = origin
+        origin.y -= places.card
+        return WalletFace(pull: pull, origin: origin, account: account, isMain: isMain, statement: statement,
+                          isBalanceVisible: isBalanceVisible, restHeight: places.cardHeight) {}
+            .offset(y: places.card)
     }
 
     // MARK: Question
@@ -219,8 +225,11 @@ struct AddWalletView: View {
         .accessibilityElement(children: isWaiting ? .combine : .contain)
         .accessibilityAddTraits(isWaiting ? .isButton : [])
         .accessibilityHidden(!isWaiting && !isPicked)
+        .pullFade(shownPull, from: 0.86, to: 1)
+        // what appears on the card moves with it
+        .geometryGroup()
         .offset(y: y)
-        .animation(motion(0.56, delay: Double(index) * 0.04), value: isUp)
+        .animation(isUp ? motion(0.56, delay: Double(index) * 0.04) : .easeIn(duration: 0.3), value: isUp)
         .animation(motion(0.6), value: form.type)
         .animation(motion(0.5), value: places)
         .zIndex(isPicked ? 10 : Double(index))
@@ -255,6 +264,8 @@ struct AddWalletView: View {
                 WalletFormPanel(form: form, room: room, onDone: advance)
                     .modifier(entry)
                     .id(form.step)
+                    .opacity(landing == nil ? 1 : 0)
+                    .animation(.easeOut(duration: 0.2), value: landing == nil)
                     .fixedSize(horizontal: false, vertical: true)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { panelHeight = $0 }
             }
@@ -269,8 +280,10 @@ struct AddWalletView: View {
         }
         .clipShape(shape)
         .background { ring.fill(Color.appBackground).padding(-1.5) }
-        .offset(y: isUp ? places.pocket : height + 40)
-        .animation(motion(0.56, delay: 0.2), value: isUp)
+        .geometryGroup()
+        .offset(y: isUp && landing == nil ? places.pocket : height + 40)
+        .animation(isUp ? motion(0.56, delay: 0.2) : .easeIn(duration: 0.3), value: isUp)
+        .animation(.easeIn(duration: 0.38), value: landing == nil)
         .animation(motion(0.6), value: form.type)
         .animation(motion(0.5), value: places)
     }
@@ -290,12 +303,7 @@ struct AddWalletView: View {
         Task {
             let ok = await onSave(wallet)
             form.isSaving = false
-            if ok {
-                UINotificationFeedbackGenerator().notificationOccurred(.success)
-                dismiss()
-            } else {
-                saveFailed = true
-            }
+            saveFailed = !ok
         }
     }
 }

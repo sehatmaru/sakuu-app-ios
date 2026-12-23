@@ -24,7 +24,11 @@ struct AccountListView: View {
     }
     /// Follows the eye on Beranda.
     @AppStorage("isBalanceVisible") private var isBalanceVisible = true
-    @State private var showAddWallet = false
+    /// Tambah dompet, over the list while it is open.
+    @State private var form: WalletForm?
+    /// The wallet it saved, on its way into its stack.
+    @State private var landingID: String?
+    @State private var didStartAdding = false
     @ObservedObject private var plus = PlusStore.shared
     @State private var accountTransactions: [String: [Transaction]] = [:]
     @State private var categories: [Category] = []
@@ -46,7 +50,8 @@ struct AccountListView: View {
     /// Goes to true as its page opens and to false as it starts to close.
     @State private var isPageUp = false
     /// The header's right side and title follow the page: they fade out, change while nothing shows, and fade in.
-    @State private var isBarOnPage = false
+    @State private var bar = Bar.list
+    private enum Bar { case list, wallet, form }
     @State private var isBarFading = false
     @State private var barTask: Task<Void, Never>?
     /// The clock of `WalletPull`: 0 in the list, 1 with the page open.
@@ -123,8 +128,8 @@ struct AccountListView: View {
                 .scrollShift(scrollShift, total: scrolledBack)
             }
             .scrollDisabled(openID != nil)
-            .allowsHitTesting(openID == nil)
-            .accessibilityHidden(openID != nil)
+            .allowsHitTesting(openID == nil && form == nil)
+            .accessibilityHidden(openID != nil || form != nil)
 
             if let account = allCards.first(where: { $0.id == openID }) {
                 page(account)
@@ -137,6 +142,8 @@ struct AccountListView: View {
                 .animation(.easeOut(duration: 0.15), value: isPageUp)
                 .background(alignment: .top) { Color.appBackground.ignoresSafeArea(edges: .top).frame(height: 0) }
                 .allowsHitTesting(false)
+
+            if let form { formPage(form) }
             }
             .coordinateSpace(.named(Self.space))
             .background(Color.appBackground)
@@ -147,7 +154,7 @@ struct AccountListView: View {
             // the page draws its own plain back button
             .navigationBarBackButtonHidden()
             // the edge swipe closes the open wallet instead of leaving the page
-            .background { KeepSwipeBack(isOn: openID == nil) }
+            .background { KeepSwipeBack(isOn: openID == nil && form == nil) }
             .toolbar { toolbarItems }
             .confirmDialog(isPresented: $isConfirmingDiscard, icon: "arrow.uturn.backward", destructive: true,
                            title: L("Buang perubahan?"), message: L("Perubahan yang belum disimpan akan hilang."), confirmTitle: L("Buang")) {
@@ -177,7 +184,7 @@ struct AccountListView: View {
             }
             .refreshable { await runRefresh { await refreshWallets() } }
             .onAppear {
-                if startsAdding { showAddWallet = true }
+                if startsAdding, !didStartAdding { didStartAdding = true; openForm() }
             }
             // the open wallet was deleted or archived: its page goes with it
             .onChange(of: allCards.map(\.id)) { _, ids in
@@ -185,7 +192,7 @@ struct AccountListView: View {
                 self.openID = nil
                 isPageUp = false
                 pull = 0
-                setBar(onPage: false)
+                setBar(.list)
                 playOdometer(after: 0.3)
             }
             .task {
@@ -243,23 +250,6 @@ struct AccountListView: View {
             .onChange(of: notificationRouter.pendingInvestmentId) { _, _ in openReminderTarget() }
             .onChange(of: viewModel.accounts.count) { _, _ in openReminderTarget(); openRequestedCard() }
             .onAppear { openReminderTarget(); openRequestedCard() }
-            .fullScreenCover(isPresented: $showAddWallet) {
-                if let userId = authViewModel.currentUser?.id {
-                    AddWalletView(form: WalletForm { name, type in viewModel.isNameTaken(name, type: type) },
-                                  isLimited: { FreeLimits.isWalletLimited($0, in: viewModel.accounts, isPlus: plus.isPlus) }) { wallet in
-                        let success = await viewModel.addAccount(
-                            name: wallet.name, type: wallet.type, openingBalance: wallet.balance, icon: wallet.icon,
-                            userId: userId, creditLimit: wallet.creditLimit, dueDate: wallet.dueDate,
-                            statementDay: wallet.statementDay, color: wallet.color, cardNetwork: wallet.cardNetwork,
-                            openingUnbilledUntil: wallet.openingUnbilledUntil,
-                            makeDefault: wallet.isDefault)
-                        if success {
-                            await syncAccountTransactions(userId: userId)
-                        }
-                        return success
-                    }
-                }
-            }
         }
     
         .trackScreen("wallets")
@@ -271,21 +261,33 @@ struct AccountListView: View {
     @ToolbarContentBuilder
     private var toolbarItems: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
-            barButton(L("Kembali")) { if openID != nil { leavePage() } else if !path.isEmpty { path.removeLast() } } icon: { Image(systemName: "chevron.left") }
+            barButton(L("Kembali")) { if form != nil { leaveForm() } else if openID != nil { leavePage() } else if !path.isEmpty { path.removeLast() } } icon: { Image(systemName: "chevron.left") }
         }
         .withoutGlass()
         ToolbarItem(placement: .principal) {
-            Text("Detail wallet").font(.app(17, weight: .semibold)).foregroundStyle(Color.appText).accessibilityAddTraits(.isHeader)
-                .opacity(isBarOnPage && !isBarFading ? 1 : 0)
-                .animation(.easeOut(duration: 0.15), value: isBarFading)
-                .accessibilityHidden(!isBarOnPage)
+            Group {
+                if bar == .form, let form {
+                    WalletFormProgress(form: form).transition(.identity)
+                } else {
+                    Text("Detail wallet").font(.app(17, weight: .semibold)).foregroundStyle(Color.appText).accessibilityAddTraits(.isHeader)
+                        .opacity(bar == .wallet ? 1 : 0)
+                        .accessibilityHidden(bar != .wallet)
+                        .transition(.identity)
+                }
+            }
+            .opacity(isBarFading ? 0 : 1)
+            .animation(.easeOut(duration: 0.15), value: isBarFading)
         }
         ToolbarItem(placement: .topBarTrailing) {
             Group {
-                if !isBarOnPage {
-                    listActions.transition(.identity)
-                } else if let draft, let account = allCards.first(where: { $0.id == openID }), !account.isCreditCard, !account.isInvestment {
-                    DefaultWalletStar(draft: draft).transition(.identity)
+                switch bar {
+                case .list: listActions.transition(.identity)
+                case .wallet:
+                    if let draft, let account = allCards.first(where: { $0.id == openID }), !account.isCreditCard, !account.isInvestment {
+                        DefaultWalletStar(draft: draft).transition(.identity)
+                    }
+                case .form:
+                    if let form, form.asksForDefault { WalletFormStar(form: form).transition(.identity) }
                 }
             }
             .opacity(isBarFading ? 0 : 1)
@@ -295,14 +297,14 @@ struct AccountListView: View {
     }
 
     /// On the way up the page's title waits for the card.
-    private func setBar(onPage: Bool, animated: Bool = true) {
+    private func setBar(_ next: Bar, animated: Bool = true) {
         barTask?.cancel()
-        guard animated else { (isBarOnPage, isBarFading) = (onPage, false); return }
+        guard animated else { (bar, isBarFading) = (next, false); return }
         isBarFading = true
         barTask = Task {
-            try? await Task.sleep(for: .seconds(onPage && !reduceMotion ? 0.33 : 0.15))
+            try? await Task.sleep(for: .seconds(next == .wallet && !reduceMotion ? 0.33 : 0.15))
             guard !Task.isCancelled else { return }
-            (isBarOnPage, isBarFading) = (onPage, false)
+            (bar, isBarFading) = (next, false)
         }
     }
 
@@ -315,7 +317,7 @@ struct AccountListView: View {
                 }
             }
             barButton(L("Diarsipkan")) { path.append("archived") } icon: { Image(systemName: "archivebox") }
-            barButton(L("Tambah dompet")) { showAddWallet = true } icon: { Image(systemName: "plus") }
+            barButton(L("Tambah dompet")) { openForm() } icon: { Image(systemName: "plus") }
         }
         // the actions wait until the wallets are in
         .disabled(!viewModel.hasLoadedOnce)
@@ -404,7 +406,7 @@ struct AccountListView: View {
                 .lineSpacing(3)
                 .multilineTextAlignment(.center)
                 .padding(.top, 8)
-            EmptyStateButton(title: L("Tambah dompet")) { showAddWallet = true }
+            EmptyStateButton(title: L("Tambah dompet")) { openForm() }
                 .padding(.top, 24)
         }
         .padding(.horizontal, 40)
@@ -497,9 +499,13 @@ struct AccountListView: View {
 
     private func setClosed(_ types: Set<Account.AccountType>, scrollingBack distance: CGFloat) {
         withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .timingCurve(0.22, 1.08, 0.32, 1, duration: 0.5)) {
-            closedTypes = types
+            storeClosed(types)
             scrolledBack += min(distance, scrollShift.offset)
         }
+    }
+
+    private func storeClosed(_ types: Set<Account.AccountType>) {
+        closedTypes = types
         UserDefaults.standard.set(types.map(\.rawValue).sorted().joined(separator: ","), forKey: Self.closedTypesKey)
     }
 
@@ -520,7 +526,7 @@ struct AccountListView: View {
         guard openID == nil else { return }
         draft = WalletDraft(edit(of: account))
         isPageUp = true
-        setBar(onPage: true, animated: animated)
+        setBar(.wallet, animated: animated)
         // a page that travels starts from its stack once it is on screen
         pull = animated && !reduceMotion ? 0 : 1
         withAnimation(animated && reduceMotion ? .easeOut(duration: 0.2) : nil) { openID = account.id }
@@ -552,7 +558,7 @@ struct AccountListView: View {
     private func closePage() {
         guard isPageUp else { return }
         isPageUp = false
-        setBar(onPage: false)
+        setBar(.list)
         guard !reduceMotion else {
             withAnimation(.easeOut(duration: 0.2)) { openID = nil }
             playOdometer(after: 0.1)
@@ -586,18 +592,98 @@ struct AccountListView: View {
                 }
                 .allowsHitTesting(pull == 1)
                 // its own strip beside the rows, so a swipe back never presses one
-                .overlay(alignment: .leading) {
-                    Color.clear.frame(width: 20).contentShape(Rectangle())
-                        .gesture(DragGesture(minimumDistance: 20).onEnded { value in
-                            if value.translation.width > 70, abs(value.translation.height) < 80 { leavePage() }
-                        })
-                }
+                .overlay(alignment: .leading) { swipeBack(leavePage) }
                 .onChange(of: edit(of: account)) { _, new in draft.follow(new) }
                 .onAppear {
                     guard isPageUp, pull < 1 else { return }
                     withAnimation(.linear(duration: WalletPull.duration)) { pull = 1 }
                 }
                 .transition(.opacity)
+        }
+    }
+
+    private func swipeBack(_ action: @escaping () -> Void) -> some View {
+        Color.clear.frame(width: 20).contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 20).onEnded { value in
+                if value.translation.width > 70, abs(value.translation.height) < 80 { action() }
+            })
+    }
+
+    // MARK: Tambah dompet
+
+    private func openForm() {
+        guard form == nil, openID == nil else { return }
+        setBar(.form)
+        withAnimation(reduceMotion ? .easeOut(duration: 0.2) : nil) {
+            form = WalletForm { [viewModel] name, type in viewModel.isNameTaken(name, type: type) }
+        }
+    }
+
+    /// One question back, or out of the page from the first one.
+    private func leaveForm() {
+        guard let form, landingID == nil, !form.isClosing, !form.back() else { return }
+        setBar(.list)
+        guard !reduceMotion else {
+            withAnimation(.easeOut(duration: 0.2)) { self.form = nil }
+            return
+        }
+        form.isClosing = true
+        Task {
+            try? await Task.sleep(for: .seconds(0.32))
+            self.form = nil
+        }
+    }
+
+    private func formPage(_ form: WalletForm) -> some View {
+        let landing = allCards.first { $0.id == landingID }
+        return AddWalletView(form: form, isLimited: { FreeLimits.isWalletLimited($0, in: viewModel.accounts, isPlus: plus.isPlus) },
+                             landing: landing, isMain: landingID != nil && landingID == mainWalletID,
+                             statement: landing.flatMap { viewModel.statement(for: $0, transactions: accountTransactions[$0.id] ?? []) },
+                             isBalanceVisible: isBalanceVisible, pull: pull, origin: landing.map(origin) ?? CardOrigin(), onSave: add)
+            .allowsHitTesting(landingID == nil && !form.isClosing)
+            .overlay(alignment: .leading) { swipeBack(leaveForm) }
+            .transition(.opacity)
+    }
+
+    private func add(_ wallet: NewWallet) async -> Bool {
+        guard let userId = authViewModel.currentUser?.id else { return false }
+        let success = await viewModel.addAccount(
+            name: wallet.name, type: wallet.type, openingBalance: wallet.balance, icon: wallet.icon,
+            userId: userId, creditLimit: wallet.creditLimit, dueDate: wallet.dueDate,
+            statementDay: wallet.statementDay, color: wallet.color, cardNetwork: wallet.cardNetwork,
+            openingUnbilledUntil: wallet.openingUnbilledUntil,
+            makeDefault: wallet.isDefault)
+        guard success else { return false }
+        await syncAccountTransactions(userId: userId)
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        await land(wallet)
+        return true
+    }
+
+    /// The new card goes into its stack the way an open one goes back: the page's clock, run backwards.
+    private func land(_ wallet: NewWallet) async {
+        let toast = L("%@ ditambahkan", wallet.name)
+        guard !reduceMotion, let account = allCards.first(where: { $0.type == wallet.type && $0.name.isSameWalletName(as: wallet.name) }) else {
+            setBar(.list)
+            withAnimation(.easeOut(duration: 0.2)) { form = nil }
+            ToastCenter.shared.show(toast, icon: .success)
+            return
+        }
+        // behind the page: its stack opens, and scrolls to where the card will stand
+        if closedTypes.contains(account.type) { storeClosed(closedTypes.subtracting([account.type])) }
+        draft = nil
+        openID = account.id
+        pull = 1
+        landingID = account.id
+        try? await Task.sleep(for: .seconds(0.15))
+        let y = origin(of: account).y
+        if y < 40 || y > 420 { scrolledBack += min(max(260 - y, -scrollShift.rest), scrollShift.offset) }
+        try? await Task.sleep(for: .seconds(0.23))
+        setBar(.list)
+        playOdometer(after: 0.45)
+        withAnimation(.linear(duration: WalletPull.duration)) { pull = 0 } completion: {
+            (openID, landingID, form) = (nil, nil, nil)
+            ToastCenter.shared.show(toast, icon: .success)
         }
     }
 
@@ -820,7 +906,6 @@ extension Account.AccountType {
 struct CardSurface: View {
     let color: Color
     let symbol: String
-    var symbolTilted = false
 
     static let sweep = LinearGradient(stops: [.init(color: .white.opacity(0.18), location: 0), .init(color: .white.opacity(0), location: 0.55)],
                                       startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -836,8 +921,7 @@ struct CardSurface: View {
                 Image(systemName: symbol)
                     .font(.system(size: 150, weight: .ultraLight))
                     .foregroundStyle(.white.opacity(0.08))
-                    .rotationEffect(.degrees(symbolTilted ? -8 : 0))
-                    .offset(x: symbolTilted ? -2 : 18, y: symbolTilted ? 20 : 30)
+                    .offset(x: 18, y: 30)
             }
             .clipShape(RoundedRectangle(cornerRadius: 22))
             .overlay(
