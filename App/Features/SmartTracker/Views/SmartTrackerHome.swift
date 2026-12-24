@@ -94,6 +94,7 @@ struct SmartTrackerHomeOverlay: View {
             .padding(.bottom, focused ? 8 : BottomBar.captureFloor)
             .opacity(keyboardIsUp && !focused ? 0 : 1)
             .allowsHitTesting(!keyboardIsUp || focused)
+            .accessibilityHidden(keyboardIsUp && !focused)
         }
         // fill the screen so the capsule sits at the bottom; empty areas let touches through
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)

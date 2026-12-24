@@ -93,7 +93,7 @@ struct BudgetHistoryView: View {
                         .foregroundStyle(Color.appTextSecondary)
                 }
                 SegmentBar(value: Double(days.total - days.left) / Double(max(days.total, 1)), color: .appTextTertiary, replays: false)
-                Text(L("Tinggal %lld hari", days.left))
+                Text(L("Tinggal %lld hari", days.left + 1))
                     .font(.app(13))
                     .foregroundStyle(Color.appTextSecondary)
                     .monospacedDigit()
