@@ -12887,6 +12887,16 @@
         }
       }
     },
+    "Isi yang kurang": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fill in what's missing"
+          }
+        }
+      }
+    },
     "Izin mikrofon atau pengenalan suara belum diberikan. Aktifkan di Pengaturan, atau ketik saja.": {
       "localizations": {
         "en": {
@@ -21353,16 +21363,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose a starting point for this Workspace's categories."
-          }
-        }
-      }
-    },
-    "Pilih tujuan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose where to"
           }
         }
       }

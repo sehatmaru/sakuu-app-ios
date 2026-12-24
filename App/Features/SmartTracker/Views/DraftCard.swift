@@ -73,7 +73,7 @@ extension Draft {
 // MARK: - The card
 
 /// A draft as a small Tambah transaksi: the same type tabs, amount with its pocket, one sentence, categories, wallet, date
-/// and title. Under the stitched line is where it came from; the two words at the bottom ignore it or do the next step.
+/// and title. Under the stitched line is where it came from; the buttons at the bottom ignore it or, once complete, save it.
 struct DraftCard: View, Equatable {
     /// What the card shows. Compared as a whole, so a swipe over the stack doesn't draw the cards again.
     struct Model: Equatable {
@@ -86,6 +86,8 @@ struct DraftCard: View, Equatable {
         var reread = DraftSource.Reread.none
         var isReading = false
         var isSaving = false
+        /// One of its field sheets is open.
+        var isCovered = false
         /// The title is being typed: only what helps to write it stays.
         var isTyping = false
         var isSmall = false
@@ -130,11 +132,11 @@ struct DraftCard: View, Equatable {
     var body: some View {
         DraftCardShell(isTyping: isTyping, isSmall: isSmall,
                        source: DraftSource(draft: draft, reread: model.reread, isTyping: isTyping, onOpen: onSource, onRead: onRead),
-                       left: .init(title: L("Abaikan"), action: onIgnore), right: next, isBusy: model.isSaving) {
+                       left: .init(title: L("Abaikan"), action: onIgnore), right: save, isBusy: model.isSaving, isCovered: model.isCovered) {
             VStack(alignment: .leading, spacing: 0) {
                 if !isTyping { types.frame(height: isSmall ? 42 : 44).padding(.bottom, isSmall ? 4 : 8) }
                 hero
-                Button(action: onIssues) {
+                Button(action: hasMoreToSay ? onIssues : fillNext) {
                     sentence
                         .font(.app(isSmall ? 14 : 15))
                         .foregroundStyle(Color.appTextSecondary)
@@ -146,8 +148,9 @@ struct DraftCard: View, Equatable {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .allowsHitTesting(hasMoreToSay)
-                .accessibilityRemoveTraits(hasMoreToSay ? [] : .isButton)
+                .allowsHitTesting(hasMoreToSay || isOnlyIncomplete)
+                .accessibilityRemoveTraits(hasMoreToSay || isOnlyIncomplete ? [] : .isButton)
+                .accessibilityHint(isOnlyIncomplete ? L("Isi yang kurang") : "")
                 .padding(.top, isSmall ? 2 : 4)
                 if !isTyping {
                     Group {
@@ -231,8 +234,9 @@ struct DraftCard: View, Equatable {
 
     // MARK: Sentence
 
-    /// A lone "belum diisi" is already said in full.
+    /// A lone "belum diisi" is already said in full: a tap fills it in instead.
     private var hasMoreToSay: Bool { !model.isReading && model.issues.contains { $0.kind != .incomplete } }
+    private var isOnlyIncomplete: Bool { !model.isReading && !hasMoreToSay && !draft.steps.isEmpty }
 
     private var sentence: Text {
         let issues = model.issues
@@ -345,22 +349,24 @@ struct DraftCard: View, Equatable {
         .accessibilityValue(value ?? "")
     }
 
-    // MARK: The next step
+    // MARK: Buttons
 
-    private var next: DraftCardAction {
-        let step = draft.steps.first
-        switch step {
-        case .amount: return .init(title: L("Isi nominal"), isStep: true) { onOpen(.amount) }
-        case .category:
-            return .init(title: L("Pilih kategori"), isStep: true) {
-                // a jump can't be heard
-                if UIAccessibility.isVoiceOverRunning { onOpen(.category) } else { Haptics.snap(); hop += 1 }
-            }
-        case .account: return .init(title: L("Pilih dompet"), isStep: true) { onOpen(.wallet) }
-        case .counterparty: return .init(title: L("Pilih tujuan"), isStep: true) { onOpen(.target) }
-        case nil:
-            let failed = model.issues.contains { $0.kind == .failed }
-            return .init(title: model.isSaving ? L("Menyimpan…") : failed ? L("Coba lagi") : L("Simpan"), action: onSave)
+    /// Only a complete draft can be saved.
+    private var save: DraftCardAction? {
+        guard draft.steps.isEmpty, !model.isReading else { return nil }
+        let failed = model.issues.contains { $0.kind == .failed }
+        return .init(title: model.isSaving ? L("Menyimpan…") : failed ? L("Coba lagi") : L("Simpan"), action: onSave)
+    }
+
+    /// What the sentence does when all it says is that something is missing: opens the first of them.
+    private func fillNext() {
+        switch draft.steps.first {
+        case .amount: onOpen(.amount)
+        // a jump can't be heard, and the pockets are away while typing
+        case .category: if UIAccessibility.isVoiceOverRunning || isTyping { onOpen(.category) } else { Haptics.snap(); hop += 1 }
+        case .account: onOpen(.wallet)
+        case .counterparty: onOpen(.target)
+        case nil: break
         }
     }
 }
@@ -395,19 +401,93 @@ private struct ReadingPulse: ViewModifier {
 
 struct DraftCardAction {
     let title: String
-    /// Not the end yet: an arrow follows the words.
-    var isStep = false
     let action: () -> Void
 }
 
-/// What scrolls (only when it doesn't fit), the stitched line with the source, and the two words that act.
+/// The two capsules under a card. The stitched one is always there and fills the row until there is a green one, which then
+/// grows in from the right. What is on show when the card appears is already in its place.
+private struct DraftCardButtons: View {
+    let left: DraftCardAction
+    let right: DraftCardAction?
+    let isSmall: Bool
+    let isBusy: Bool
+    /// A sheet lies over the card: a change waits until it closes, so it can be seen.
+    let isCovered: Bool
+    @State private var isSplit: Bool
+    @State private var isRightVisible: Bool
+    /// The words stay on the green one while it goes.
+    @State private var rightTitle: String
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(left: DraftCardAction, right: DraftCardAction?, isSmall: Bool, isBusy: Bool, isCovered: Bool) {
+        (self.left, self.right, self.isSmall, self.isBusy, self.isCovered) = (left, right, isSmall, isBusy, isCovered)
+        _isSplit = State(initialValue: right != nil)
+        _isRightVisible = State(initialValue: right != nil)
+        _rightTitle = State(initialValue: right?.title ?? "")
+    }
+
+    private struct Change: Equatable { let hasRight, isCovered: Bool }
+
+    var body: some View {
+        GeometryReader { geo in
+            let main = (geo.size.width - 8) * 1.7 / 2.7
+            HStack(spacing: 0) {
+                Button(action: left.action) {
+                    label(left.title, .medium, Color.appQuietAction)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .overlay {
+                            Capsule().strokeBorder(Color.appStitch.opacity(colorScheme == .dark ? 0.55 : 1), style: StrokeStyle(lineWidth: 2, dash: [7, 6]))
+                        }
+                        .contentShape(Capsule())
+                }
+                .padding(.trailing, isSplit ? 8 : 0)
+                Button { right?.action() } label: {
+                    label(right?.title ?? rightTitle, .semibold, .white)
+                        .frame(width: main)
+                        .frame(maxHeight: .infinity)
+                        .frame(width: isSplit ? main : 0)
+                        .background(Color.appPrimary)
+                        .clipShape(Capsule())
+                        .contentShape(Capsule())
+                }
+                .opacity(isRightVisible ? 1 : 0)
+                .allowsHitTesting(right != nil)
+                .accessibilityHidden(right == nil)
+            }
+        }
+        .buttonStyle(PressScaleStyle())
+        .opacity(isBusy ? 0.75 : 1)
+        .disabled(isBusy)
+        .frame(height: isSmall ? 42 : 50)
+        .padding(.horizontal, isSmall ? 12 : 14)
+        .padding(.bottom, isSmall ? 10 : 14)
+        .onChange(of: right?.title) { _, title in if let title { rightTitle = title } }
+        .onChange(of: Change(hasRight: right != nil, isCovered: isCovered)) { old, new in
+            guard !new.isCovered, new.hasRight != isSplit else { return }
+            let delay = old.isCovered ? 0.17 : 0
+            withAnimation(reduceMotion ? nil : .settle(0.38).delay(delay)) { isSplit = new.hasRight }
+            withAnimation(reduceMotion ? .easeOut(duration: 0.2).delay(delay) : .settle(0.38).delay(delay)) { isRightVisible = new.hasRight }
+        }
+    }
+
+    private func label(_ title: String, _ weight: Font.Weight, _ color: Color) -> some View {
+        Text(title).font(.app(17, weight: weight)).foregroundStyle(color)
+            .lineLimit(1).minimumScaleFactor(0.85)
+            .padding(.horizontal, 10)
+    }
+}
+
+/// What scrolls (only when it doesn't fit), the stitched line with the source, and the buttons.
 struct DraftCardShell<Content: View>: View {
     var isTyping = false
     var isSmall = false
     let source: DraftSource
     let left: DraftCardAction
-    let right: DraftCardAction
+    /// Only while there is something to do with the draft as it is.
+    let right: DraftCardAction?
     var isBusy = false
+    var isCovered = false
     @ViewBuilder let content: Content
     @State private var contentHeight: CGFloat = 0
 
@@ -426,38 +506,16 @@ struct DraftCardShell<Content: View>: View {
             .frame(maxHeight: isTyping && contentHeight > 0 ? contentHeight : .infinity)
             .layoutPriority(1)
             source
-                .frame(minHeight: isTyping ? 56 : isSmall ? 60 : 68, maxHeight: isTyping ? .infinity : isSmall ? 60 : 68, alignment: isTyping ? .top : .center)
+                .frame(minHeight: isTyping ? 56 : isSmall ? 56 : 68, maxHeight: isTyping ? .infinity : isSmall ? 56 : 68, alignment: isTyping ? .top : .center)
                 .overlay(alignment: .top) {
                     DashedLine().stroke(Color.appStitch.opacity(0.55), style: StrokeStyle(lineWidth: 2, dash: [7, 6])).frame(height: 2)
                 }
                 .padding(.horizontal, 22)
             if !isTyping {
-                HStack(spacing: 0) {
-                    button(left, isMain: false)
-                    Spacer(minLength: 12)
-                    button(right, isMain: true)
-                }
-                .padding(.horizontal, 22 - 10)
-                .frame(height: isSmall ? 44 : 46)
-                .padding(.bottom, isSmall ? 0 : 6)
-                .disabled(isBusy)
+                DraftCardButtons(left: left, right: right, isSmall: isSmall, isBusy: isBusy, isCovered: isCovered)
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 32))
-    }
-
-    private func button(_ item: DraftCardAction, isMain: Bool) -> some View {
-        Button(action: item.action) {
-            HStack(spacing: 6) {
-                Text(item.title).font(.app(16, weight: isMain ? .semibold : .medium)).lineLimit(1)
-                if item.isStep { Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)) }
-            }
-            .foregroundStyle(isMain ? Color.appPrimaryText : .appTextSecondary)
-            .padding(.horizontal, 10)
-            .frame(maxHeight: .infinity)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
     }
 }
 

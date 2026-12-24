@@ -575,7 +575,7 @@ struct DraftQueueView: View {
         let model = DraftCard.Model(draft: d, accounts: store.accounts, categories: store.categories,
                                     frequent: frequent[d.kind == .income ? .income : .expense] ?? [],
                                     issues: issues(d), reread: reread(d), isReading: rescanning.contains(d.id),
-                                    isSaving: saving.contains(d.id), isTyping: isTyping, isSmall: Self.isSmall, version: cardVersion)
+                                    isSaving: saving.contains(d.id), isCovered: sheet?.draftId == d.id, isTyping: isTyping, isSmall: Self.isSmall, version: cardVersion)
         // a swipe that starts on a button is not a tap on it
         return AnyView(DraftCard(model: model, budgets: budgets, history: history, title: nameBinding(d), titleFocused: $focusedId,
                          onOpen: { kind in if !swiping { sheet = DraftSheet(draftId: d.id, kind: kind) } },

@@ -2557,11 +2557,11 @@
   "Dihapus 1 hari lagi.": "Deleted in 1 day.",
   "%lld hal lagi": "%lld more",
   "Siap disimpan.": "Ready to save.",
-  "Pilih tujuan": "Choose where to",
   "Jatah habis": "Out of quota",
   "Tidak bisa disimpan sebelum lengkap.": "It can't be saved until it's complete.",
   "Belum ada draf yang lengkap": "No complete drafts yet",
   "Sudah ada di %1$@ %2$@, jadi tidak dicatat dua kali.": "Already in %1$@ %2$@, so it isn't recorded twice.",
   "Bukan transaksi": "Not a transaction",
-  "Dari tagihan berulang %@": "From recurring bill %@"
+  "Dari tagihan berulang %@": "From recurring bill %@",
+  "Isi yang kurang": "Fill in what's missing"
 }

@@ -40,6 +40,8 @@ extension Color {
     static let appText = Color(light: 0x111111, dark: 0xEFEFEF)
     static let appTextSecondary = Color(light: 0x6E6E73, dark: 0xA3A3A3)
     static let appTextTertiary = Color(light: 0xA1A1A6, dark: 0x787878)
+    /// Words on a stitched button.
+    static let appQuietAction = Color(light: 0x55555A, dark: 0xD0D0D0)
     static let appBody = Color(light: 0x3A3A3C, dark: 0xD1D1D6)
     /// Row separator inside lists.
     static let appSeparator = Color(light: 0xF2F2F4, dark: 0x363636)

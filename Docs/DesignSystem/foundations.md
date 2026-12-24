@@ -28,6 +28,7 @@ Semua lewat `Color.app...`. Pasangan (terang / gelap), kecuali dicatat lain.
 | `appText` | #111111 | #EFEFEF | Teks utama |
 | `appBody` | #404040 | #D1D1D6 | Teks isi panjang |
 | `appTextSecondary` | #6E6E73 | #A3A3A3 | Keterangan, subjudul |
+| `appQuietAction` | #55555A | #D0D0D0 | Teks di tombol bergaris jahitan |
 | `appTextTertiary` | #A1A1A6 | #787878 | Placeholder, chevron, penunjuk lemah |
 | `appBackground` | #FFFFFF | #191919, di sheet #2A2A2A | Latar halaman dan sheet |
 | `appCardBackground` | #FFFFFF | #2A2A2A, di sheet #363636 | Latar kartu berkelompok |
