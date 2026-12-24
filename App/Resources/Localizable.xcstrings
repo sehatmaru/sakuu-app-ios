@@ -483,6 +483,16 @@
         }
       }
     },
+    "%@ dihapus": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ deleted"
+          }
+        }
+      }
+    },
     "%@ dikeluarkan": {
       "localizations": {
         "en": {
@@ -4965,6 +4975,16 @@
         }
       }
     },
+    "Belum ada hasil": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing found yet"
+          }
+        }
+      }
+    },
     "Belum ada ingatan": {
       "localizations": {
         "en": {
@@ -9353,6 +9373,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Recorded by"
+          }
+        }
+      }
+    },
+    "Dicatat oleh %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded by %@"
           }
         }
       }
@@ -15397,6 +15427,16 @@
         }
       }
     },
+    "Kode ajak": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Referral code"
+          }
+        }
+      }
+    },
     "Kode belum bisa dibuat. Coba lagi.": {
       "localizations": {
         "en": {
@@ -18333,6 +18373,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Category name"
+          }
+        }
+      }
+    },
+    "Nama panggilan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nickname"
           }
         }
       }
@@ -23187,6 +23237,16 @@
         }
       }
     },
+    "Sebentar ya": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One moment"
+          }
+        }
+      }
+    },
     "Sebentar ya, jangan tutup Sakuu.": {
       "localizations": {
         "en": {
@@ -24977,6 +25037,16 @@
         }
       }
     },
+    "Sisa tagihan %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ left to pay"
+          }
+        }
+      }
+    },
     "Sisihkan di hari gajian": {
       "localizations": {
         "en": {
@@ -25723,6 +25793,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bill resumed"
+          }
+        }
+      }
+    },
+    "Tagihan dicatat": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bill recorded"
           }
         }
       }
@@ -26757,6 +26837,16 @@
         }
       }
     },
+    "Teman": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Friend"
+          }
+        }
+      }
+    },
     "Temanmu dapat": {
       "localizations": {
         "en": {
@@ -27057,6 +27147,16 @@
         }
       }
     },
+    "Terjadi kesalahan. Coba lagi.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something went wrong. Try again."
+          }
+        }
+      }
+    },
     "Terkunci": {
       "localizations": {
         "en": {
@@ -27153,6 +27253,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Spent %1$@ of %2$@."
+          }
+        }
+      }
+    },
+    "Terpakai %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ used"
           }
         }
       }
@@ -27803,6 +27913,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nothing is recorded until you tap Save."
+          }
+        }
+      }
+    },
+    "Tidak ada yang tersimpan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was saved"
           }
         }
       }
@@ -29305,6 +29425,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Change the budget for the current month only"
+          }
+        }
+      }
+    },
+    "Ubah di Pengaturan iPhone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change it in iPhone Settings"
           }
         }
       }

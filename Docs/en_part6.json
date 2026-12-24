@@ -2563,5 +2563,18 @@
   "Sudah ada di %1$@ %2$@, jadi tidak dicatat dua kali.": "Already in %1$@ %2$@, so it isn't recorded twice.",
   "Bukan transaksi": "Not a transaction",
   "Dari tagihan berulang %@": "From recurring bill %@",
-  "Isi yang kurang": "Fill in what's missing"
+  "Isi yang kurang": "Fill in what's missing",
+  "%@ dihapus": "%@ deleted",
+  "Belum ada hasil": "Nothing found yet",
+  "Tidak ada yang tersimpan": "Nothing was saved",
+  "Ubah di Pengaturan iPhone": "Change it in iPhone Settings",
+  "Terpakai %@": "%@ used",
+  "Sisa tagihan %@": "%@ left to pay",
+  "Sebentar ya": "One moment",
+  "Terjadi kesalahan. Coba lagi.": "Something went wrong. Try again.",
+  "Dicatat oleh %@": "Recorded by %@",
+  "Teman": "Friend",
+  "Tagihan dicatat": "Bill recorded",
+  "Nama panggilan": "Nickname",
+  "Kode ajak": "Referral code"
 }
