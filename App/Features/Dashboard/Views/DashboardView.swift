@@ -54,6 +54,7 @@ struct DashboardView: View {
         case card(String)
         case drafts
         case health
+        case statistics
         /// The detail of one expense of the running period.
         case transaction(String)
     }
@@ -287,6 +288,8 @@ struct DashboardView: View {
                             }
                         case .health:
                             HealthDetailView(health: viewModel.health).detailPage()
+                        case .statistics:
+                            StatistikView(onOpenWallets: openWalletsPage).detailPage()
                         }
                     }
             }
@@ -701,7 +704,7 @@ struct DashboardView: View {
         return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
                 SectionHeader(title: PaydayCycle.current.label())
-                NavigationLink("Statistik") { StatistikView(onOpenBudget: { selectedTab = .budget }).detailPage() }
+                NavigationLink("Statistik", value: HomeRoute.statistics)
                     .font(.app(15))
                     .foregroundStyle(Color.appPrimary)
             }

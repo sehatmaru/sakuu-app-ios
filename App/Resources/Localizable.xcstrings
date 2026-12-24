@@ -151,6 +151,26 @@
         }
       }
     },
+    "%1$@ dari %2$@ di hari yang sama periode lalu.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ from %2$@ at this point last period."
+          }
+        }
+      }
+    },
+    "%1$@ dari %2$@ di periode sebelumnya.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ from %2$@ the period before."
+          }
+        }
+      }
+    },
     "%1$@ dari %2$@.": {
       "localizations": {
         "en": {
@@ -413,16 +433,6 @@
         }
       }
     },
-    "%@ dari pengeluaran": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ of spending"
-          }
-        }
-      }
-    },
     "%@ dari total": {
       "localizations": {
         "en": {
@@ -639,16 +649,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ is hidden from every member right away and deleted for good after 7 days, with all its data. You can cancel until then."
-          }
-        }
-      }
-    },
-    "%@ lebih %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ %@"
           }
         }
       }
@@ -3205,6 +3205,16 @@
         }
       }
     },
+    "Alamat disalin": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Address copied"
+          }
+        }
+      }
+    },
     "Aman atau tidak?": {
       "localizations": {
         "en": {
@@ -3521,16 +3531,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "What would you like to record?"
-          }
-        }
-      }
-    },
-    "Apakah pengeluaranmu membaik atau memburuk.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Whether your spending is getting better or worse."
           }
         }
       }
@@ -4055,12 +4055,12 @@
         }
       }
     },
-    "Bandingkan dengan": {
+    "Bandingkan sampai 4 periode, lihat semua kategori dan dompet.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compare with"
+            "value": "Compare up to 4 periods and see every category and wallet."
           }
         }
       }
@@ -4191,6 +4191,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "New"
+          }
+        }
+      }
+    },
+    "Baru berjalan %lld hari": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld days in"
+          }
+        }
+      }
+    },
+    "Baru di periode ini": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New this period"
           }
         }
       }
@@ -4685,6 +4705,16 @@
         }
       }
     },
+    "Bedanya hanya %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only %@ apart."
+          }
+        }
+      }
+    },
     "Begitu notifikasi pertama masuk, aplikasinya muncul di sini.": {
       "localizations": {
         "en": {
@@ -4905,26 +4935,6 @@
         }
       }
     },
-    "Belum ada data di tanggal ini.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No data on this date."
-          }
-        }
-      }
-    },
-    "Belum ada data untuk dibandingkan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nothing to compare yet"
-          }
-        }
-      }
-    },
     "Belum ada dompet": {
       "localizations": {
         "en": {
@@ -5075,6 +5085,16 @@
         }
       }
     },
+    "Belum ada pembanding": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing to compare with yet"
+          }
+        }
+      }
+    },
     "Belum ada pengeluaran": {
       "localizations": {
         "en": {
@@ -5091,16 +5111,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "No spending this month yet"
-          }
-        }
-      }
-    },
-    "Belum ada pengeluaran di periode ini.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No spending this period."
           }
         }
       }
@@ -5245,16 +5255,6 @@
         }
       }
     },
-    "Belum ada transaksi di %@. Pilih periode lain.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No transactions in %@. Pick another period."
-          }
-        }
-      }
-    },
     "Belum ada transaksi di dompet ini.": {
       "localizations": {
         "en": {
@@ -5291,6 +5291,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No transactions in this period."
+          }
+        }
+      }
+    },
+    "Belum ada yang **bisa dibandingkan**.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There's **nothing to compare** yet."
           }
         }
       }
@@ -6805,16 +6815,6 @@
         }
       }
     },
-    "Budget yang hampir habis atau terlewat.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Budgets nearly used up or over."
-          }
-        }
-      }
-    },
     "Budget, preferensi kategori, dan draf tidak ikut pindah.": {
       "localizations": {
         "en": {
@@ -7077,12 +7077,32 @@
         }
       }
     },
+    "Buka alamat ini di laptop atau tablet, lalu masuk dengan akun yang sama.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open this address on a laptop or tablet, then sign in with the same account."
+          }
+        }
+      }
+    },
     "Buka dengan Sakuu Pro": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Unlock with Sakuu Pro"
+          }
+        }
+      }
+    },
+    "Buka di laptop": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open on a laptop"
           }
         }
       }
@@ -8677,6 +8697,16 @@
         }
       }
     },
+    "Dashboard web": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web dashboard"
+          }
+        }
+      }
+    },
     "Data": {
       "localizations": {
         "en": {
@@ -9183,6 +9213,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Shared"
+          }
+        }
+      }
+    },
+    "Dibanding %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compared with %@"
           }
         }
       }
@@ -10203,16 +10243,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wallets to bring"
-          }
-        }
-      }
-    },
-    "Dompet yang paling banyak dipakai.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The wallets you spend from most."
           }
         }
       }
@@ -11637,16 +11667,6 @@
         }
       }
     },
-    "Grafik total aset": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Total assets chart"
-          }
-        }
-      }
-    },
     "Grafik utang": {
       "localizations": {
         "en": {
@@ -11823,6 +11843,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Almost out"
+          }
+        }
+      }
+    },
+    "Hampir sama": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About the same"
           }
         }
       }
@@ -12467,16 +12497,6 @@
         }
       }
     },
-    "Hari dan tanggal kamu paling boros.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The days you spend the most."
-          }
-        }
-      }
-    },
     "Hari ini": {
       "localizations": {
         "en": {
@@ -12783,6 +12803,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remind me"
+          }
+        }
+      }
+    },
+    "Ini periode **pertamamu**.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is your **first period**."
           }
         }
       }
@@ -13707,6 +13737,46 @@
         }
       }
     },
+    "Kamu **%@ lebih boros** dari periode lalu.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You spent **%@ more** than last period."
+          }
+        }
+      }
+    },
+    "Kamu **%@ lebih boros** dari periode sebelumnya.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You spent **%@ more** than the period before."
+          }
+        }
+      }
+    },
+    "Kamu **%@ lebih hemat** dari periode lalu.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You spent **%@ less** than last period."
+          }
+        }
+      }
+    },
+    "Kamu **%@ lebih hemat** dari periode sebelumnya.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You spent **%@ less** than the period before."
+          }
+        }
+      }
+    },
     "Kamu Pemilik": {
       "localizations": {
         "en": {
@@ -14517,32 +14587,12 @@
         }
       }
     },
-    "Ke mana uangmu pergi.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Where your money goes."
-          }
-        }
-      }
-    },
     "Ke mana uangnya?": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Where does it go?"
-          }
-        }
-      }
-    },
-    "Kebiasaan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Habits"
           }
         }
       }
@@ -14663,6 +14713,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Out %@"
+          }
+        }
+      }
+    },
+    "Keluar %@. Perbandingannya muncul di periode berikutnya.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You spent %@. The comparison starts next period."
           }
         }
       }
@@ -15317,6 +15377,16 @@
         }
       }
     },
+    "Ketuk untuk menyalin": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to copy"
+          }
+        }
+      }
+    },
     "Ketuk ✦ lalu tulis “kopi 25rb gopay”. Sakuu yang menyusun transaksinya.": {
       "localizations": {
         "en": {
@@ -15897,6 +15967,16 @@
         }
       }
     },
+    "Lalu %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last period %@"
+          }
+        }
+      }
+    },
     "Lalu kembali ke %@": {
       "localizations": {
         "en": {
@@ -16377,6 +16457,16 @@
         }
       }
     },
+    "Lebih lengkap di web": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More on the web"
+          }
+        }
+      }
+    },
     "Lebih sedikit": {
       "localizations": {
         "en": {
@@ -16653,6 +16743,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "See where your money goes."
+          }
+        }
+      }
+    },
+    "Lihat lebih sedikit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show less"
           }
         }
       }
@@ -17023,6 +17123,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Grace period"
+          }
+        }
+      }
+    },
+    "Masih **terlalu awal**.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It's **still early**."
           }
         }
       }
@@ -18277,12 +18387,32 @@
         }
       }
     },
+    "Naik": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up"
+          }
+        }
+      }
+    },
     "Naik %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Up %@"
+          }
+        }
+      }
+    },
+    "Naik %@ dalam satu periode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up %@ in one period"
           }
         }
       }
@@ -18463,16 +18593,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Net"
-          }
-        }
-      }
-    },
-    "Net %@ %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Net %@ %@"
           }
         }
       }
@@ -19327,12 +19447,12 @@
         }
       }
     },
-    "Paling boros tiap": {
+    "Paling banyak keluar hari %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spending peaks every"
+            "value": "You spend most on %@"
           }
         }
       }
@@ -19363,6 +19483,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Most used"
+          }
+        }
+      }
+    },
+    "Paling terasa di %1$@, baru muncul, %2$@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostly from %1$@, new at %2$@."
+          }
+        }
+      }
+    },
+    "Paling terasa di %1$@, naik %2$@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostly from %1$@, up %2$@."
+          }
+        }
+      }
+    },
+    "Paling terasa di %1$@, turun %2$@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostly from %1$@, down %2$@."
           }
         }
       }
@@ -19967,12 +20117,12 @@
         }
       }
     },
-    "Pengeluaran per hari": {
+    "Pengeluaran naik": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spending per day"
+            "value": "Spending up"
           }
         }
       }
@@ -20047,12 +20197,42 @@
         }
       }
     },
+    "Pengeluaran turun": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spending down"
+          }
+        }
+      }
+    },
     "Pengeluaranmu %lld%% lebih besar dari pemasukan %lld bulan terakhir.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Your spending was %lld%% higher than your income over the last %lld months."
+          }
+        }
+      }
+    },
+    "Pengeluaranmu **hampir sama** dengan periode lalu.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You spent **about the same** as last period."
+          }
+        }
+      }
+    },
+    "Pengeluaranmu **hampir sama** dengan periode sebelumnya.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You spent **about the same** as the period before."
           }
         }
       }
@@ -20243,6 +20423,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The comparison appears after one full period is on record."
+          }
+        }
+      }
+    },
+    "Perbandingannya muncul setelah beberapa hari.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The comparison appears after a few days."
           }
         }
       }
@@ -21287,16 +21477,6 @@
         }
       }
     },
-    "Pilih pembanding untuk melihat apakah kamu lebih hemat di titik yang sama.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pick a comparison to see whether you spend less at the same point."
-          }
-        }
-      }
-    },
     "Pilih pemicu": {
       "localizations": {
         "en": {
@@ -21827,12 +22007,12 @@
         }
       }
     },
-    "Rasio tabungan %@": {
+    "Rata-rata %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Savings rate %@"
+            "value": "%@ on average"
           }
         }
       }
@@ -23347,6 +23527,16 @@
         }
       }
     },
+    "Sekilas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At a glance"
+          }
+        }
+      }
+    },
     "Sel": {
       "localizations": {
         "en": {
@@ -23697,16 +23887,6 @@
         }
       }
     },
-    "Semua budget masih aman.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All budgets are still safe."
-          }
-        }
-      }
-    },
     "Semua cara mencatat berhenti. %lld draf dan %lld ingatan dihapus dari HP ini. Transaksi yang sudah tersimpan tetap aman.": {
       "localizations": {
         "en": {
@@ -23987,16 +24167,6 @@
         }
       }
     },
-    "Semua periode": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All periods"
-          }
-        }
-      }
-    },
     "Semua pilihan yang diingat dihapus. Transaksi yang sudah tersimpan tidak berubah.": {
       "localizations": {
         "en": {
@@ -24033,6 +24203,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "All your transactions, wallets, and budgets will be gone for good and can't be brought back."
+          }
+        }
+      }
+    },
+    "Semua uang di dompetmu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All the money in your wallets"
           }
         }
       }
@@ -24663,16 +24843,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "The remaining %@ incurs about %@/month in interest"
-          }
-        }
-      }
-    },
-    "Sisa %@ · %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ left · %@"
           }
         }
       }
@@ -26527,16 +26697,6 @@
         }
       }
     },
-    "Tanpa pembanding": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No comparison"
-          }
-        }
-      }
-    },
     "Tanpa pengeluaran": {
       "localizations": {
         "en": {
@@ -27597,6 +27757,16 @@
         }
       }
     },
+    "Tidak ada di periode ini": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None this period"
+          }
+        }
+      }
+    },
     "Tidak ada dompet atau transaksi yang bisa dipindah.": {
       "localizations": {
         "en": {
@@ -27723,6 +27893,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No income."
+          }
+        }
+      }
+    },
+    "Tidak ada pengeluaran di periode itu.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There was no spending in that period."
           }
         }
       }
@@ -28397,12 +28577,12 @@
         }
       }
     },
-    "Total aset": {
+    "Total aset %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Total assets"
+            "value": "Total assets %@"
           }
         }
       }
@@ -28575,16 +28755,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "All the money in your wallets, as of %@"
-          }
-        }
-      }
-    },
-    "Total uang di semua dompetmu.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All the money in your wallets."
           }
         }
       }
@@ -28999,16 +29169,6 @@
         }
       }
     },
-    "Tren pengeluaran": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spending trend"
-          }
-        }
-      }
-    },
     "Trial": {
       "localizations": {
         "en": {
@@ -29219,12 +29379,32 @@
         }
       }
     },
+    "Turun": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Down"
+          }
+        }
+      }
+    },
     "Turun %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Down %@"
+          }
+        }
+      }
+    },
+    "Turun %@ dalam satu periode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Down %@ in one period"
           }
         }
       }
@@ -29319,6 +29499,16 @@
         }
       }
     },
+    "Uang masuk": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Money in"
+          }
+        }
+      }
+    },
     "Uang masuk ke dompet": {
       "localizations": {
         "en": {
@@ -29349,12 +29539,12 @@
         }
       }
     },
-    "Uang yang masuk dan keluar.": {
+    "Uangmu ke mana": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Money coming in and going out."
+            "value": "Where your money went"
           }
         }
       }
@@ -30459,16 +30649,6 @@
         }
       }
     },
-    "boros": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "more"
-          }
-        }
-      }
-    },
     "budget per periode": {
       "localizations": {
         "en": {
@@ -30545,16 +30725,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "from %@"
-          }
-        }
-      }
-    },
-    "dari %@ di titik yang sama (hari ke-%lld).": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "than %@ at the same point (day %lld)."
           }
         }
       }
@@ -30715,16 +30885,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "days without spending"
-          }
-        }
-      }
-    },
-    "hemat": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "less"
           }
         }
       }
@@ -31021,16 +31181,6 @@
         }
       }
     },
-    "pengeluaran %@ %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "spending %@ %@"
-          }
-        }
-      }
-    },
     "per bulan": {
       "localizations": {
         "en": {
@@ -31067,16 +31217,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "average %@"
-          }
-        }
-      }
-    },
-    "rata-rata %@.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "averaging %@."
           }
         }
       }
@@ -31321,16 +31461,6 @@
         }
       }
     },
-    "tetap": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "unchanged"
-          }
-        }
-      }
-    },
     "tiap tahun": {
       "localizations": {
         "en": {
@@ -31399,16 +31529,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "version %@ (%lld)"
-          }
-        }
-      }
-    },
-    "vs %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "vs %@"
           }
         }
       }

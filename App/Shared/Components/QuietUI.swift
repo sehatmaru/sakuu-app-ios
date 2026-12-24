@@ -6,7 +6,7 @@ let hiddenAmount = "••••••"
 /// Large light-weight amount with a small "Rp" prefix; a negative value gets "−Rp".
 struct HeroAmount: View {
     /// `hero` is the Beranda total (58pt, extra light); `fitted` gets smaller from 7 and from 8 digits, to leave room beside it.
-    enum Size { case hero, large, medium, fitted }
+    enum Size { case hero, large, category, medium, fitted }
 
     let value: Double
     var size: Size = .large
@@ -22,6 +22,7 @@ struct HeroAmount: View {
         let (number, symbol, top, tracking, spacing): (CGFloat, CGFloat, CGFloat, CGFloat, CGFloat) = switch size {
         case .hero: (58, 24, 9, -2.6, 4)
         case .large: (52, 22, 8, -2, 4)
+        case .category: (46, 20, 7, -1.7, 4)
         case .medium: (40, 17, 5, -1.4, 3)
         case .fitted: !isVisible || abs(value) >= 10_000_000 ? (43, 21, 5.5, -1.7, 4)
             : abs(value) >= 1_000_000 ? (47, 21, 6.5, -1.9, 4) : (54, 21, 8.5, -2.2, 4)

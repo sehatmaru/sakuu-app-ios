@@ -16,6 +16,8 @@ enum PlusReason: Identifiable, Equatable {
 /// The legal pages the App Store asks for, in the language of the app. One base address, so moving the site is one edit.
 enum LegalLinks {
     static let base = "https://sakuu.app"
+    /// The web dashboard, for laptops and tablets only: it turns phones away.
+    static let dashboard = "https://dashboard.sakuu.app"
     private static var english: Bool { AppLanguage.code == "en" }
     static var terms: URL { URL(string: base + (english ? "/en/terms" : "/syarat"))! }
     static var privacy: URL { URL(string: base + (english ? "/en/privacy" : "/privasi"))! }

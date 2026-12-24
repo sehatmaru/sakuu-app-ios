@@ -35,7 +35,16 @@ final class ExportViewModel: ObservableObject {
     }
 
     func load(userId: String?) async {
-        guard let userId, !isReady else { return }
+        guard !isReady else { return }
+        await reload(userId: userId)
+    }
+
+    /// Transactions as the shared store has them now, before a write has reached the server.
+    func show(_ rows: [Transaction]) { transactions = rows }
+
+    /// Reads everything again, after a write. What is already on the page stays when this fails.
+    func reload(userId: String?) async {
+        guard let userId else { return }
         async let transactionsTask = TransactionStore.shared.fetchAll(userId: userId)
         async let accountsTask = SupabaseRepository.shared.fetchAccounts(userId: userId)
         async let categoriesTask = SupabaseRepository.shared.fetchCategories()
@@ -56,8 +65,8 @@ final class ExportViewModel: ObservableObject {
         } catch { failed = true }
         do { historyBudgets = try await historyTask } catch { failed = true }
         do { amountChanges = try await changesTask } catch { failed = true }
-        loadFailed = failed
-        isReady = !failed
+        loadFailed = failed && !isReady
+        isReady = isReady || !failed
     }
 
     /// The report of one payday period: flow, categories, wallets and the budgets as they were then.
