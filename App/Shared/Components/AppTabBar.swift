@@ -219,6 +219,8 @@ struct BottomBarGated<Content: View>: View {
             .offset(y: isShown || reduceMotion ? 0 : 150)
             .opacity(isShown ? 1 : 0)
             .animation(.settle(0.4), value: isShown)
+            // Reduce Motion: it leaves at once, since VoiceOver still reaches a bar that is only clear
+            .offset(y: !isShown && reduceMotion ? 400 : 0)
             .allowsHitTesting(isShown)
             .accessibilityHidden(!isShown)
     }

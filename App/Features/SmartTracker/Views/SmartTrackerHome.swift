@@ -94,7 +94,8 @@ struct SmartTrackerHomeOverlay: View {
             .padding(.bottom, focused ? 8 : BottomBar.captureFloor)
             .opacity(keyboardIsUp && !focused ? 0 : 1)
             .allowsHitTesting(!keyboardIsUp || focused)
-            .accessibilityHidden(keyboardIsUp && !focused)
+            // off the screen, not only clear: VoiceOver still reaches the bar where it stands, accessibilityHidden or not
+            .offset(y: keyboardIsUp && !focused ? 600 : 0)
         }
         // fill the screen so the capsule sits at the bottom; empty areas let touches through
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
