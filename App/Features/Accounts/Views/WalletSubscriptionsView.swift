@@ -5,6 +5,8 @@ struct WalletSubscriptionsView: View {
     let account: Account
     let subscriptions: [CardSubscription]
     let categories: [Category]
+    /// The category of every wallet's bills, one per bill.
+    let usedCategoryIds: [String]
 
     private struct Editing: Identifiable {
         let existing: CardSubscription?
@@ -16,6 +18,12 @@ struct WalletSubscriptionsView: View {
     @State private var monthOffset = 0
     /// nil shows the whole month.
     @State private var picked: Int?
+    /// The bill just added: its cell grows in once the form is gone and the bill is loaded.
+    @State private var landingID: String?
+    @State private var isFormGone = false
+    @State private var isLanded = false
+    @State private var pendingToast: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("isBalanceVisible") private var isBalanceVisible = true
     @Environment(\.dismiss) private var dismiss
 
@@ -48,26 +56,44 @@ struct WalletSubscriptionsView: View {
             }
             .withoutGlass()
         }
-        // a new bill starts at its next date, which can be in the next month
-        .onChange(of: subscriptions.map(\.id)) { old, _ in
-            guard let added = subscriptions.first(where: { !old.contains($0.id) })?.nextBillingDateAsDate, !old.isEmpty || subscriptions.count == 1 else { return }
-            let first = BillCalendar(subscriptions: []).month
-            withAnimation(.settle(0.35)) {
-                monthOffset = Calendar.current.dateComponents([.month], from: first, to: added).month ?? 0
-                picked = Calendar.current.component(.day, from: added)
-            }
-        }
         .fullScreenCover(item: $form) { form in
-            AddSubscriptionView(categories: categories, account: account, subscriptions: subscriptions,
-                                existing: form.existing, day: form.day) {
-                let message = form.existing == nil ? L("Tagihan berulang ditambahkan") : L("Perubahan disimpan")
+            AddSubscriptionView(categories: categories, account: account, subscriptions: subscriptions, usedCategoryIds: usedCategoryIds,
+                                existing: form.existing, day: form.day) { toast, added in
+                if let added { land(added) }
+                pendingToast = toast
                 Task {
                     // After the cover has slid away.
-                    try? await Task.sleep(for: .milliseconds(400))
-                    ToastCenter.shared.show(message)
+                    try? await Task.sleep(for: .milliseconds(450))
+                    isFormGone = true
+                    // a new bill's cell comes first, unless its reload is slow
+                    if added != nil { try? await Task.sleep(for: .seconds(2)) }
+                    showToast()
                 }
             }
         }
+        .onChange(of: isFormGone && subscriptions.contains { $0.id == landingID }) { _, isReady in
+            guard isReady else { return }
+            isLanded = true
+            Task {
+                try? await Task.sleep(for: .milliseconds(350))
+                showToast()
+            }
+        }
+    }
+
+    /// The whole month a new bill is first charged in, with its cell held back until the form is gone.
+    private func land(_ bill: CardSubscription) {
+        let first = BillCalendar(subscriptions: []).month
+        monthOffset = bill.nextBillingDateAsDate.flatMap { Calendar.current.dateComponents([.month], from: first, to: $0).month } ?? 0
+        picked = nil
+        (isFormGone, isLanded) = (false, false)
+        landingID = bill.id
+    }
+
+    private func showToast() {
+        guard let pendingToast else { return }
+        self.pendingToast = nil
+        ToastCenter.shared.show(pendingToast, icon: .success)
     }
 
     private func barButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
@@ -172,6 +198,7 @@ struct WalletSubscriptionsView: View {
             .contentShape(shape)
         }
         .buttonStyle(.plain)
+        .modifier(GrowIn(isHeld: bills.contains { $0.id == landingID } && !isLanded && !reduceMotion))
         .accessibilityLabel(count == 0 ? L("Tanggal %lld", day) : L("Tanggal %lld, %lld tagihan", day, count))
         .accessibilityAddTraits(isPicked ? .isSelected : [])
     }
@@ -262,5 +289,15 @@ struct WalletSubscriptionsView: View {
         }
         .frame(height: 64)
         .contentShape(Rectangle())
+    }
+}
+
+/// Half its size and unseen while held, then it springs to its own.
+private struct GrowIn: ViewModifier {
+    let isHeld: Bool
+
+    func body(content: Content) -> some View {
+        content.scaleEffect(isHeld ? 0.5 : 1).opacity(isHeld ? 0 : 1)
+            .animation(isHeld ? nil : .spring(duration: 0.4, bounce: 0.35), value: isHeld)
     }
 }

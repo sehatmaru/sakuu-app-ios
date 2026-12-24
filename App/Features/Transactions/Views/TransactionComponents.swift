@@ -315,6 +315,16 @@ enum TransactionDates {
         return dayMonth.string(from: date)
     }
 
+    /// "hari ini", "kemarin" or "9 hari lalu".
+    static func daysAgo(_ date: Date) -> String {
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: Date())).day ?? 0
+        switch days {
+        case ...0: return L("hari ini")
+        case 1: return L("kemarin")
+        default: return L("%lld hari lalu", days)
+        }
+    }
+
     /// e.g. "Senin, 28 Sep 2026 · 12.34"; the time is left out when none was recorded.
     static func long(_ date: Date, withYear: Bool = true) -> String {
         let day = (withYear ? fullWithYear : full).string(from: date)

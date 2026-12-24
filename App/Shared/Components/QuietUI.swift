@@ -410,6 +410,19 @@ struct AmountCursor: View {
     }
 }
 
+extension Binding<CGFloat> {
+    /// Shakes what is offset by it, to point at what is missing or too much. Still with Reduce Motion.
+    @MainActor func wobble() {
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        Task {
+            for x in [-10, 9, -6, 4, 0] as [CGFloat] {
+                wrappedValue = x
+                try? await Task.sleep(for: .milliseconds(60))
+            }
+        }
+    }
+}
+
 extension Text {
     /// `format` with its %1$@, %2$@ … filled in; the strong ones stand out. A translation may put them in another order.
     static func filling(_ format: String, _ parts: (text: String, isStrong: Bool)..., strong: Color = .appText) -> Text {

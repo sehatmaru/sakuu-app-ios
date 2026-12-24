@@ -121,12 +121,42 @@
         }
       }
     },
+    "%1$@ %2$@. Lebih %3$@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@. Over by %3$@."
+          }
+        }
+      }
+    },
     "%1$@ atau %2$@ dari modal %3$@.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%1$@, or %2$@ of the %3$@ invested."
+          }
+        }
+      }
+    },
+    "%1$@ berarti rugi seluruh modal %2$@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ means losing all %2$@ you put in."
+          }
+        }
+      }
+    },
+    "%1$@ dari %2$@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ from %2$@."
           }
         }
       }
@@ -161,6 +191,16 @@
         }
       }
     },
+    "%1$@, %2$@, dibaca AI": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@, read by AI"
+          }
+        }
+      }
+    },
     "%1$@, %2$lld dompet, %3$@": {
       "localizations": {
         "en": {
@@ -179,6 +219,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%1$@, lebih %2$@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, by %2$@."
           }
         }
       }
@@ -289,6 +339,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ will be deleted. The wallets you made and all their transactions move to your Personal Workspace. Other members' wallets stay there."
+          }
+        }
+      }
+    },
+    "%@ belum diisi.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ still missing."
           }
         }
       }
@@ -859,16 +919,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ · Only the Owner can change this"
-          }
-        }
-      }
-    },
-    "%@ · Investasi": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · Investment"
           }
         }
       }
@@ -1491,6 +1541,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld incomplete drafts stay in the list so you can check them later."
+          }
+        }
+      }
+    },
+    "%lld hal lagi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more"
           }
         }
       }
@@ -2585,12 +2645,12 @@
         }
       }
     },
-    "AI belum aktif": {
+    "AI gagal membaca. Isi sendiri atau coba lagi.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI is off"
+            "value": "AI couldn't read this. Fill it in or try again."
           }
         }
       }
@@ -2635,12 +2695,12 @@
         }
       }
     },
-    "AI tidak menemukan uang masuk atau keluar di teks ini. Sepertinya bukan transaksi.": {
+    "AI tidak menemukan uang masuk atau keluar di teks ini.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI found no money in or out in this text. It doesn't look like a transaction."
+            "value": "AI found no money in or out in this text."
           }
         }
       }
@@ -2661,26 +2721,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ignore"
-          }
-        }
-      }
-    },
-    "Abaikan (%lld)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ignore (%lld)"
-          }
-        }
-      }
-    },
-    "Abaikan draf": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ignore draft"
           }
         }
       }
@@ -3345,16 +3385,6 @@
         }
       }
     },
-    "Angka berdasarkan pembaruanmu, bukan harga pasar": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Figures are based on your updates, not market prices"
-          }
-        }
-      }
-    },
     "Angka contoh sampai server siap.": {
       "localizations": {
         "en": {
@@ -3675,16 +3705,6 @@
         }
       }
     },
-    "Atur cicilan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Set installment"
-          }
-        }
-      }
-    },
     "Atur nanti": {
       "localizations": {
         "en": {
@@ -3791,6 +3811,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "BCA, GoPay, and more become drafts. Needs Shortcuts on iOS 27+"
+          }
+        }
+      }
+    },
+    "Baca AI": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read with AI"
           }
         }
       }
@@ -4695,16 +4725,6 @@
         }
       }
     },
-    "Belanja setelah tanggal ini masuk ke tagihan bulan berikutnya.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Purchases after this date go on next month's bill."
-          }
-        }
-      }
-    },
     "Belanja setelahnya masuk bulan depan.": {
       "localizations": {
         "en": {
@@ -4931,6 +4951,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No wallet to pay with"
+          }
+        }
+      }
+    },
+    "Belum ada draf yang lengkap": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No complete drafts yet"
           }
         }
       }
@@ -6341,16 +6371,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Create new"
-          }
-        }
-      }
-    },
-    "Buat berulang": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Set recurring"
           }
         }
       }
@@ -7987,16 +8007,6 @@
         }
       }
     },
-    "Cicilan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installment"
-          }
-        }
-      }
-    },
     "Cicilan %@/bln": {
       "localizations": {
         "en": {
@@ -8233,16 +8243,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Try the reminder"
-          }
-        }
-      }
-    },
-    "Contoh: Netflix": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "e.g. Netflix"
           }
         }
       }
@@ -9237,16 +9237,6 @@
         }
       }
     },
-    "Dibuang otomatis": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Discarded automatically"
-          }
-        }
-      }
-    },
     "Dibuang otomatis dalam %lld hari": {
       "localizations": {
         "en": {
@@ -9367,16 +9357,6 @@
         }
       }
     },
-    "Dicatat otomatis saat kamu buka Sakuu di tanggal ini.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recorded automatically when you open Sakuu on this date."
-          }
-        }
-      }
-    },
     "Dicatat otomatis sebagai pengeluaran di tanggalnya.": {
       "localizations": {
         "en": {
@@ -9397,12 +9377,32 @@
         }
       }
     },
-    "Dicatat sebagai penyesuaian nilai": {
+    "Dicatat sendiri dari %1$@ tiap tanggal %2$lld.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recorded as a value adjustment"
+            "value": "Recorded on its own from %1$@ on day %2$lld."
+          }
+        }
+      }
+    },
+    "Dicatat sendiri dari %1$@. Total jadi %2$@ sebulan.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded on its own from %1$@. The total becomes %2$@ a month."
+          }
+        }
+      }
+    },
+    "Dicatat sendiri dari %@ tiap tahun.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded on its own from %@ every year."
           }
         }
       }
@@ -9413,6 +9413,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Changed"
+          }
+        }
+      }
+    },
+    "Dihapus %lld hari lagi.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted in %lld days."
+          }
+        }
+      }
+    },
+    "Dihapus 1 hari lagi.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted in 1 day."
           }
         }
       }
@@ -9573,6 +9593,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Paused"
+          }
+        }
+      }
+    },
+    "Dijeda.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paused."
           }
         }
       }
@@ -9787,32 +9817,12 @@
         }
       }
     },
-    "Ditagih ke %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Billed to %@"
-          }
-        }
-      }
-    },
     "Ditagih tiap bulan": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Billed monthly"
-          }
-        }
-      }
-    },
-    "Ditagih tiap bulan di tanggal yang sama, dan dicatat otomatis saat kamu buka Sakuu di tanggal itu. Titik = sudah ada tagihan.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Billed every month on the same date, and recorded automatically when you open Sakuu on that date. A dot = already billed."
           }
         }
       }
@@ -11417,16 +11427,6 @@
         }
       }
     },
-    "Gambar tidak ditemukan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Image not found"
-          }
-        }
-      }
-    },
     "Gambarnya tidak terbaca. Coba foto ulang atau pilih gambar yang lebih jelas.": {
       "localizations": {
         "en": {
@@ -11533,36 +11533,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chart"
-          }
-        }
-      }
-    },
-    "Grafik belum tersedia": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chart not available yet"
-          }
-        }
-      }
-    },
-    "Grafik disembunyikan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chart hidden"
-          }
-        }
-      }
-    },
-    "Grafik muncul setelah ada 2 titik data. Isi lewat Perbarui nilai, setor, atau tarik.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chart appears once there are 2 data points. Add them with Update value, deposit or withdraw."
           }
         }
       }
@@ -12257,16 +12227,6 @@
         }
       }
     },
-    "Hapus judul": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clear title"
-          }
-        }
-      }
-    },
     "Hapus nama": {
       "localizations": {
         "en": {
@@ -12897,6 +12857,16 @@
         }
       }
     },
+    "Isi nominalnya dulu.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the amount first."
+          }
+        }
+      }
+    },
     "Isi notifikasi kosong. Cek variabel Isi di Shortcuts.": {
       "localizations": {
         "en": {
@@ -13123,6 +13093,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "This month's free AI help is used up. With Sakuu Pro, Sakuu keeps helping you read hard sentences and pictures."
+          }
+        }
+      }
+    },
+    "Jatah habis": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Out of quota"
           }
         }
       }
@@ -16607,16 +16587,6 @@
         }
       }
     },
-    "Lihat gambar asli": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "View original image"
-          }
-        }
-      }
-    },
     "Lihat ke mana uangmu pergi.": {
       "localizations": {
         "en": {
@@ -16707,12 +16677,12 @@
         }
       }
     },
-    "Limit baru berlaku untuk perhitungan sisa limit.": {
+    "Limit belum diisi.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The new limit applies to the remaining-limit calculation."
+            "value": "No limit yet."
           }
         }
       }
@@ -17367,16 +17337,6 @@
         }
       }
     },
-    "Mau diingatkan?": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Want a reminder?"
-          }
-        }
-      }
-    },
     "Mau mulai dengan apa?": {
       "localizations": {
         "en": {
@@ -17407,12 +17367,12 @@
         }
       }
     },
-    "Melebihi limit kredit %@": {
+    "Melebihi limit kredit": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Over the credit limit %@"
+            "value": "Over the credit limit"
           }
         }
       }
@@ -17453,16 +17413,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Over your remaining limit %@"
-          }
-        }
-      }
-    },
-    "Melebihi sisa limit %@ · lebih %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exceeds the remaining limit of %@ · over by %@"
           }
         }
       }
@@ -17673,16 +17623,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choosing an investment wallet turns this transfer into Deposit to asset."
-          }
-        }
-      }
-    },
-    "Memindai ulang…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rescanning…"
           }
         }
       }
@@ -18037,16 +17977,6 @@
         }
       }
     },
-    "Mirip": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Similar"
-          }
-        }
-      }
-    },
     "Mirip dengan draf lain di daftar ini": {
       "localizations": {
         "en": {
@@ -18103,16 +18033,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Capital is Rp0, so gain/loss % isn’t shown."
-          }
-        }
-      }
-    },
-    "Modal disetor": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Capital invested"
           }
         }
       }
@@ -18297,6 +18217,16 @@
         }
       }
     },
+    "Naik %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up %@"
+          }
+        }
+      }
+    },
     "Nama": {
       "localizations": {
         "en": {
@@ -18383,6 +18313,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Category name"
+          }
+        }
+      }
+    },
+    "Nama tagihan, misalnya Netflix": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bill name, like Netflix"
           }
         }
       }
@@ -18567,16 +18507,6 @@
         }
       }
     },
-    "Nilai": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Value"
-          }
-        }
-      }
-    },
     "Nilai %@ belum pernah kamu perbarui.": {
       "localizations": {
         "en": {
@@ -18607,32 +18537,12 @@
         }
       }
     },
-    "Nilai = modal": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Value = capital"
-          }
-        }
-      }
-    },
     "Nilai Rp0 berarti rugi 100% dari modal. Perbarui nilai jika ini keliru.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "A value of Rp0 means a 100% loss of capital. Update the value if this is wrong."
-          }
-        }
-      }
-    },
-    "Nilai Rp0 diterima. Ini berarti rugi 100%% dari modal %@.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A value of Rp0 is accepted. It means a 100%% loss of the %@ capital."
           }
         }
       }
@@ -18697,22 +18607,22 @@
         }
       }
     },
-    "Nilai sebelumnya": {
+    "Nilai terakhir %1$@, %2$@.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Previous value"
+            "value": "Last value %1$@, %2$@."
           }
         }
       }
     },
-    "Nilai tidak bisa negatif. Isi 0 jika asetmu sudah habis.": {
+    "Nilai terakhir %@.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Value can’t be negative. Enter 0 if the asset is gone."
+            "value": "Last value %@."
           }
         }
       }
@@ -18733,6 +18643,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "It is worth less than you invested."
+          }
+        }
+      }
+    },
+    "Nilainya tetap sama": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The value stays the same"
           }
         }
       }
@@ -18793,16 +18713,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Amount per period · %@"
-          }
-        }
-      }
-    },
-    "Nominal tagihan yang sudah dicetak bank. Jatuh tempo tetap sama.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The amount the bank already printed. The due date stays the same."
           }
         }
       }
@@ -19503,16 +19413,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "High card usage. Make sure you have enough cash to pay it off before the due date."
-          }
-        }
-      }
-    },
-    "Pemakaian sejak cut-off terakhir. Baru ditagih di cut-off berikutnya.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spending since the last cut-off. It's billed at the next cut-off."
           }
         }
       }
@@ -20837,12 +20737,12 @@
         }
       }
     },
-    "Perlu dicek": {
+    "Perlu dicek.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Needs a look"
+            "value": "Needs a look."
           }
         }
       }
@@ -21443,6 +21343,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose a starting point for this Workspace's categories."
+          }
+        }
+      }
+    },
+    "Pilih tujuan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose where to"
           }
         }
       }
@@ -23077,6 +22987,16 @@
         }
       }
     },
+    "Sama dengan nilai terakhir.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same as the last value."
+          }
+        }
+      }
+    },
     "Samakan kategorinya": {
       "localizations": {
         "en": {
@@ -24457,6 +24377,16 @@
         }
       }
     },
+    "Siap disimpan.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready to save."
+          }
+        }
+      }
+    },
     "Siapa namamu?": {
       "localizations": {
         "en": {
@@ -24533,16 +24463,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Save %lld, complete %lld later"
-          }
-        }
-      }
-    },
-    "Simpan (%lld)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save (%lld)"
           }
         }
       }
@@ -24887,22 +24807,22 @@
         }
       }
     },
-    "Sisa limit": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remaining limit"
-          }
-        }
-      }
-    },
     "Sisa limit %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ limit left"
+          }
+        }
+      }
+    },
+    "Sisa limit jadi %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limit left becomes %@."
           }
         }
       }
@@ -25347,12 +25267,12 @@
         }
       }
     },
-    "Sudah ada di %@ **%@**, jadi notifikasi ini tidak dibuat draf agar tidak tercatat dua kali. Bukan itu? Ketuk **Batalkan**.": {
+    "Sudah ada di %1$@ %2$@, jadi tidak dicatat dua kali.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Already in %@ **%@**, so this notification was not made into a draft to avoid recording it twice. Not that one? Tap **Batalkan**."
+            "value": "Already in %1$@ %2$@, so it isn't recorded twice."
           }
         }
       }
@@ -25393,16 +25313,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "All set"
-          }
-        }
-      }
-    },
-    "Sudah dibaca AI": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Already read by AI"
           }
         }
       }
@@ -25717,6 +25627,16 @@
         }
       }
     },
+    "Tagihan baru": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New bill"
+          }
+        }
+      }
+    },
     "Tagihan berikutnya": {
       "localizations": {
         "en": {
@@ -25757,26 +25677,6 @@
         }
       }
     },
-    "Tagihan berulang ditambahkan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recurring bill added"
-          }
-        }
-      }
-    },
-    "Tagihan berulang tersimpan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recurring bill saved"
-          }
-        }
-      }
-    },
     "Tagihan cut-off %@": {
       "localizations": {
         "en": {
@@ -25807,12 +25707,12 @@
         }
       }
     },
-    "Tagihan dicatat sebagai utang dan tidak mengurangi total saldo.": {
+    "Tagihan diaktifkan": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The bill is recorded as debt and doesn't reduce your total balance."
+            "value": "Bill resumed"
           }
         }
       }
@@ -25823,6 +25723,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Statement date?"
+          }
+        }
+      }
+    },
+    "Tagihan dihapus": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bill deleted"
+          }
+        }
+      }
+    },
+    "Tagihan dijeda": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bill paused"
+          }
+        }
+      }
+    },
+    "Tagihan ditambahkan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bill added"
           }
         }
       }
@@ -26303,16 +26233,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Payment date"
-          }
-        }
-      }
-    },
-    "Tanggal cetak tagihan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Statement date"
           }
         }
       }
@@ -27527,32 +27447,22 @@
         }
       }
     },
+    "Tiap tahun, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every year, %@"
+          }
+        }
+      }
+    },
     "Tiap tanggal %lld": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Every month on day %lld"
-          }
-        }
-      }
-    },
-    "Tiap tanggal %lld · belum ada tagihan lain": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Every month on day %lld · no other bills yet"
-          }
-        }
-      }
-    },
-    "Tiap tanggal %lld · sudah ada %lld tagihan di tanggal ini": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Every month on day %lld · %lld bills already on this date"
           }
         }
       }
@@ -27937,6 +27847,16 @@
         }
       }
     },
+    "Tidak bisa disimpan sebelum lengkap.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It can't be saved until it's complete."
+          }
+        }
+      }
+    },
     "Tidak bisa diubah": {
       "localizations": {
         "en": {
@@ -27993,6 +27913,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not made into a draft so it is not recorded twice."
+          }
+        }
+      }
+    },
+    "Tidak dicatat sampai diaktifkan lagi.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not recorded until you resume it."
           }
         }
       }
@@ -28367,16 +28297,6 @@
         }
       }
     },
-    "Total jadi %@/bulan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Total becomes %@/month"
-          }
-        }
-      }
-    },
     "Total kekayaan": {
       "localizations": {
         "en": {
@@ -28453,16 +28373,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Total expenses"
-          }
-        }
-      }
-    },
-    "Total per bulan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Total per month"
           }
         }
       }
@@ -28549,12 +28459,22 @@
         }
       }
     },
-    "Total utang": {
+    "Total utang jadi %1$@, sisa limit %2$@.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Total debt"
+            "value": "Total debt becomes %1$@, limit left %2$@."
+          }
+        }
+      }
+    },
+    "Total utang jadi %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total debt becomes %@."
           }
         }
       }
@@ -29049,6 +28969,16 @@
         }
       }
     },
+    "Tulis judul": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write a title"
+          }
+        }
+      }
+    },
     "Tulis nama dan jumlahnya dalam satu kalimat, mis. “sabun 18rb”.": {
       "localizations": {
         "en": {
@@ -29065,6 +28995,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Write the name and the amount in one sentence, e.g. “soap 18k”."
+          }
+        }
+      }
+    },
+    "Tulis namanya dulu.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write the name first."
           }
         }
       }
@@ -29145,6 +29085,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hold on…"
+          }
+        }
+      }
+    },
+    "Turun %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Down %@"
           }
         }
       }
@@ -29435,16 +29385,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Edit profile"
-          }
-        }
-      }
-    },
-    "Ubah tagihan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit bill"
           }
         }
       }
@@ -29775,6 +29715,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "How much do you owe now?"
+          }
+        }
+      }
+    },
+    "Utangnya sudah melebihi limit ini": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The debt is already over this limit"
           }
         }
       }
@@ -31247,16 +31197,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "yearly"
-          }
-        }
-      }
-    },
-    "tiap tgl %lld": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "monthly on day %lld"
           }
         }
       }

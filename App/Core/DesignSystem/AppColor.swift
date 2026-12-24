@@ -31,6 +31,9 @@ extension Color {
     /// The page. A sheet over it is one step lighter in dark, the way the system's own background behaves.
     static let appBackground = Color(light: 0xFFFFFF, dark: 0x191919, darkSheet: 0x2A2A2A)
     static let appCardBackground = Color(light: 0xFFFFFF, dark: 0x2A2A2A, darkSheet: 0x363636)
+    /// The cards behind the front one in a stack: the further back, the greener.
+    static let appCardBehind = Color(light: 0xE7F2ED, dark: 0x24392F)
+    static let appCardFarBehind = Color(light: 0xCFE5DA, dark: 0x1F4635)
     static let appSuccess = appPrimary
     static let appWarning = Color(light: 0xC4610A, dark: 0xF0913A)
     static let appError = Color(light: 0xD93636, dark: 0xFF5C5C)
@@ -47,10 +50,9 @@ extension Color {
     static let appFill = Color(light: 0xF2F2F4, dark: 0x2A2A2A)
     /// Boxes inside a sheet (invite code, info rows): grey on the white light sheet, lighter than the dark sheet.
     static let appSheetField = Color(light: 0xF2F2F4, dark: 0x363636)
-    /// Investment wallets: old gold on light, a brighter gold on dark (the panel behind white text stays #946200).
+    /// Investment wallets: old gold on light, a brighter gold on dark.
     static let appInvestment = Color(light: 0x946200, dark: 0xE0A93B)
     static let appInvestmentTint = Color(light: 0xFBF3E2, dark: 0x2A2415)
-    static let appInvestmentPanel = Color(light: 0x946200, dark: 0x946200)
     static let appIncome = appPrimary
     /// Expenses stay neutral: only income is colored.
     static let appExpense = appText

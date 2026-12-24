@@ -12,6 +12,8 @@ Semua lewat `Color.app...`. Pasangan (terang / gelap), kecuali dicatat lain.
 | `appPrimaryText` | #0F6B47 | #2FB57C | Teks hijau kecil di atas chip hijau (kontras 4.5:1) |
 | `appBrand` | #16875A | #16875A | Latar splash, login, logo (tetap, tidak berubah di gelap) |
 | `appStitch` | #9CCBB6 | #9CCBB6 | Jahitan kantong dan benang di "Yang baru" |
+| `appCardBehind` | #E7F2ED | #24392F | Kartu kedua di tumpukan draf |
+| `appCardFarBehind` | #CFE5DA | #1F4635 | Kartu ketiga di tumpukan draf |
 | `appPocket` | #16875A | #2A2A2A | Kantong di halaman dompet dan label dompet default |
 | `appPocketStitch` | #9CCBB6 | #2FB57C | Jahitan kantong dompet |
 | `appPocketIcon` | #FFFFFF | #2FB57C | Ikon jenis di kantong dan bintang di label default |
@@ -36,7 +38,6 @@ Semua lewat `Color.app...`. Pasangan (terang / gelap), kecuali dicatat lain.
 | `appBorder` | #D2D2D7 | #505050 | Garis tepi tipis (dipakai hemat) |
 | `appInvestment` | #946200 | #E0A93B | Dompet investasi |
 | `appInvestmentTint` | #FBF3E2 | #2A2415 | Latar lembut investasi |
-| `appInvestmentPanel` | #946200 | #946200 | Panel emas di belakang teks putih |
 | `appIncome` | = `appPrimary` | | Nominal pemasukan |
 | `appExpense` | = `appText` | | Nominal pengeluaran (netral, bukan merah) |
 
@@ -45,7 +46,7 @@ Aturan:
 - Hanya pemasukan yang diwarnai. Pengeluaran tetap warna teks.
 - Teks di atas warna isian memakai warna teks, bukan hijau, kecuali chip hijau (`appPrimaryText`).
 - Tint status (notice, sheet): warna nada pada sekitar 9% opasitas; lihat `components.md` (NoticeCard, SmartSheetTone).
-- Tidak ada gradien dan bayangan sebagai hiasan.
+- Tidak ada gradien dan bayangan sebagai hiasan. Pengecualian: tumpukan kartu draf (`DraftCardSurface`).
 
 ## Tipografi
 
