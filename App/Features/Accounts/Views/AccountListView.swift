@@ -267,7 +267,7 @@ struct AccountListView: View {
                 if bar == .form, let form {
                     WalletFormProgress(form: form).transition(.identity)
                 } else {
-                    Text(valueEdit == nil ? L("Detail wallet") : L("Perbarui nilai")).font(.app(17, weight: .semibold)).foregroundStyle(Color.appText).accessibilityAddTraits(.isHeader)
+                    Text(valueEdit == nil ? L("Detail dompet") : L("Perbarui nilai")).font(.app(17, weight: .semibold)).foregroundStyle(Color.appText).accessibilityAddTraits(.isHeader)
                         .opacity(bar == .wallet ? 1 : 0)
                         .accessibilityHidden(bar != .wallet)
                         .transition(.identity)

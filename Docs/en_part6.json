@@ -2437,7 +2437,6 @@
   "Tutup semua": "Collapse all",
   "Buka semua": "Expand all",
   "%1$@, %2$lld dompet, %3$@": "%1$@, %2$lld wallets, %3$@",
-  "Detail wallet": "Wallet detail",
   "Bulan ini keluar %1$@, masuk %2$@.": "%1$@ out and %2$@ in this month.",
   "Belum ada transaksi bulan ini.": "No transactions this month yet.",
   "Belum ada transaksi di dompet ini.": "No transactions in this wallet yet.",
@@ -2576,5 +2575,6 @@
   "Teman": "Friend",
   "Tagihan dicatat": "Bill recorded",
   "Nama panggilan": "Nickname",
-  "Kode ajak": "Referral code"
+  "Kode ajak": "Referral code",
+  "Detail dompet": "Wallet detail"
 }
