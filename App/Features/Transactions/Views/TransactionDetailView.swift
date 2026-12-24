@@ -268,7 +268,7 @@ struct TransactionDetailView: View {
 
     @ViewBuilder private var plans: some View {
         if txn.isRecurring {
-            Label(L("Dari tagihan berulang"), systemImage: "repeat")
+            Label(txn.recurringName.map { L("Dari tagihan berulang %@", $0) } ?? L("Dari tagihan berulang"), systemImage: "repeat")
                 .font(.app(15))
                 .foregroundStyle(Color.appTextSecondary)
                 .frame(minHeight: 44)

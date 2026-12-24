@@ -183,8 +183,7 @@ struct AddSubscriptionView: View {
             Text(existing == nil ? L("Tagihan baru") : L("Tagihan berulang"))
                 .font(.app(17, weight: .semibold)).foregroundStyle(Color.appText).accessibilityAddTraits(.isHeader)
         }
-        .padding(.horizontal, 12)
-        .padding(.top, 4)
+        .padding(.horizontal, 16)
     }
 
     private var hero: some View {

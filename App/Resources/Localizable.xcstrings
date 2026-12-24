@@ -8637,6 +8637,16 @@
         }
       }
     },
+    "Dari tagihan berulang %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From recurring bill %@"
+          }
+        }
+      }
+    },
     "Dari teman": {
       "localizations": {
         "en": {

@@ -78,6 +78,8 @@ struct BalanceCourseChart: View {
         let todayX = size.width * share(Double(course.today))
         let todayY = size.height * (1 - line[course.today].y / ceiling)
         let isDrawn = hasDrawn || reduceMotion
+        // on the last day the forecast would sit under today's dot
+        let showsForecast = size.width * share(course.stop) - todayX >= 18
         let fade: Animation? = reduceMotion ? nil : .easeOut(duration: 0.25).delay(0.95)
 
         ZStack {
@@ -94,15 +96,17 @@ struct BalanceCourseChart: View {
         .stroke(Color.appBorder, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [0.1, 6]))
 
         curve(line, ceiling: ceiling, ink: tint, dash: [4.5, 7]).mask { side(after: todayX, of: size) }
-            .opacity(isDrawn ? 1 : 0).animation(fade, value: hasDrawn)
+            .opacity(isDrawn && showsForecast ? 1 : 0).animation(fade, value: hasDrawn)
         curve(line, ceiling: ceiling, ink: .appText)
             .mask { side(before: todayX, of: size).scaleEffect(x: isDrawn ? 1 : 0, anchor: .leading) }
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.7).delay(0.25), value: hasDrawn)
 
         Group {
-            Circle().fill(Color.appBackground).stroke(tint, lineWidth: 3)
-                .frame(width: 10, height: 10)
-                .position(x: size.width * share(course.stop), y: size.height * (1 - (line.last?.y ?? 0) / ceiling))
+            if showsForecast {
+                Circle().fill(Color.appBackground).stroke(tint, lineWidth: 3)
+                    .frame(width: 10, height: 10)
+                    .position(x: size.width * share(course.stop), y: size.height * (1 - (line.last?.y ?? 0) / ceiling))
+            }
             dot(.appText).position(x: todayX, y: todayY)
         }
         .opacity(isDrawn ? 1 : 0).animation(fade, value: hasDrawn)

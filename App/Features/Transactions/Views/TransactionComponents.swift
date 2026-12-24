@@ -240,13 +240,14 @@ struct SaveKey: View {
                 if isSaving {
                     ProgressView().tint(.white)
                 } else {
-                    Image(systemName: "checkmark").font(.system(size: 24, weight: .bold))
+                    Image(systemName: "checkmark").font(.system(size: 20, weight: .medium))
                 }
                 Text(title).font(.app(14, weight: .semibold))
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(isEnabled ? Color.white : .appTextSecondary)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(isEnabled ? color : Color(light: 0xC7C7CC, dark: 0x505050), in: RoundedRectangle(cornerRadius: 14))
+            // off: below the number keys in dark, or it reads as a button that works
+            .background(isEnabled ? color : Color(light: 0xE5E5EA, dark: 0x2A2A2A), in: RoundedRectangle(cornerRadius: 14))
             .animation(.easeInOut(duration: 0.4), value: isEnabled)
         }
         .buttonStyle(PressScaleStyle())

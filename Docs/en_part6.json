@@ -2562,5 +2562,6 @@
   "Tidak bisa disimpan sebelum lengkap.": "It can't be saved until it's complete.",
   "Belum ada draf yang lengkap": "No complete drafts yet",
   "Sudah ada di %1$@ %2$@, jadi tidak dicatat dua kali.": "Already in %1$@ %2$@, so it isn't recorded twice.",
-  "Bukan transaksi": "Not a transaction"
+  "Bukan transaksi": "Not a transaction",
+  "Dari tagihan berulang %@": "From recurring bill %@"
 }

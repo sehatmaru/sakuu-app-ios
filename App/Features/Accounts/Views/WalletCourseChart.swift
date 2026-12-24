@@ -31,7 +31,10 @@ struct WalletCourseChart: View {
         }
         guard changes.count >= 2 else { return nil }
         points = changes.map { Point(date: $0.date, value: $0.value, drawn: $0.value, reference: $0.capital) }
-        bounds = InvestmentSeries(points: changes).valueBounds
+        // room above the capital line for its name
+        let range = InvestmentSeries(points: changes).valueBounds, capital = changes.map(\.capital).max() ?? 0
+        let low = range.lowerBound, room = 22 / Self.height
+        bounds = low...max(range.upperBound, low + (capital - low) / (1 - room))
         base = bounds.lowerBound
         referenceName = { L("Modal %@", $0) }
         label = L("Grafik nilai dan modal")

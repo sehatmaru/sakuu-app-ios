@@ -479,11 +479,17 @@ struct CategoryPockets: View {
                 button(isOn ? picked(item) : BudgetPocket(icon: item.icon ?? "tag", left: 0, color: .appPrimary, width: width, isPlain: true, plainFill: plainFill),
                        item.name, isOn: isOn, place: index) { onPick(item) }
             }
-            button(BudgetPocket(icon: "chevron.down", left: nil, color: .appPrimary, width: width), Lx("Lainnya", en: "More"), isOn: false, place: categories.count, action: onMore)
+            button(BudgetPocket(icon: "chevron.down", left: nil, color: .appPrimary, width: width), moreName, isOn: false, place: categories.count, action: onMore)
                 .accessibilityLabel(L("Semua kategori"))
             ForEach(min(categories.count, 4)..<4, id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
         }
         .padding(.horizontal, -10)
+    }
+
+    /// A category of the user's own may be called "Lainnya" too.
+    private var moreName: String {
+        let name = Lx("Lainnya", en: "More")
+        return categories.contains { $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame } ? L("Semua") : name
     }
 
     private func button(_ pocket: BudgetPocket, _ name: String, isOn: Bool, place: Int, action: @escaping () -> Void) -> some View {
@@ -501,7 +507,8 @@ struct CategoryPockets: View {
                     .font(.app(12, weight: isOn ? .semibold : .regular))
                     .foregroundStyle(isOn ? Color.appText : .appTextSecondary)
                     .lineLimit(1)
-                    .padding(.horizontal, 3)
+                    .minimumScaleFactor(0.8)
+                    .padding(.horizontal, 2)
             }
             .frame(maxWidth: .infinity)
             .padding(.top, 4)
