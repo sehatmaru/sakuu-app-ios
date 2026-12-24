@@ -242,7 +242,7 @@ enum PeriodStatistics {
     static func assets(accounts: [Account], transactions: [Transaction] = []) -> Assets? {
         let held = accounts.filter { $0.isActive && !$0.isCreditCard }
         let order: [Account.AccountType] = [.bank, .ewallet, .cash, .investment]
-        let titles: [Account.AccountType: String] = [.bank: L("Bank"), .ewallet: L("E-Wallet"), .cash: L("Cash"), .investment: L("Investasi")]
+        let titles: [Account.AccountType: String] = [.bank: L("Bank"), .ewallet: L("E-wallet"), .cash: L("Tunai"), .investment: L("Investasi")]
         let total = held.reduce(0) { $0 + max($1.balance, 0) }
         guard total > 0 else { return nil }
         let rows = order.compactMap { type -> Assets.Row? in

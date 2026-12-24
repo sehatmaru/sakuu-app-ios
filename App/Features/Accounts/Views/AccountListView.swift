@@ -934,9 +934,9 @@ extension Account {
 extension Account.AccountType {
     var title: String {
         switch self {
-        case .cash: L("Cash")
+        case .cash: L("Tunai")
         case .bank: L("Bank")
-        case .ewallet: L("E-Wallet")
+        case .ewallet: L("E-wallet")
         case .credit: L("Kartu kredit")
         case .investment: L("Investasi")
         }
