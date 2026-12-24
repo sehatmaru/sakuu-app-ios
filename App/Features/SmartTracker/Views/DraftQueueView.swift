@@ -130,7 +130,8 @@ struct DraftQueueView: View {
     @State private var rescanning: Set<UUID> = []
     @State private var rescanFailed: Set<UUID> = []
     /// AI read the text and found no transaction: the card suggests ignoring the draft.
-    @State private var rescanEmpty: Set<UUID> = []
+    /// Kept between launches, so AI is not asked about the same text again. ponytail: ids of drafts long gone stay, a few bytes each.
+    @State private var rescanEmpty = Set((UserDefaults.standard.stringArray(forKey: "draftsNotTransaction") ?? []).compactMap(UUID.init))
     @State private var plusReason: PlusReason?
     @ObservedObject private var quotaStore = AIQuotaStore.shared
     @AppStorage(SmartTrackerConsent.key) private var aiOn = false
@@ -359,6 +360,7 @@ struct DraftQueueView: View {
         .hidesSmartButton()
         .background(NoSwipeBack())
         .onChange(of: sheet?.id) { focusedId = nil }
+        .onChange(of: rescanEmpty) { _, ids in UserDefaults.standard.set(ids.map(\.uuidString), forKey: "draftsNotTransaction") }
         .plusOffer($plusReason)
         .sheet(item: $sheet) { item in sheetContent(item) }
         .sheet(item: $noticeItem) { noticeSheet($0) }
