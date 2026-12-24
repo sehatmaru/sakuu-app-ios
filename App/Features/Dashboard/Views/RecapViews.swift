@@ -347,6 +347,8 @@ struct CategoryRecapSheet: View {
         }
         .padding(.horizontal, 24).padding(.top, 28).padding(.bottom, 24)
         .filterSheet()
+        // the root's toast is behind this sheet: Urungkan after a delete has to be reachable here
+        .toastHost()
         .sheet(item: $detail) { transaction in
             // no limit: the sheet leaves out what it says about a budget
             TransactionDetailView(transaction: transaction, categories: categories, accounts: accounts,
