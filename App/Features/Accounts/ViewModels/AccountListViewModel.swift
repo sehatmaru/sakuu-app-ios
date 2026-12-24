@@ -214,6 +214,8 @@ final class AccountListViewModel: ObservableObject {
             // A8 (8): the server refuses a wallet that still has transactions (another member may have recorded one)
             if String(describing: error).contains("account_has_transactions") {
                 ToastCenter.shared.show(L("Dompet ini masih punya transaksi, jadi tidak bisa dihapus. Arsipkan saja."))
+            } else {
+                ToastCenter.shared.show(L("Gagal menghapus dompet"), icon: .error)
             }
             return false
         }

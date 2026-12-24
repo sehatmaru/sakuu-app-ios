@@ -744,6 +744,8 @@ struct AccountListView: View {
             try? await Task.sleep(for: .milliseconds(600))
             if await viewModel.toggleAccountArchive(id: account.id) {
                 ToastCenter.shared.show(L("%@ diarsipkan", account.name))
+            } else {
+                ToastCenter.shared.show(L("Gagal mengarsipkan dompet"), icon: .error)
             }
         }
     }
