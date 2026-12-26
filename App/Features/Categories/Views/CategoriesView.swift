@@ -71,6 +71,7 @@ struct CategoriesView: View {
         // Swiping anywhere on the page switches type.
         .simultaneousGesture(typeSwipe)
         .background(Color.appBackground)
+        .navigationTitle(L("Kategori"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -101,13 +102,14 @@ struct CategoriesView: View {
         }
         .detailPage()
         .plusOffer($limitReason)
-        .task { if loadsOnAppear { await load() } else { replayRows() } }
+        .task { if loadsOnAppear { await load() } else { rowsShown = true } }
         .trackScreen("categories")
     }
 
     private func load() async {
         await model.load(userId: userId)
-        replayRows()
+        // only the first time: coming back from a category runs this again
+        if !rowsShown { replayRows() }
     }
 
     private func add() {
@@ -132,31 +134,28 @@ struct CategoriesView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Group {
-                if showsSearch {
-                    HStack(spacing: 14) {
-                        SearchField(prompt: L("Cari kategori"), text: $query, autofocus: true)
-                        Button {
-                            query = ""
-                            withAnimation(.easeOut(duration: 0.2)) { showsSearch = false }
-                        } label: {
-                            Text(L("Batal")).font(.app(16, weight: .medium)).foregroundStyle(Color.appTextSecondary)
-                                .frame(height: 44).contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
+            if showsSearch {
+                HStack(spacing: 14) {
+                    SearchField(prompt: L("Cari kategori"), text: $query, autofocus: true)
+                    Button {
+                        query = ""
+                        withAnimation(.easeOut(duration: 0.2)) { showsSearch = false }
+                    } label: {
+                        Text(L("Batal")).font(.app(16, weight: .medium)).foregroundStyle(Color.appTextSecondary)
+                            .frame(height: 44).contentShape(Rectangle())
                     }
-                    .padding(.horizontal, 24)
-                } else {
-                    ScreenHeader(title: L("Kategori")) {}
+                    .buttonStyle(.plain)
                 }
+                .padding(.horizontal, 24)
+                .frame(height: 52)
+                .transition(.opacity)
             }
-            .frame(height: 52)
-            .transition(.opacity)
             TransactionTypeTabs(types: [.expense, .income], selected: type == .expense ? .expense : .income,
                                 name: { $0 == .income ? L("Pemasukan") : L("Pengeluaran") }) { setType($0 == .income ? 1 : 0) }
                 .padding(.horizontal, 14)
                 .padding(.top, 8)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func barButton(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
