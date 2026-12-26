@@ -983,6 +983,16 @@
         }
       }
     },
+    "%@, kategori bawaan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, built-in category"
+          }
+        }
+      }
+    },
     "%@, lalu Shortcuts, lalu draf": {
       "localizations": {
         "en": {
@@ -1701,26 +1711,6 @@
         }
       }
     },
-    "%lld kategori · %lld dipakai": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld categories · %lld in use"
-          }
-        }
-      }
-    },
-    "%lld kategori · %lld dipakai · %lld punya budget": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld categories · %lld in use · %lld with a budget"
-          }
-        }
-      }
-    },
     "%lld ke Konfirmasi": {
       "localizations": {
         "en": {
@@ -2025,12 +2015,12 @@
         }
       }
     },
-    "%lld transaksi · rata-rata %@ per periode": {
+    "%lld transaksi, biasa %@ per periode": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld transactions · average %@ per period"
+            "value": "%lld transactions, usually %@ per period"
           }
         }
       }
@@ -3641,16 +3631,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Asset"
-          }
-        }
-      }
-    },
-    "Atur": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Set"
           }
         }
       }
@@ -9777,12 +9757,12 @@
         }
       }
     },
-    "Disembunyikan · %lld": {
+    "Disembunyikan": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hidden · %lld"
+            "value": "Hidden"
           }
         }
       }
@@ -12267,16 +12247,6 @@
         }
       }
     },
-    "Hapus nama": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clear name"
-          }
-        }
-      }
-    },
     "Hapus pembanding": {
       "localizations": {
         "en": {
@@ -12623,16 +12593,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Custom icon"
-          }
-        }
-      }
-    },
-    "Ikon dan warna": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Icon and color"
           }
         }
       }
@@ -14297,12 +14257,12 @@
         }
       }
     },
-    "Kategori bawaan": {
+    "Kategori baru": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Built-in category"
+            "value": "New category"
           }
         }
       }
@@ -20333,16 +20293,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adjustment %@"
-          }
-        }
-      }
-    },
-    "Penyesuaian Saldo dipakai otomatis saat kamu mengoreksi saldo dompet, jadi tidak tampil di daftar dan pilihan.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Balance Adjustment is used automatically when you correct a wallet balance, so it doesn't appear in lists and pickers."
           }
         }
       }
@@ -28317,26 +28267,6 @@
         }
       }
     },
-    "Tidak muncul saat mencatat": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Doesn't appear when recording"
-          }
-        }
-      }
-    },
-    "Tidak muncul saat mencatat · %lld transaksi": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Doesn't appear when recording · %lld transactions"
-          }
-        }
-      }
-    },
     "Tidak perlu": {
       "localizations": {
         "en": {
@@ -29575,6 +29505,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Change profile photo"
+          }
+        }
+      }
+    },
+    "Ubah ikon": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change icon"
           }
         }
       }
@@ -31499,16 +31439,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "≈Rp%@ per day"
-          }
-        }
-      }
-    },
-    "≈Rp%@/hari": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "≈Rp%@/day"
           }
         }
       }

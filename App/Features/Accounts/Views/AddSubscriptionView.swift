@@ -146,7 +146,6 @@ struct AddSubscriptionView: View {
                 CategoryPickerSheet(title: L("Kategori"), categories: offeredCategories, selectedId: fields.categoryId, frequentIds: [],
                                     onDone: { self.sheet = nil }) { category in
                     fields.categoryId = category.id
-                    Task { try? await Task.sleep(for: .milliseconds(200)); self.sheet = nil }
                 }
             case .day:
                 FittedSheet(title: L("Tanggal tagih")) {
@@ -209,7 +208,8 @@ struct AddSubscriptionView: View {
     }
 
     private func pocket(_ category: Category?, width: CGFloat) -> BudgetPocket {
-        BudgetPocket(icon: category.map { $0.icon ?? "tag" }, left: 0, color: .appPrimary, width: width, isPlain: category == nil)
+        BudgetPocket(icon: category.map { $0.icon ?? "tag" }, left: category == nil ? 0 : 1, color: .appPrimary, width: width, isPlain: category == nil,
+                     plainFill: .appSheetField)
     }
 
     /// The chosen category when it is not one of the four.

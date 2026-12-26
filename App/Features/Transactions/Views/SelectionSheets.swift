@@ -4,12 +4,13 @@ import SwiftUI
 private let pickerFill = Color(light: 0xF2F2F4, dark: 0x363636)
 
 /// The sheet shell for picking a wallet or category (design "Pilih Dompet Kategori" 6): title,
-/// a search field, then scrolling content. Opens half-height; pull up for the full list.
+/// a search field, then scrolling content. Opens half-height; pull up for the full list. With a `height` it opens at that.
 struct SelectionSheet<Content: View>: View {
     let title: String
     let searchPrompt: String
     @Binding var query: String
     let onDone: () -> Void
+    var height: CGFloat?
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -32,9 +33,20 @@ struct SelectionSheet<Content: View>: View {
             .scrollDismissesKeyboard(.interactively)
         }
         .foregroundStyle(Color.appText)
-        .adaptiveSheet()
-
+        .modifier(SelectionSheetHeight(height: height))
         .fillsBehindKeyboard()
+    }
+}
+
+private struct SelectionSheetHeight: ViewModifier {
+    let height: CGFloat?
+
+    func body(content: Content) -> some View {
+        if let height {
+            content.presentationDetents([.height(height)]).presentationDragIndicator(.visible)
+        } else {
+            content.adaptiveSheet()
+        }
     }
 }
 
@@ -274,21 +286,25 @@ struct WalletPickerSheet: View {
 
 // MARK: - Categories
 
-/// Category sheet: full-colour tiles in the category's own colour, "Sering dipakai" first, the rest
-/// A–Z. The picked one is ringed and ticked wherever it shows.
+/// Category sheet: every category as a grey pocket, four in a row, "Sering dipakai" first and the rest A–Z. The picked one
+/// turns green and rises, then the sheet closes by itself.
 struct CategoryPickerSheet: View {
     let title: String
     let categories: [Category]
     let selectedId: String?
-    /// Most used first; only the first three show.
+    /// Most used first; only the first four show.
     let frequentIds: [String]
+    /// Closes the sheet, a moment after `onPick`.
     let onDone: () -> Void
     let onPick: (Category) -> Void
 
     @State private var query = ""
+    @State private var picked: String?
+    @State private var closing: Task<Void, Never>?
+    @State private var isShown = UIAccessibility.isReduceMotionEnabled
 
     private var trimmed: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var frequent: [Category] { frequentIds.prefix(3).compactMap { id in categories.first { $0.id == id } } }
+    private var frequent: [Category] { frequentIds.prefix(Self.perRow).compactMap { id in categories.first { $0.id == id } } }
     private var rest: [Category] {
         let top = Set(frequent.map(\.id))
         return categories.filter { !top.contains($0.id) }.sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
@@ -298,69 +314,91 @@ struct CategoryPickerSheet: View {
             .sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
     }
 
-    /// Opens at half height, one drag from full, instead of fitting its content.
-    var body: some View { sheet.environment(\.fixedSheetDetents, true) }
-
-    private var sheet: some View {
-        SelectionSheet(title: title, searchPrompt: L("Cari kategori"), query: $query, onDone: onDone) {
+    var body: some View {
+        // counted from every category, not from what the search leaves, so the sheet keeps its height while typing
+        SelectionSheet(title: title, searchPrompt: L("Cari kategori"), query: $query, onDone: onDone,
+                       height: min(Self.height(frequent: frequent.count, rest: rest.count), UIScreen.main.bounds.height * 0.9)) {
             if !trimmed.isEmpty {
                 if results.isEmpty {
                     emptyResult(L("Tidak ada kategori “%@”", trimmed))
                 } else {
-                    grid(results).padding(.top, 8)
+                    grid(results).padding(.top, Self.titleTop)
                 }
             } else {
                 if !frequent.isEmpty {
-                    sectionTitle(L("Sering dipakai"), top: 14)
-                    grid(frequent).padding(.top, 8)
+                    groupTitle(L("Sering dipakai"))
+                    grid(frequent)
                 }
-                sectionTitle(L("Semua kategori"), top: 14)
-                grid(rest).padding(.top, 8)
+                if !rest.isEmpty {
+                    groupTitle(L("Semua kategori"))
+                    grid(rest, after: frequent.count)
+                }
             }
         }
+        .onAppear { isShown = true }
+        .onDisappear { closing?.cancel() }
     }
 
-    /// The grid is lazy, and a lazy grid's content height is an estimate that changes as rows appear. The sheet fits
-    /// its height to that measurement, so the sheet and the estimate chased each other (random freezes). A known
-    /// height (every tile is `tileHeight`) takes the estimate out of the loop.
-    private static let tileHeight: CGFloat = 84
-    private static let tileSpacing: CGFloat = 10
+    // The sheet's height is added up from these and never measured: the grid is lazy, so its content height is an estimate
+    // that changes as rows appear, and a sheet that follows it chases that estimate (it used to freeze).
+    private static let perRow = 4
+    /// The pocket, and two lines of name.
+    private static let tileHeight: CGFloat = 90
+    private static let rowSpacing: CGFloat = 16
+    private static let titleTop: CGFloat = 18
+    /// A group's title with the room under it.
+    private static let titleHeight: CGFloat = 29
+    /// The sheet's title and the search field above the scrolling part, and the room under it.
+    private static let chrome: CGFloat = 59 + 44 + 24
 
-    private func grid(_ items: [Category]) -> some View {
-        let rows = CGFloat((items.count + 2) / 3)
-        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Self.tileSpacing), count: 3), spacing: Self.tileSpacing) {
-            ForEach(items) { tile($0) }
+    private static func gridHeight(_ count: Int) -> CGFloat {
+        let rows = CGFloat((count + perRow - 1) / perRow)
+        return rows * tileHeight + max(rows - 1, 0) * rowSpacing
+    }
+
+    static func height(frequent: Int, rest: Int) -> CGFloat {
+        [frequent, rest].filter { $0 > 0 }.reduce(chrome) { $0 + titleTop + titleHeight + gridHeight($1) }
+    }
+
+    private func groupTitle(_ text: String) -> some View {
+        Text(text).font(.app(14, weight: .semibold)).foregroundStyle(Color.appTextSecondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: Self.titleHeight, alignment: .top)
+            .padding(.horizontal, 24)
+            .padding(.top, Self.titleTop)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func grid(_ items: [Category], after count: Int = 0) -> some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: Self.perRow), spacing: Self.rowSpacing) {
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                tile(item).rise(isShown, y: 14, delay: 0.035 * Double(min(count + index, 12)), fade: 0.46, move: 0.46)
+            }
         }
-        .frame(height: rows * Self.tileHeight + max(rows - 1, 0) * Self.tileSpacing, alignment: .top)
-        .padding(.horizontal, 20)
+        .frame(height: Self.gridHeight(items.count), alignment: .top)
+        .padding(.horizontal, 14)
     }
 
     private func tile(_ category: Category) -> some View {
-        let isOn = category.id == selectedId
-        let color = category.color.map { Color(hex: $0) } ?? Color.appPrimary
-        let ink: Color = isOn ? (color.isLight ? Color(hex: "1C1C1E") : .white) : Color.appText
-        return Button { onPick(category) } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                Image(systemName: category.icon ?? "tag")
-                    .font(.system(size: 22))
-                    .foregroundStyle(isOn ? ink : color)
-                Spacer(minLength: 0)
-                Text(category.name)
-                    .font(.app(13, weight: .semibold))
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .foregroundStyle(ink)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 11)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(height: Self.tileHeight)
-            .pickedTile(isOn, color: color, radius: 16)
-            .contentShape(RoundedRectangle(cornerRadius: 16))
+        let isOn = category.id == (picked ?? selectedId)
+        return Button { pick(category) } label: {
+            CategoryChoice(name: category.name, icon: category.icon ?? "tag", isOn: isOn)
+                .frame(maxWidth: .infinity)
+                .frame(height: Self.tileHeight, alignment: .top)
+                .contentShape(Rectangle())
         }
         .buttonStyle(PressScaleStyle())
         .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    /// The pick counts at once; the sheet stays a moment longer so the pocket can be seen turning green.
+    private func pick(_ category: Category) {
+        guard closing == nil else { return }
+        picked = category.id
+        onPick(category)
+        closing = Task {
+            guard (try? await Task.sleep(for: .milliseconds(340))) != nil else { return }
+            onDone()
+        }
     }
 }

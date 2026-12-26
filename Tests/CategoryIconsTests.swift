@@ -23,4 +23,17 @@ final class CategoryIconsTests: XCTestCase {
             XCTAssertNotNil(UInt64(hex.dropFirst(), radix: 16), hex)
         }
     }
+
+    private func category(_ color: String?) -> Sakuu.Category {
+        Sakuu.Category(id: UUID().uuidString, name: "x", icon: "tag", color: color, type: .expense, systemKey: nil)
+    }
+
+    func testANewCategoryTakesTheColourTheOthersUseLeast() {
+        let colors = CategoryCatalog.colors
+        XCTAssertEqual(CategoryCatalog.leastUsedColor(among: []), colors[0])
+        // however the stored hex is written
+        XCTAssertEqual(CategoryCatalog.leastUsedColor(among: [category(colors[0].lowercased()), category(nil)]), colors[1])
+        let everyOneButTheLast = colors.dropLast().map { category($0) }
+        XCTAssertEqual(CategoryCatalog.leastUsedColor(among: everyOneButTheLast), colors.last)
+    }
 }

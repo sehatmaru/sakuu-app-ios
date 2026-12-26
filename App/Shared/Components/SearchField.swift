@@ -6,6 +6,9 @@ struct SearchField: View {
     let prompt: String
     @Binding var text: String
     var fill: Color = Color.appFill
+    /// Opens the keyboard as soon as the field appears.
+    var autofocus = false
+    @FocusState private var isFocused: Bool
 
     var body: some View {
         HStack(spacing: 8) {
@@ -15,6 +18,7 @@ struct SearchField: View {
                 .foregroundStyle(Color.appText)
                 .submitLabel(.search)
                 .autocorrectionDisabled()
+                .focused($isFocused)
             if !text.isEmpty {
                 Button { text = "" } label: { Image(systemName: "xmark.circle.fill") }
                     .accessibilityLabel(L("Hapus pencarian"))
@@ -24,5 +28,6 @@ struct SearchField: View {
         .padding(.horizontal, 12)
         .frame(height: 38)
         .background(fill, in: RoundedRectangle(cornerRadius: 10))
+        .onAppear { if autofocus { isFocused = true } }
     }
 }

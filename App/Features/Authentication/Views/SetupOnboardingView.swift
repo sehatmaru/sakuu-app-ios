@@ -657,7 +657,7 @@ struct SetupOnboardingView: View {
 // MARK: - 4 · Categories, 5 · Payday
 
 extension SetupOnboardingView {
-    /// Same idea as picking wallets: a pocket the first picks fan out of, then tiles to toggle.
+    /// Same idea as picking wallets: a pocket the first picks fan out of, then small pockets to toggle.
     /// Everything starts selected; unselect what you won't use.
     fileprivate var categoryStep: some View {
         ScrollView {
@@ -761,7 +761,7 @@ extension SetupOnboardingView {
                     .contentTransition(.numericText())
                     .animation(.easeInOut(duration: 0.2), value: count)
             }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0, alignment: .top), count: 3), spacing: 24) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                     categoryTile(item)
                         .opacity(categoriesEntered ? 1 : 0)
@@ -773,49 +773,15 @@ extension SetupOnboardingView {
         .padding(.top, 22)
     }
 
-    /// Wallet-tile style: lifts and fills with its colour when on, with a check that springs in.
     private func categoryTile(_ c: OnboardingCategory) -> some View {
         let on = selectedCategories.contains(c.key)
         return Button {
             if on { selectedCategories.remove(c.key) } else { selectedCategories.insert(c.key) }
             UISelectionFeedbackGenerator().selectionChanged()
         } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                Image(systemName: c.icon)
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(on ? Color.white.opacity(0.9) : c.color)
-                    .frame(height: 20)
-                Spacer(minLength: 0)
-                Text(c.name)
-                    .font(.app(13, weight: .semibold))
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.85)
-                    .multilineTextAlignment(.leading)
-            }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(height: 86)
-            .foregroundStyle(on ? Color.white : Color.appText)
-            .background(on ? c.color : Color.appFill, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(alignment: .topTrailing) {
-                Circle()
-                    .fill(.white)
-                    .frame(width: 20, height: 20)
-                    .overlay {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(c.color)
-                    }
-                    .padding(10)
-                    .opacity(on ? 1 : 0)
-                    .animation(.easeInOut(duration: 0.2), value: on)
-                    .scaleEffect(on ? 1 : 0.3)
-                    .animation(.timingCurve(0.3, 1.5, 0.5, 1, duration: 0.32), value: on)
-            }
-            .shadow(color: on ? c.color.opacity(0.32) : .clear, radius: 9, y: 8)
-            .animation(.easeInOut(duration: 0.26), value: on)
-            .offset(y: on ? -2 : 0)
-            .animation(.timingCurve(0.3, 1.3, 0.5, 1, duration: 0.32), value: on)
+            CategoryChoice(name: c.name, icon: c.icon, isOn: on, width: 64, nameSize: 14, fill: .appFill)
+                .frame(maxWidth: .infinity, alignment: .top)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])

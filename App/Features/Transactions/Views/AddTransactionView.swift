@@ -229,7 +229,7 @@ struct AddTransactionView: View {
         case .category:
             CategoryPickerSheet(title: sheetTitle(kind), categories: typeCategories, selectedId: category?.id,
                                 frequentIds: typeCategories.mostUsedIds(for: type, in: history), onDone: { sheet = nil }) { cat in
-                pick { category = cat }
+                withAnimation(.settle(0.3)) { category = cat }
             }
         case .account, .target:
             walletSheet(kind)
@@ -494,7 +494,7 @@ struct DetailRow: View {
                     WalletSwatch(account: wallet, width: 24, height: 17)
                 }
                 if let categoryMark {
-                    CategorySwatch(category: categoryMark, style: .chip)
+                    CategorySwatch(category: categoryMark)
                 }
                 if let icon {
                     Image(systemName: icon)

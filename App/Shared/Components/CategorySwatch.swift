@@ -1,36 +1,42 @@
 import SwiftUI
 
-/// The one drawing of a category's colour and icon: a round badge in lists, a small chip in form rows.
-/// Bright category colours take a dark glyph. Without a category it shows `fallbackIcon` on a neutral fill.
+/// A category's icon in the 24 wide icon column of a row, grey like the other icons there.
 struct CategorySwatch: View {
-    enum Style {
-        case circle(CGFloat)
-        case chip
-    }
-
     let category: Category?
-    var fallbackIcon: String = "tag"
-    var style: Style = .chip
-
-    private var fill: Color? { category.map { Color(hex: $0.color ?? "#6E6E73") } }
-    private var glyph: String { category?.icon ?? fallbackIcon }
-    private var ink: Color {
-        guard let fill else { return .appTextSecondary }
-        return fill.isLight ? Color(hex: "3D2E00") : .white
-    }
 
     var body: some View {
-        switch style {
-        case .circle(let size):
-            Circle()
-                .fill(fill ?? Color.appFill)
-                .frame(width: size, height: size)
-                .overlay { Image(systemName: glyph).font(.system(size: size * 0.48)).foregroundStyle(ink) }
-        case .chip:
-            RoundedRectangle(cornerRadius: 4)
-                .fill(fill ?? Color.appFill)
-                .frame(width: 24, height: 17)
-                .overlay { Image(systemName: glyph).font(.system(size: 10, weight: .semibold)).foregroundStyle(ink) }
+        Image(systemName: category?.icon ?? "tag")
+            .font(.system(size: 18))
+            .foregroundStyle(Color.appTextSecondary)
+            .frame(width: 24)
+            .accessibilityHidden(true)
+    }
+}
+
+/// A category to pick: a grey pocket with its name, green, raised and stitched under the name once picked.
+struct CategoryChoice: View {
+    let name: String
+    let icon: String
+    let isOn: Bool
+    var width: CGFloat = 54
+    var nameSize: CGFloat = 12.5
+    var fill = Color.appSheetField
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        VStack(spacing: 7) {
+            BudgetPocket(icon: icon, left: 1, color: .appPrimary, width: width, isPlain: !isOn, plainFill: fill)
+                .offset(y: isOn ? -4 : 0)
+            Text(name)
+                .font(.app(nameSize, weight: isOn ? .semibold : .regular))
+                .foregroundStyle(isOn ? Color.appText : .appTextSecondary)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+                .stitched(isOn)
+                .padding(.horizontal, 3)
         }
+        .animation(reduceMotion ? nil : .timingCurve(0.3, 1.6, 0.5, 1, duration: 0.3), value: isOn)
     }
 }

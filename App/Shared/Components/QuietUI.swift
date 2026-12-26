@@ -282,6 +282,18 @@ struct DashedLine: Shape {
     }
 }
 
+extension View {
+    /// The short stitched line under the name of the picked category. It hangs 9 below the text without taking room.
+    func stitched(_ isOn: Bool) -> some View {
+        overlay(alignment: .bottom) {
+            DashedLine().stroke(Color.appPrimary, style: StrokeStyle(lineWidth: 2.5, dash: [6, 4]))
+                .frame(width: 30, height: 2.5)
+                .offset(y: 8.5)
+                .opacity(isOn ? 1 : 0)
+        }
+    }
+}
+
 /// Grey placeholder for a number or row while data loads; labels stay real text.
 struct SkeletonBlock: View {
     var width: CGFloat?

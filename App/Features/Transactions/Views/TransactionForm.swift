@@ -371,6 +371,7 @@ struct TransactionForm<More: View>: View {
 struct TransactionTypeTabs: View {
     let types: [Transaction.TransactionType]
     let selected: Transaction.TransactionType
+    var name: (Transaction.TransactionType) -> String = Self.shortName
     let onPick: (Transaction.TransactionType) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var stitch
@@ -383,7 +384,7 @@ struct TransactionTypeTabs: View {
     private func button(_ item: Transaction.TransactionType) -> some View {
         let isOn = item == selected
         return Button { onPick(item) } label: {
-            Text(Self.name(item))
+            Text(name(item))
                 .font(.app(16, weight: isOn ? .semibold : .medium))
                 .foregroundStyle(isOn ? Color.appText : .appTextSecondary)
                 .overlay(alignment: .bottom) {
@@ -402,7 +403,7 @@ struct TransactionTypeTabs: View {
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
-    private static func name(_ type: Transaction.TransactionType) -> String {
+    nonisolated static func shortName(_ type: Transaction.TransactionType) -> String {
         switch type {
         case .expense: Lx("Keluar", en: "Out")
         case .income: Lx("Masuk", en: "In")
@@ -414,11 +415,13 @@ struct TransactionTypeTabs: View {
 // MARK: - Amount and categories
 
 extension TransactionOutlook {
-    /// The pocket of an expense category: what its budget still holds after this expense.
+    /// The pocket of an expense category: what its budget still holds after this expense, full when it has none, grey
+    /// while nothing is chosen.
     func pocket(for category: Category?, width: CGFloat) -> BudgetPocket {
         let icon = category.map { $0.icon ?? "tag" }
         guard let use = budgetUse else {
-            return BudgetPocket(icon: icon, left: 0, color: .appPrimary, width: width, duration: 0.35, isPlain: true)
+            return BudgetPocket(icon: icon, left: category == nil ? 0 : 1, color: .appPrimary, width: width, duration: 0.35, isPlain: category == nil,
+                                plainFill: .appSheetField)
         }
         let figures = BudgetFigures(amount: use.amount, spent: use.spent, isVisible: true)
         return BudgetPocket(icon: icon, left: figures.left, color: figures.color, width: width, duration: 0.35)
@@ -459,7 +462,8 @@ struct FormAmount: View {
     }
 }
 
-/// Up to four categories as pockets of 50, and "Lainnya". The picked one stands 4 higher in the pocket its form gives it.
+/// Up to four categories as pockets of 50, and "Lainnya". The picked one stands 4 higher in the pocket its form gives it,
+/// with a stitched line under its name. The form is a page or a sheet, so the grey is the one that shows on both.
 struct CategoryPockets: View {
     let categories: [Category]
     let selectedId: String?
@@ -473,7 +477,8 @@ struct CategoryPockets: View {
         HStack(alignment: .top, spacing: 0) {
             ForEach(Array(categories.enumerated()), id: \.element.id) { index, item in
                 let isOn = item.id == selectedId
-                button(isOn ? picked(item) : BudgetPocket(icon: item.icon ?? "tag", left: 0, color: .appPrimary, width: width, isPlain: true),
+                button(isOn ? picked(item) : BudgetPocket(icon: item.icon ?? "tag", left: 0, color: .appPrimary, width: width, isPlain: true,
+                                                          plainFill: .appSheetField),
                        item.name, isOn: isOn) { onPick(item) }
             }
             button(BudgetPocket(icon: "chevron.down", left: nil, color: .appPrimary, width: width), moreName, isOn: false, action: onMore)
@@ -498,7 +503,10 @@ struct CategoryPockets: View {
                     .foregroundStyle(isOn ? Color.appText : .appTextSecondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
+                    .stitched(isOn)
                     .padding(.horizontal, 2)
+                    // room for the stitches, so nothing below moves when one is picked
+                    .padding(.bottom, 9)
             }
             .frame(maxWidth: .infinity)
             .padding(.top, 4)

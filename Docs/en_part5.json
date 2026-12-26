@@ -41,7 +41,6 @@
   "Hanya bulan ini": "This month only",
   "Hapus akun & data": "Delete account & data",
   "Kategori apa yang kamu pakai?": "Which categories do you use?",
-  "Kategori bawaan": "Built-in category",
   "Kategori tersimpan, tapi budget gagal disimpan. %@": "Category saved, but the budget couldn't be saved. %@",
   "Ketik nama di atas": "Type the name above",
   "Keuangan": "Finance",
@@ -88,10 +87,7 @@
   "Tidak dapat memperoleh token Google": "Couldn't get a Google token",
   "Tidak muncul lagi di pilihan kategori saat mencatat transaksi.": "No longer appears in the category choices when recording a transaction.",
   "Tidak muncul lagi saat mencatat.": "No longer appears when recording.",
-  "Tidak muncul saat mencatat": "Doesn't appear when recording",
-  "Tidak muncul saat mencatat · %lld transaksi": "Doesn't appear when recording · %lld transactions",
   "Transaksi bulan ini": "This month's transactions",
   "≈ %@ per hari": "≈ %@ per day",
-  "≈Rp%@ per hari": "≈Rp%@ per day",
-  "≈Rp%@/hari": "≈Rp%@/day"
+  "≈Rp%@ per hari": "≈Rp%@ per day"
 }

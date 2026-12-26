@@ -453,7 +453,6 @@ struct TransactionDetailView: View {
             CategoryPickerSheet(title: L("Kategori"), categories: typeCategories, selectedId: categoryId, frequentIds: [],
                                 onDone: { sheet = nil }) { cat in
                 categoryId = cat.id
-                closeSheet()
             }
         case .account, .target:
             WalletPickerSheet(title: kind == .target ? L("Ke dompet") : (isTransfer ? L("Dari dompet") : L("Dompet")),

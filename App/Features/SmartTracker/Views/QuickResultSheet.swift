@@ -253,7 +253,7 @@ struct QuickResultSheet: View {
                 if !missing, let account = f.account {
                     WalletSwatch(account: account, width: 24, height: 17).frame(width: 24)
                 } else if !missing, let category = f.categoryMark {
-                    CategorySwatch(category: category, style: .chip).frame(width: 24)
+                    CategorySwatch(category: category)
                 } else {
                     Image(systemName: missing ? "plus.circle" : f.icon).font(.system(size: 18))
                         .foregroundStyle(missing ? Color.stWarn : Color.appTextSecondary).frame(width: 24)

@@ -1,19 +1,20 @@
 import SwiftUI
 
-/// Kategori: a Pengeluaran / Pemasukan pill, a search field, one summary line and the same colour tiles as the category sheet,
-/// with the budget under the name when one is set. Tapping a tile or the floating + opens the form as a sheet.
-/// Hidden categories sit in a collapsed section at the bottom.
+/// Kategori: every category as a pocket, three in a row, Pengeluaran and Pemasukan apart. Green has a budget, grey has none;
+/// how much of it is left is on the Budget page. A tap opens the form. Hidden ones sit in a folded section at the bottom.
 struct CategoriesView: View {
     @EnvironmentObject var authViewModel: AuthViewModel
     @StateObject private var model: CategoriesModel
     /// 0 = Pengeluaran, 1 = Pemasukan.
     @State private var typeIndex = 0
-    @State private var rowsShown = false
+    @State private var rowsShown = UIAccessibility.isReduceMotionEnabled
     @State private var isHiddenOpen = false
     @State private var flashId: String?
     @State private var form: FormItem?
     @State private var limitReason: PlusReason?
     @State private var query = ""
+    @State private var showsSearch = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject private var plus = PlusStore.shared
     @ObservedObject private var workspaceStore = WorkspaceStore.shared
     private let loadsOnAppear: Bool
@@ -31,11 +32,8 @@ struct CategoriesView: View {
     }
     #endif
 
-    private static let rowHeight: CGFloat = 60
-    private static let tileHeight: CGFloat = 96
-    private static let tileSpacing: CGFloat = 10
-    private static let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
-    private static let types = [TransactionStyle.expense, TransactionStyle.income]
+    private static let hiddenRowHeight: CGFloat = 60
+    private static let columns = Array(repeating: GridItem(.flexible(), spacing: 0, alignment: .top), count: 3)
 
     private struct FormItem: Identifiable, Hashable {
         static func == (a: FormItem, b: FormItem) -> Bool { a.id == b.id }
@@ -44,7 +42,6 @@ struct CategoriesView: View {
         let mode: CategoryFormView.Mode
     }
 
-    private var style: TransactionStyle { Self.types[typeIndex] }
     private var type: CategoryType { typeIndex == 0 ? .expense : .income }
     private var userId: String { authViewModel.currentUser?.id ?? "" }
 
@@ -64,9 +61,6 @@ struct CategoriesView: View {
                         .padding(.horizontal, 40)
                         .padding(.top, 100)
                     } else {
-                        SearchField(prompt: L("Cari kategori"), text: $query)
-                            .padding(.horizontal, 20)
-                            .padding(.top, 12)
                         content
                     }
                 }
@@ -78,6 +72,19 @@ struct CategoriesView: View {
         .simultaneousGesture(typeSwipe)
         .background(Color.appBackground)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                HStack(spacing: 0) {
+                    if !showsSearch {
+                        barButton("magnifyingglass", L("Cari kategori")) { withAnimation(.easeOut(duration: 0.2)) { showsSearch = true } }
+                    }
+                    barButton("plus", L("Tambah kategori")) { add() }
+                }
+                // the actions wait until the categories are in
+                .disabled(model.isLoading)
+            }
+            .withoutGlass()
+        }
         .navigationDestination(item: $form) { item in
             let id: String? = if case .edit(let c) = item.mode { c.id } else { nil }
             CategoryFormView(
@@ -89,11 +96,10 @@ struct CategoriesView: View {
                 average: id.flatMap { model.averages[$0] } ?? 0,
                 userId: userId,
                 canUnhide: !atLimit(type),
-                asPage: true,
                 onClose: handle
             )
         }
-        .detailPage(addLabel: L("Tambah kategori")) { add() }
+        .detailPage()
         .plusOffer($limitReason)
         .task { if loadsOnAppear { await load() } else { replayRows() } }
         .trackScreen("categories")
@@ -125,27 +131,41 @@ struct CategoriesView: View {
     // MARK: - Header
 
     private var header: some View {
-        let lists = model.arranged(type)
-        let used = lists.shown.filter { (model.counts[$0.id] ?? 0) > 0 }.count
-        let withBudget = lists.shown.filter { (model.budgets[$0.id]?.amount ?? 0) > 0 }.count
-        return VStack(alignment: .leading, spacing: 0) {
-            TypePill(options: Self.types.map { L($0.label) }, selection: Binding(get: { typeIndex }, set: setType))
-            HStack(spacing: 8) {
-                Circle().fill(style.color).frame(width: 8, height: 8)
-                Text(type == .expense
-                     ? L("%lld kategori · %lld dipakai · %lld punya budget", lists.shown.count, used, withBudget)
-                     : L("%lld kategori · %lld dipakai", lists.shown.count, used))
-                    .font(.app(13))
-                    .foregroundStyle(Color.appTextSecondary)
-                    .monospacedDigit()
+        VStack(alignment: .leading, spacing: 0) {
+            Group {
+                if showsSearch {
+                    HStack(spacing: 14) {
+                        SearchField(prompt: L("Cari kategori"), text: $query, autofocus: true)
+                        Button {
+                            query = ""
+                            withAnimation(.easeOut(duration: 0.2)) { showsSearch = false }
+                        } label: {
+                            Text(L("Batal")).font(.app(16, weight: .medium)).foregroundStyle(Color.appTextSecondary)
+                                .frame(height: 44).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(.horizontal, 24)
+                } else {
+                    ScreenHeader(title: L("Kategori")) {}
+                }
             }
-            .frame(height: 28)
-            .padding(.top, 10)
-            .opacity(model.isLoading || (model.errorMessage != nil && model.categories.isEmpty) ? 0 : 1)
-            .animation(.easeInOut(duration: 0.2), value: typeIndex)
+            .frame(height: 52)
+            .transition(.opacity)
+            TransactionTypeTabs(types: [.expense, .income], selected: type == .expense ? .expense : .income,
+                                name: { $0 == .income ? L("Pemasukan") : L("Pengeluaran") }) { setType($0 == .income ? 1 : 0) }
+                .padding(.horizontal, 14)
+                .padding(.top, 8)
         }
-        .padding(.horizontal, 24)
-        .padding(.top, 12)
+    }
+
+    private func barButton(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon).font(.system(size: 20)).foregroundStyle(Color.appText)
+                .frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 
     /// Horizontal drags only; a mostly vertical drag is the list scrolling.
@@ -165,8 +185,9 @@ struct CategoriesView: View {
         replayRows()
     }
 
-    /// Rows rise in one after another.
+    /// Pockets rise in one after another.
     private func replayRows() {
+        if reduceMotion { rowsShown = true; return }
         var reset = SwiftUI.Transaction()
         reset.disablesAnimations = true
         withTransaction(reset) { rowsShown = false }
@@ -179,13 +200,16 @@ struct CategoriesView: View {
     // MARK: - Content
 
     private var skeleton: some View {
-        LazyVGrid(columns: Self.columns, spacing: Self.tileSpacing) {
-            ForEach(0..<9, id: \.self) { _ in
-                SkeletonBlock(width: nil, height: Self.tileHeight, radius: 16)
+        LazyVGrid(columns: Self.columns, spacing: 24) {
+            ForEach(0..<12, id: \.self) { _ in
+                VStack(spacing: 8) {
+                    PocketOutline().fill(Color.appFill).shimmer().clipShape(PocketOutline()).frame(width: 64, height: 60)
+                    SkeletonBlock(width: 76, height: 12, radius: 6)
+                }
             }
         }
         .padding(.horizontal, 20)
-        .padding(.top, 12)
+        .padding(.top, 18)
         .transition(.opacity)
     }
 
@@ -199,16 +223,13 @@ struct CategoriesView: View {
             ? (shown: all.shown.filter { $0.name.localizedCaseInsensitiveContains(trimmed) },
                hidden: all.hidden.filter { $0.name.localizedCaseInsensitiveContains(trimmed) })
             : all
-        LazyVGrid(columns: Self.columns, spacing: Self.tileSpacing) {
+        LazyVGrid(columns: Self.columns, spacing: 24) {
             ForEach(Array(lists.shown.enumerated()), id: \.element.id) { index, category in
-                tile(category)
-                    .opacity(rowsShown ? 1 : 0)
-                    .offset(y: rowsShown ? 0 : 14)
-                    .animation(.settle(0.46).delay(Double(min(index, 10)) * 0.04), value: rowsShown)
+                tile(category).rise(rowsShown, y: 14, delay: 0.035 * Double(min(index, 12)), fade: 0.46, move: 0.46)
             }
         }
         .padding(.horizontal, 20)
-        .padding(.top, 12)
+        .padding(.top, 18)
         if isSearching, lists.shown.isEmpty, lists.hidden.isEmpty {
             EmptyMessage(icon: "magnifyingglass", title: L("Tidak ada kategori “%@”", trimmed), message: "")
                 .padding(.horizontal, 40)
@@ -234,92 +255,58 @@ struct CategoriesView: View {
         if !lists.hidden.isEmpty {
             hiddenSection(lists.hidden, forceOpen: lists.shown.isEmpty || isSearching)
         }
-        if type == .expense, !isSearching, !lists.shown.isEmpty || !lists.hidden.isEmpty {
-            Text("Penyesuaian Saldo dipakai otomatis saat kamu mengoreksi saldo dompet, jadi tidak tampil di daftar dan pilihan.")
-                .font(.app(12))
-                .foregroundStyle(Color.appTextTertiary)
-                .lineSpacing(3)
-                .padding(.horizontal, 24)
-                .padding(.top, 18)
-        }
-        // Room for the floating +.
-        Color.clear.frame(height: 100)
+        Color.clear.frame(height: 40)
     }
 
-    /// The category's own colour, softly tinted behind its icon.
-    private func tint(_ category: Category) -> Color { Color(hex: category.color ?? "#6E6E73") }
-
-    private func iconCircle(_ category: Category, size: CGFloat, muted: Bool) -> some View {
-        Circle()
-            .fill(muted ? Color.appFill : tint(category).opacity(0.14))
-            .frame(width: size, height: size)
-            .overlay {
-                Image(systemName: category.icon ?? "tag")
-                    .font(.system(size: size * 0.5))
-                    .foregroundStyle(muted ? Color.appTextTertiary : tint(category))
-            }
+    private func edit(_ category: Category) {
+        guard WorkspaceStore.shared.requireOwner() else { return }
+        form = FormItem(id: category.id, mode: .edit(category))
     }
 
-    /// The category sheet's tile: icon in the category's colour, the name, and the budget under it when one is set.
+    private func flashFill(_ category: Category) -> some View {
+        RoundedRectangle(cornerRadius: 16)
+            .fill(flashId == category.id ? Color.appPrimary.opacity(0.1) : .clear)
+            .animation(.easeInOut(duration: 0.7), value: flashId)
+    }
+
     private func tile(_ category: Category) -> some View {
-        let color = tint(category)
-        let budget = model.budgets[category.id].flatMap { $0.amount > 0 ? $0.amount : nil }
-        return Button {
-            guard WorkspaceStore.shared.requireOwner() else { return }
-            form = FormItem(id: category.id, mode: .edit(category))
-        } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                Image(systemName: category.icon ?? "tag")
-                    .font(.system(size: 22))
-                    .foregroundStyle(color)
-                Spacer(minLength: 0)
+        let budget = model.budgets[category.id].flatMap { $0.amount > 0 ? L("Budget %@", $0.amount.abbreviatedRupiah()) : nil }
+        return Button { edit(category) } label: {
+            VStack(spacing: 0) {
+                BudgetPocket(icon: category.icon ?? "tag", left: 1, color: .appPrimary, width: 64, isPlain: budget == nil)
                 Text(category.name)
-                    .font(.app(13, weight: .semibold))
+                    .font(.app(14, weight: .medium))
                     .foregroundStyle(Color.appText)
                     .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 8)
                 if let budget {
-                    Text(L("Budget %@", CategoryCatalog.short(budget)))
-                        .font(.app(11))
-                        .foregroundStyle(Color.appTextSecondary)
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .padding(.top, 2)
+                    Text(budget).font(.app(13)).foregroundStyle(Color.appTextSecondary).monospacedDigit().lineLimit(1)
+                        .minimumScaleFactor(0.85)
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 11)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(height: Self.tileHeight)
-            .background(Color.appFill, in: RoundedRectangle(cornerRadius: 16))
-            .overlay {
-                RoundedRectangle(cornerRadius: 16).stroke(Color.appPrimary, lineWidth: 2)
-                    .opacity(flashId == category.id ? 1 : 0)
-                    .animation(.easeInOut(duration: 0.7), value: flashId)
-            }
-            .contentShape(RoundedRectangle(cornerRadius: 16))
+            .padding(.horizontal, 3)
+            .frame(maxWidth: .infinity)
+            .background { flashFill(category).padding(-6) }
+            .contentShape(Rectangle())
         }
         .buttonStyle(PressScaleStyle())
-        .accessibilityLabel(budget.map { "\(category.name), " + L("Budget %@", CategoryCatalog.short($0)) } ?? category.name)
+        .accessibilityLabel([category.name, budget].compactMap { $0 }.joined(separator: ", "))
     }
 
     private func hiddenSection(_ hidden: [Category], forceOpen: Bool) -> some View {
         let isOpen = isHiddenOpen || forceOpen
         return VStack(spacing: 0) {
-            Rectangle().fill(Color.appDivider).frame(height: 1).padding(.horizontal, 24)
             Button {
                 withAnimation(.settle(0.38)) { isHiddenOpen.toggle() }
             } label: {
                 HStack(spacing: 8) {
-                    Text("Disembunyikan · \(hidden.count)")
-                        .font(.app(13, weight: .semibold))
-                        .foregroundStyle(Color.appTextSecondary)
+                    Text(L("Disembunyikan")).font(.app(17, weight: .semibold)).foregroundStyle(Color.appText)
                     Spacer()
+                    Text("\(hidden.count)").font(.app(15)).foregroundStyle(Color.appTextSecondary).monospacedDigit()
                     Image(systemName: "chevron.down")
                         .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(Color.appTextTertiary)
+                        .foregroundStyle(Color.appTextSecondary)
                         .rotationEffect(.degrees(isOpen ? 0 : -90))
                         .animation(.timingCurve(0.3, 1.3, 0.5, 1, duration: 0.3), value: isOpen)
                 }
@@ -332,42 +319,41 @@ struct CategoriesView: View {
 
             VStack(spacing: 0) {
                 ForEach(hidden) { category in
+                    let count = model.counts[category.id] ?? 0
                     HStack(spacing: 14) {
-                        iconCircle(category, size: 38, muted: true)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(category.name)
-                                .font(.app(15))
-                                .foregroundStyle(Color.appText)
+                        Button { edit(category) } label: {
+                            HStack(spacing: 14) {
+                                BudgetPocket(icon: category.icon ?? "tag", left: nil, color: .appPrimary, width: 40)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(category.name).font(.app(16, weight: .medium)).foregroundStyle(Color.appText)
+                                    Text(count > 0 ? L("%lld transaksi", count) : L("Belum ada transaksi"))
+                                        .font(.app(13)).foregroundStyle(Color.appTextSecondary).monospacedDigit()
+                                }
                                 .lineLimit(1)
-                            let count = model.counts[category.id] ?? 0
-                            Text(count > 0 ? L("Tidak muncul saat mencatat · %lld transaksi", count) : L("Tidak muncul saat mencatat"))
-                                .font(.app(12))
-                                .foregroundStyle(Color.appTextSecondary)
-                                .lineLimit(1)
+                                Spacer(minLength: 0)
+                            }
+                            .frame(maxHeight: .infinity)
+                            .contentShape(Rectangle())
                         }
-                        .opacity(0.65)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .buttonStyle(.plain)
                         Button("Tampilkan") { if WorkspaceStore.shared.requireOwner() { show(category) } }
-                            .font(.app(14, weight: .semibold))
-                            .foregroundStyle(Color.appPrimary)
+                            .font(.app(15, weight: .semibold))
+                            .foregroundStyle(Color.appPrimaryText)
                             .frame(minWidth: 44, minHeight: 44)
                             .buttonStyle(PressScaleStyle())
                     }
-                    .frame(height: 56)
+                    .frame(height: Self.hiddenRowHeight)
+                    .background { flashFill(category).padding(.horizontal, -8) }
                     .padding(.horizontal, 24)
-                    .background(flashId == category.id ? Color.appFill : Color.appBackground)
-                    .animation(.easeInOut(duration: 0.6), value: flashId)
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                guard WorkspaceStore.shared.requireOwner() else { return }
-                form = FormItem(id: category.id, mode: .edit(category))
-            }
                 }
             }
-            .frame(height: isOpen ? CGFloat(hidden.count) * 56 : 0, alignment: .top)
+            .frame(height: isOpen ? CGFloat(hidden.count) * Self.hiddenRowHeight : 0, alignment: .top)
             .clipped()
+            // clipping only hides the folded rows; they could still be tapped and read out
+            .allowsHitTesting(isOpen)
+            .accessibilityHidden(!isOpen)
         }
-        .padding(.top, 10)
+        .padding(.top, 22)
     }
 
     // MARK: - Actions
@@ -398,8 +384,7 @@ struct CategoriesView: View {
         }
     }
 
-    private func handle(_ outcome: CategoryFormView.Outcome?) {
-        guard let outcome else { return }
+    private func handle(_ outcome: CategoryFormView.Outcome) {
         switch outcome {
         case .saved(let category, let isNew):
             setType(category.type == .expense ? 0 : 1)
@@ -430,44 +415,6 @@ struct CategoriesView: View {
                 limitReason = .categories(type)
             }
         }
-    }
-}
-
-/// A two-way pill: a dark capsule slides under the chosen label.
-struct TypePill: View {
-    let options: [String]
-    @Binding var selection: Int
-    var height: CGFloat = 44
-
-    var body: some View {
-        GeometryReader { geo in
-            let width = (geo.size.width - 8) / CGFloat(max(options.count, 1))
-            ZStack(alignment: .leading) {
-                // same segment as Ekspor data: a grey track, the chosen side in the sheet's own colour
-                Capsule().fill(Color(light: 0xF2F2F4, dark: 0x363636))
-                Capsule()
-                    .fill(Color.appBackground)
-                    .frame(width: width, height: geo.size.height - 8)
-                    .offset(x: 4 + CGFloat(selection) * width)
-                    .animation(.timingCurve(0.2, 0.9, 0.25, 1, duration: 0.26), value: selection)
-                HStack(spacing: 0) {
-                    ForEach(options.indices, id: \.self) { i in
-                        Button { selection = i } label: {
-                            Text(options[i])
-                                .font(.app(height > 42 ? 15 : 14, weight: .semibold))
-                                .foregroundStyle(selection == i ? Color.appText : Color.appTextSecondary)
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                .contentShape(Rectangle())
-                                .animation(.easeInOut(duration: 0.2), value: selection)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(selection == i ? [.isSelected, .isButton] : .isButton)
-                    }
-                }
-                .padding(.horizontal, 4)
-            }
-        }
-        .frame(height: height)
     }
 }
 

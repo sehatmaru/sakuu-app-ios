@@ -256,7 +256,7 @@ struct TransactionFilterSheet: View {
                     option(item.name, isPicked: ids.wrappedValue.contains(item.id)) { ids.wrappedValue.formSymmetricDifference([item.id]) }
                 }
             } else {
-                Grid(alignment: .top, horizontalSpacing: 6, verticalSpacing: 14) {
+                Grid(alignment: .top, horizontalSpacing: 0, verticalSpacing: 18) {
                     ForEach(Array(stride(from: 0, to: items.count, by: 4)), id: \.self) { first in
                         GridRow {
                             ForEach(0..<4, id: \.self) { column in
@@ -281,17 +281,10 @@ struct TransactionFilterSheet: View {
             UISelectionFeedbackGenerator().selectionChanged()
             ids.wrappedValue.formSymmetricDifference([category.id])
         } label: {
-            VStack(spacing: 7) {
-                Image(systemName: category.icon ?? "tag").font(.system(size: 20))
-                    .foregroundStyle(isPicked ? Color.appBackground : Color.appText)
-                    .frame(width: 54, height: 54)
-                    .background(isPicked ? Color.appText : Color.appSheetField, in: Circle())
-                Text(category.name).font(.app(12, weight: isPicked ? .semibold : .regular))
-                    .multilineTextAlignment(.center).lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .top)
-            .contentShape(Rectangle())
+            CategoryChoice(name: category.name, icon: category.icon ?? "tag", isOn: isPicked)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .top)
+                .contentShape(Rectangle())
         }
         .buttonStyle(PressScaleStyle())
         .accessibilityAddTraits(isPicked ? .isSelected : [])

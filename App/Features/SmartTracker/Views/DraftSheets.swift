@@ -40,7 +40,7 @@ struct DraftFieldSheet: View {
     var body: some View {
         content
             .task { preferences = (try? await SupabaseRepository.shared.fetchCategoryPreferences()) ?? preferences }
-            // Kategori, Dompet and Tanggal open half height and drag up to full; Tipe and Nominal fit their content.
+            // Dompet and Tanggal open half height and drag up to full; Kategori counts its own height, the rest fit their content.
             .environment(\.fixedSheetDetents, kind != .type && kind != .amount)
     }
 
@@ -54,7 +54,6 @@ struct DraftFieldSheet: View {
             CategoryPickerSheet(title: L("Kategori"), categories: offeredCategories(type),
                                 selectedId: draft.categoryId, frequentIds: frequentCategoryIds(type), onDone: close) { category in
                 edit { $0.categoryId = category.id }
-                close()
             }
         case .wallet:
             walletSheet(accounts.filter { $0.isActive && !$0.isInvestment }, selected: draft.accountId,

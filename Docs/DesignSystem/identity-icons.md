@@ -26,7 +26,8 @@ Aturan: logo tidak diberi bayangan atau gradien; di atas `appBrand` logo putih. 
 |---|---|---|---|
 | `InitialsAvatar` | `InitialsAvatar.swift` | Lingkaran | Foto profil, atau inisial putih di atas `appPrimary` (default 34) |
 | `WalletIconView` / `WalletIconBadgeView` | `WalletIconView.swift`, `Models/WalletIcon.swift` | Lingkaran atau kotak | Logo bank dan e-wallet dari `Assets.xcassets` (bca, gopay, ovo, dan lainnya); dompet kustom: teks pendek di atas warna preset |
-| `WalletSwatch` / `CategorySwatch` | `CategorySwatch.swift` | Kotak membulat | Warna kategori dan dompet |
+| `WalletSwatch` | `TransactionRowView.swift` | Kotak membulat | Warna dompet |
+| `CategorySwatch` | `CategorySwatch.swift` | Ikon kategori di ruang 24 | `appTextSecondary` |
 | `WorkspaceBadge` | `Features/Workspace/Views/WorkspaceViews.swift` | Lingkaran (daftar), squircle (wizard) | Ikon atau foto di atas warna Workspace; Pribadi abu |
 
 Badge Workspace di wizard memakai squircle (radius 29% sisi, `.continuous`): 76 untuk langkah nama, 84 langkah tampilan, 96 layar sukses. Daftar Workspace masih lingkaran; lihat `findings.md`.

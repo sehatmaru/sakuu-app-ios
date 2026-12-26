@@ -92,7 +92,7 @@ struct InstallmentPayoffSheet: View {
                                   onDone: { pickerKind = nil }, onPick: { wallet = $0; pickerKind = nil })
             case .category:
                 CategoryPickerSheet(title: L("Kategori biaya"), categories: categories.filter { $0.type == .expense }.offered(by: preferences, keeping: category?.id), selectedId: category?.id,
-                                    frequentIds: [], onDone: { pickerKind = nil }, onPick: { category = $0; pickerKind = nil })
+                                    frequentIds: [], onDone: { pickerKind = nil }, onPick: { category = $0 })
             }
         }
     }
