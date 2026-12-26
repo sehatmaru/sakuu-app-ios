@@ -28,7 +28,7 @@ Semua lewat `Color.app...`. Pasangan (terang / gelap), kecuali dicatat lain.
 | `appWarning` | #C4610A | #F0913A | Peringatan |
 | `appError` | #D93636 | #FF5C5C | Galat, tindakan merusak, hitungan hapus |
 | `appText` | #111111 | #EFEFEF | Teks utama |
-| `appBody` | #404040 | #D1D1D6 | Teks isi panjang |
+| `appBody` | #3A3A3C | #D1D1D6 | Teks isi panjang |
 | `appTextSecondary` | #6E6E73 | #A3A3A3 | Keterangan, subjudul |
 | `appQuietAction` | #55555A | #D0D0D0 | Teks di tombol bergaris jahitan |
 | `appTextTertiary` | #A1A1A6 | #787878 | Placeholder, chevron, penunjuk lemah |
