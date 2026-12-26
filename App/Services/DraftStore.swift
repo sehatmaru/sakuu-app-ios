@@ -375,7 +375,7 @@ final class DraftStore: ObservableObject {
                      Self.dayFormat.string(from: match.date))
         }
         if drafts.contains(where: {
-            $0.id != draft.id && $0.accountId == accountId && $0.amount == amount && calendar.isDate($0.date, inSameDayAs: draft.date)
+            $0.id != draft.id && $0.resolved(with: accounts).accountId == accountId && $0.amount == amount && calendar.isDate($0.date, inSameDayAs: draft.date)
         }) {
             return L("Mirip dengan draf lain di daftar ini")
         }
@@ -384,7 +384,7 @@ final class DraftStore: ObservableObject {
 
     private func withDuplicateNote(_ draft: Draft) -> Draft {
         var copy = draft
-        copy.duplicateNote = duplicateNote(for: draft)
+        copy.duplicateNote = duplicateNote(for: draft.resolved(with: accounts))
         return copy
     }
 

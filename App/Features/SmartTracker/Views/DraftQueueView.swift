@@ -48,14 +48,7 @@ extension Draft {
         }
     }
 
-    var kindTitle: String {
-        switch kind {
-        case .expense: return L("Pengeluaran")
-        case .income: return L("Pemasukan")
-        case .transfer: return L("Transfer")
-        case .cardPayment: return L("Bayar kartu")
-        }
-    }
+    var kindTitle: String { kind.title }
 
     var kindIcon: String {
         switch kind {
@@ -67,8 +60,8 @@ extension Draft {
     }
 }
 
-/// "Draf Transaksi": every draft is a card you can fix in place (`DraftCard`). Simpan and Abaikan can be undone from the
-/// toast. "Simpan semua" only takes the complete ones.
+/// "Draf": every draft is a card to check (`DraftCard`), with Abaikan and Simpan for the front one under the stack. Both can
+/// be undone from the toast. "Simpan semua" only takes the complete ones.
 struct DraftQueueView: View {
     let userId: String
     @ObservedObject private var store = DraftStore.shared
@@ -79,16 +72,17 @@ struct DraftQueueView: View {
     @State private var saved = 0
     @State private var ignored = 0
     @State private var saving: Set<UUID> = []
-@State private var periodChoice: Draft?
+    @State private var periodChoice: Draft?
     @State private var failures: [UUID: Failure] = [:]
     @State private var sheet: DraftSheet?
+    /// The sheet that is open, until it has slid away: whether the next missing field opens by itself.
+    @State private var filling: Filling?
     @State private var showsSaveAll = false
     @State private var showsDeleteAll = false
     @State private var page = PageState()
     /// For the pockets and the sentence on the cards. Budgets are nil until they are loaded.
     @State private var budgets: [Budget]?
     @State private var history: [Transaction] = []
-    @State private var frequent: [CategoryType: [Category]] = [:]
     @State private var cardVersion = 0
     /// Goes up when something was saved, here or by Urungkan: balances and budgets moved.
     @State private var dataChanges = 0
@@ -116,6 +110,15 @@ struct DraftQueueView: View {
         let draftId: UUID
         let kind: DraftFieldSheet.Kind
         var id: String { "\(draftId)-\(kind)" }
+    }
+
+    private struct Filling {
+        let draftId: UUID
+        let kind: DraftFieldSheet.Kind
+        /// How much was missing when it opened.
+        let missing: Int
+        /// Closed by a pick or by Terapkan, not swiped away.
+        var isApplied = false
     }
 
     struct Toast: Identifiable {
@@ -172,7 +175,15 @@ struct DraftQueueView: View {
 
     private var isDone: Bool { store.drafts.isEmpty && store.notices.isEmpty }
 
-    private var ready: [Draft] { queue.filter { $0.isComplete && !store.needsPeriodChoice($0) } }
+    /// The draft as it is shown, checked and saved: with the main wallet when it has none. The stored one keeps none.
+    private func filled(_ d: Draft) -> Draft { d.resolved(with: store.accounts) }
+
+    private var ready: [Draft] {
+        queue.filter { d in
+            let full = filled(d)
+            return full.isComplete && !store.needsPeriodChoice(full)
+        }
+    }
 
     /// Swiping only browses: left brings the next draft to the front, right the one before it, round and round.
     @State private var browse = 0
@@ -301,22 +312,23 @@ struct DraftQueueView: View {
     /// 375 x 667: everything is a little lower so the form still fits without scrolling.
     static let isSmall = UIScreen.main.bounds.height < 700
     private static var cardWidth: CGFloat { UIScreen.main.bounds.width }
-    private static let baseCardHeight: CGFloat = 552
+    private static let baseCardHeight: CGFloat = 438
 
     /// Room measured for the list (below the title bar); 0 until the first layout.
     @State private var listHeight: CGFloat = 0
-    /// Room left above the keyboard while a field is focused, so the card can shrink to it and keep Simpan reachable.
+    /// Room left above the keyboard while the title is typed, so the card can shrink to it.
     @State private var roomAboveKeyboard: CGFloat = 0
-    /// One height for every card, whatever is in it: 552, or what is left between the title and the bar. While the title is
+    /// One height for every card, whatever is in it: 438, or what the buttons below leave. While the title is
     /// typed the card ends 10 above the keyboard.
     private var cardHeight: CGFloat {
         let notes: CGFloat = store.expiringSoon > 0 ? 36 : 0
         if isTyping, roomAboveKeyboard > 0 { return min(Self.baseCardHeight, max(240, roomAboveKeyboard - notes - stackTop - 10)) }
         guard listHeight > 0 else { return Self.baseCardHeight }
-        let below: CGFloat = store.drafts.count > 1 ? (Self.isSmall ? 70 : 50) : 0
-        return min(Self.baseCardHeight, max(320, listHeight - notes - stackTop - below - (items.count > 1 ? markHeight : 0)))
+        let below: CGFloat = Self.isSmall ? 84 : 101
+        return min(Self.baseCardHeight, max(320, listHeight - notes - stackTop - markHeight - below - (store.drafts.count > 1 ? saveAllHeight : 0)))
     }
     private var markHeight: CGFloat { Self.isSmall ? 38 : 44 }
+    private var saveAllHeight: CGFloat { Self.isSmall ? 44 : 54 }
 
     // MARK: Body
 
@@ -345,16 +357,26 @@ struct DraftQueueView: View {
         .animation(.settle(0.4), value: store.drafts.map(\.id))
         // outside the animation above, which would replace this one's timing
         .modifier(LastCardExit(progress: exitProgress, isSaved: leavesSaved))
-        .navigationTitle(L("Draf Transaksi"))
+        .navigationTitle(L("Draf"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if items.count > 7 {
-                ToolbarItem(placement: .principal) {
-                    VStack(spacing: 0) {
-                        Text(L("Draf Transaksi")).font(.app(17, weight: .semibold)).foregroundStyle(Color.appText)
+            ToolbarItem(placement: .principal) {
+                VStack(spacing: 0) {
+                    Text(L("Draf")).font(.app(17, weight: .semibold)).foregroundStyle(Color.appText)
+                    if items.count > 1 {
                         Text(L("%lld dari %lld", stackPosition + 1, items.count)).font(.app(12)).foregroundStyle(Color.appTextSecondary).monospacedDigit()
                     }
                 }
+            }
+            if store.drafts.count > 1, leaving.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { focusedId = nil; showsDeleteAll = true } label: {
+                        Text(L("Abaikan semua")).font(.app(15, weight: .medium)).foregroundStyle(Color.appTextSecondary)
+                            .frame(minHeight: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                .withoutGlass()
             }
         }
         .hidesSmartButton()
@@ -362,7 +384,7 @@ struct DraftQueueView: View {
         .onChange(of: sheet?.id) { focusedId = nil }
         .onChange(of: rescanEmpty) { _, ids in UserDefaults.standard.set(ids.map(\.uuidString), forKey: "draftsNotTransaction") }
         .plusOffer($plusReason)
-        .sheet(item: $sheet) { item in sheetContent(item) }
+        .sheet(item: $sheet, onDismiss: fillNext) { item in sheetContent(item) }
         .sheet(item: $noticeItem) { noticeSheet($0) }
         .sheet(item: $sourceSheet) { sourceSheetContent($0) }
         .sheet(isPresented: $showsSaveAll) { saveAllSheet }
@@ -386,7 +408,7 @@ struct DraftQueueView: View {
             page.isOnScreen = true
             if let id = store.editRequest, store.drafts.contains(where: { $0.id == id }) {
                 store.editRequest = nil
-                sheet = DraftSheet(draftId: id, kind: .amount)
+                open(id, .amount)
             }
         }
         .task { await quotaStore.refresh() }
@@ -417,16 +439,19 @@ struct DraftQueueView: View {
                 cardStack
                     .padding(.horizontal, 20)
                     .onChange(of: items.map(\.id)) { old, new in keepFront(old, new) }
-                // the marks sit halfway between the card and the bar below
-                Spacer(minLength: 0)
-                Group {
-                    if items.count > 1, !isTyping { pageDots }
+                if !isTyping {
+                    VStack(spacing: 0) {
+                        // one draft has no marks; the buttons keep their distance
+                        if items.count > 1 { pageDots } else { Color.clear.frame(height: markHeight) }
+                        actions.padding(.top, 4)
+                        if store.drafts.count > 1 { saveAllButton.padding(.top, saveAllHeight - 44) }
+                    }
+                    .frame(maxWidth: .infinity)
+                    // the last card leaves alone
+                    .opacity(isDone || exitProgress > 0 ? 0 : 1)
+                    .animation(.easeOut(duration: 0.15), value: isDone)
                 }
-                Spacer(minLength: 0)
-            } else {
-                Spacer(minLength: 0)
             }
-
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .contentShape(Rectangle())
@@ -434,9 +459,6 @@ struct DraftQueueView: View {
         .gesture(TapGesture().onEnded { focusedId = nil }, including: isTyping ? .all : .subviews)
         // nothing can be changed while the cards are being saved and dropping
         .allowsHitTesting(leaving.isEmpty)
-        .pinnedFooter(separator: false) {
-            if store.drafts.count > 1 && !isTyping { bulkBar.padding(.bottom, Self.isSmall ? -12 : 0).allowsHitTesting(leaving.isEmpty) }
-        }
     }
 
     /// One small pocket per card: full when the draft is complete, an outline while something is missing, grey when there is
@@ -507,7 +529,7 @@ struct DraftQueueView: View {
         let line = 5 * width / 64
         let color: Color? = switch item {
         case .notice: .appTextTertiary
-        case .draft(let d): rescanEmpty.contains(d.id) ? .appTextTertiary : d.isComplete ? .appPrimary : nil
+        case .draft(let d): rescanEmpty.contains(d.id) ? .appTextTertiary : filled(d).isComplete ? .appPrimary : nil
         }
         Group {
             if let color {
@@ -519,28 +541,44 @@ struct DraftQueueView: View {
         .frame(width: width, height: width * 60 / 64)
     }
 
-    /// Both ask first. With nothing complete the green one stays, pale, and says why.
-    private var bulkBar: some View {
-        HStack(spacing: 12) {
-            Button { showsDeleteAll = true } label: {
-                Text(L("Abaikan semua")).font(.app(16, weight: .medium)).foregroundStyle(Color.appTextSecondary)
-                    .lineLimit(1).frame(height: 50).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            Spacer(minLength: 0)
-            Button {
-                if ready.isEmpty { ToastCenter.shared.show(L("Belum ada draf yang lengkap"), icon: .error) } else { showsSaveAll = true }
-            } label: {
-                Text(L("Simpan semua (%lld)", ready.count))
-                    .font(.app(17, weight: .semibold)).monospacedDigit().lineLimit(1).fixedSize()
-                    .foregroundStyle(ready.isEmpty ? Color.appPrimaryText : .white)
-                    .padding(.horizontal, 26)
-                    .frame(minWidth: 150).frame(height: 50)
-                    .background(ready.isEmpty ? Color.appPrimary.opacity(0.12) : .appPrimary, in: Capsule())
-            }
-            .buttonStyle(PressScaleStyle())
+    /// Asks first. Its place stays when nothing is complete yet, so nothing above it moves.
+    private var saveAllButton: some View {
+        Button { showsSaveAll = true } label: {
+            Text(L("Simpan semua (%lld)", ready.count))
+                .font(.app(16, weight: .semibold)).monospacedDigit().foregroundStyle(Color.appPrimaryText)
+                .padding(.horizontal, 20).frame(height: 44).contentShape(Rectangle())
         }
+        .buttonStyle(PressScaleStyle())
+        .opacity(ready.isEmpty ? 0 : 1)
+        .disabled(ready.isEmpty)
+        .accessibilityHidden(ready.isEmpty)
         .animation(.easeOut(duration: 0.3), value: ready.isEmpty)
+    }
+
+    /// Abaikan and Simpan, or the two answers of a card that is not a form, for the card in front.
+    @ViewBuilder private var actions: some View {
+        if items.indices.contains(stackPosition) {
+            switch items[stackPosition] {
+            case .notice(let n):
+                DraftActions(id: n.id, left: action(L("Batalkan")) { withAnimation(.settle(0.3)) { store.cancelNotice(n) } },
+                             right: action(L("Mengerti")) { withAnimation(.settle(0.3)) { store.dismissNotice(n) } }, isSmall: Self.isSmall)
+            case .draft(let d) where rescanEmpty.contains(d.id):
+                DraftActions(id: d.id, left: action(L("Abaikan")) { ignore(d) },
+                             right: action(L("Tetap catat")) { withAnimation(.settle(0.3)) { _ = rescanEmpty.remove(d.id) } }, isSmall: Self.isSmall)
+            case .draft(let d):
+                let isReading = rescanning.contains(d.id), isReady = filled(d).isComplete && !isReading, isSaving = saving.contains(d.id)
+                DraftActions(id: d.id, left: action(L("Abaikan")) { ignore(d) },
+                             right: action(isSaving ? L("Menyimpan…") : isReady && failures[d.id] != nil ? L("Coba lagi") : L("Simpan")) {
+                                 if isReady { save(d) } else if !isReading { openMissing(d) }
+                             },
+                             isReady: isReady, isBusy: isSaving, isSmall: Self.isSmall, isCovered: filling != nil)
+            }
+        }
+    }
+
+    /// Nothing happens while the cards move: the one in front may be about to change.
+    private func action(_ title: String, _ run: @escaping () -> Void) -> DraftCardAction {
+        .init(title: title) { if !swiping, !busy { run() } }
     }
 
     // MARK: Card
@@ -549,20 +587,16 @@ struct DraftQueueView: View {
         async let reference: Void = store.refreshReferenceData(userId: userId)
         async let fetchedBudgets = SupabaseRepository.shared.fetchBudgets(userId: userId)
         async let fetchedHistory = TransactionStore.shared.fetchAll(userId: userId)
-        async let fetchedPreferences = SupabaseRepository.shared.fetchCategoryPreferences()
         if let all = try? await fetchedHistory { history = all }
         budgets = (try? await fetchedBudgets) ?? budgets
-        let preferences = (try? await fetchedPreferences) ?? []
         await reference
-        for (type, kind) in [(CategoryType.expense, Transaction.TransactionType.expense), (.income, .income)] {
-            frequent[type] = store.categories.filter { $0.type == type && !CategoryCatalog.isSystem($0) }
-                .arranged(by: preferences).shown.mostUsed(for: kind, in: history)
-        }
         cardVersion += 1
     }
 
     private func reread(_ d: Draft) -> DraftSource.Reread {
-        guard canRescan(d), !rescanning.contains(d.id) else { return .none }
+        if rescanning.contains(d.id) { return .reading }
+        if d.reader == .ai { return .read }
+        guard canRescan(d) else { return .none }
         return aiOut ? .outOfQuota : rescanFailed.contains(d.id) ? .failed : .ready
     }
 
@@ -572,19 +606,15 @@ struct DraftQueueView: View {
 
     private func card(_ d: Draft) -> some View {
         if rescanEmpty.contains(d.id) { return AnyView(notTransactionBody(d).id(d.id)) }
-        let model = DraftCard.Model(draft: d, accounts: store.accounts, categories: store.categories,
-                                    frequent: frequent[d.kind == .income ? .income : .expense] ?? [],
-                                    issues: issues(d), reread: reread(d), isReading: rescanning.contains(d.id),
-                                    isSaving: saving.contains(d.id), isCovered: sheet?.draftId == d.id, isTyping: isTyping, isSmall: Self.isSmall, version: cardVersion)
+        let full = filled(d)
+        let model = DraftCard.Model(draft: full, isDefaultWallet: full.accountId != d.accountId, accounts: store.accounts, categories: store.categories,
+                                    issues: issues(d), reread: reread(d), isTyping: isTyping, isSmall: Self.isSmall, version: cardVersion)
         // a swipe that starts on a button is not a tap on it
         return AnyView(DraftCard(model: model, budgets: budgets, history: history, title: nameBinding(d), titleFocused: $focusedId,
-                         onOpen: { kind in if !swiping { sheet = DraftSheet(draftId: d.id, kind: kind) } },
-                         onEdit: { change in if !swiping { edit(d.id, change) } },
+                         onOpen: { kind in if !swiping { open(d.id, kind) } },
                          onIssues: { if !swiping { noticeItem = d } },
                          onSource: { if !swiping { sourceSheet = d } },
-                         onRead: { if !swiping { if aiOut { plusReason = .aiHelp } else { rescan(d) } } },
-                         onIgnore: { if !swiping { ignore(d) } },
-                         onSave: { if !swiping { save(d) } })
+                         onRead: { if !swiping { if aiOut { plusReason = .aiHelp } else { rescan(d) } } })
             .equatable()
             .id(d.id))
     }
@@ -592,9 +622,7 @@ struct DraftQueueView: View {
     /// AI read the words and found no money in or out: the form gives way to the words themselves and two answers.
     private func notTransactionBody(_ d: Draft) -> some View {
         DraftCardShell(isSmall: Self.isSmall,
-                       source: DraftSource(draft: d, showsWords: false, onOpen: { if !swiping { sourceSheet = d } }),
-                       left: .init(title: L("Tetap catat")) { if !swiping { withAnimation(.settle(0.3)) { _ = rescanEmpty.remove(d.id) } } },
-                       right: .init(title: L("Abaikan")) { if !swiping { ignore(d) } }) {
+                       source: DraftSource(draft: d, showsWords: false, onOpen: { if !swiping { sourceSheet = d } })) {
             VStack(alignment: .leading, spacing: 0) {
                 plainTitle(L("Bukan transaksi"))
                 Text("“" + d.words + "”")
@@ -608,7 +636,6 @@ struct DraftQueueView: View {
         }
     }
 
-    /// Where the forms have their type tabs.
     private func plainTitle(_ title: String) -> some View {
         Text(title).font(.app(16, weight: .semibold)).foregroundStyle(Color.appText)
             .frame(height: Self.isSmall ? 42 : 44)
@@ -694,28 +721,21 @@ struct DraftQueueView: View {
         case .bill(let b): (L("tagihan berulang"), b)
         }
         return DraftCardShell(isSmall: Self.isSmall,
-                              source: DraftSource(draft: d, onOpen: { if !swiping { sourceSheet = d } }),
-                              left: .init(title: L("Batalkan")) { if !swiping { withAnimation(.settle(0.3)) { store.cancelNotice(n) } } },
-                              right: .init(title: L("Mengerti")) { if !swiping { withAnimation(.settle(0.3)) { store.dismissNotice(n) } } }) {
+                              source: DraftSource(draft: d, onOpen: { if !swiping { sourceSheet = d } })) {
             VStack(alignment: .leading, spacing: 0) {
                 plainTitle(L("Sudah tercatat"))
-                HStack(spacing: 12) {
-                    FormAmount(amount: amount, isTyping: false, fixedSize: DraftCard.amountSize(amount, most: Self.isSmall ? 46 : 54))
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(L("Nominal Rp%@", amount.formatted()))
-                    Spacer(minLength: 0)
-                    BudgetPocket(icon: "checkmark", left: 1, color: .appPrimary, width: Self.isSmall ? 60 : 72)
-                }
-                .frame(height: Self.isSmall ? 60 : 72)
-                .padding(.top, Self.isSmall ? 4 : 8)
+                FormAmount(amount: amount, isTyping: false, fixedSize: DraftCard.amountSize(amount, most: Self.isSmall ? 48 : 58))
+                    .frame(height: Self.isSmall ? 56 : 70)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(L("Nominal Rp%@", amount.formatted()))
                 Text.filling(L("Sudah ada di %1$@ %2$@, jadi tidak dicatat dua kali."), (kind, false), (name, true))
                     .font(.app(15)).lineSpacing(2).foregroundStyle(Color.appTextSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, minHeight: 42, alignment: .topLeading)
                     .padding(.top, 4)
-                HStack(spacing: 10) {
-                    Image(systemName: "calendar").font(.system(size: 17)).foregroundStyle(Color.appTextSecondary).frame(width: 22)
-                    Text(TransactionDates.dayName(d.date, weekday: false)).font(.app(16, weight: .medium)).foregroundStyle(Color.appText)
+                HStack(spacing: 16) {
+                    Image(systemName: "calendar").font(.system(size: 19)).foregroundStyle(Color.appTextSecondary).frame(width: 24)
+                    Text(TransactionDates.dayName(d.date, weekday: false)).font(.app(17, weight: .medium)).foregroundStyle(Color.appText)
                 }
                 .frame(height: 46)
                 .padding(.top, 14)
@@ -728,10 +748,38 @@ struct DraftQueueView: View {
 
     @ViewBuilder private func sheetContent(_ item: DraftSheet) -> some View {
         if let d = store.drafts.first(where: { $0.id == item.draftId }) {
-            DraftFieldSheet(draft: d, kind: item.kind, accounts: store.accounts, categories: store.categories,
-                            edit: { change in edit(d.id, change) }, close: { sheet = nil })
+            DraftFieldSheet(draft: filled(d), kind: item.kind, accounts: store.accounts, categories: store.categories,
+                            edit: { change in edit(d.id, change) }, close: { filling?.isApplied = true; sheet = nil })
         }
     }
+
+    private func open(_ id: UUID, _ kind: DraftFieldSheet.Kind) {
+        guard let d = store.drafts.first(where: { $0.id == id }) else { return }
+        filling = Filling(draftId: id, kind: kind, missing: filled(d).steps.count)
+        sheet = DraftSheet(draftId: id, kind: kind)
+    }
+
+    /// Simpan on a draft that isn't complete.
+    private func openMissing(_ d: Draft) {
+        if let step = filled(d).steps.first { open(d.id, step.field) } else { edit(d.id) { $0.clearUnreadable() } }
+    }
+
+    /// A sheet that filled in something missing is followed by the one for what is missing next.
+    private func fillNext() {
+        let closed = filling
+        filling = nil
+        guard let last = closed, last.isApplied, last.kind != .type, last.draftId == frontId,
+              let d = store.drafts.first(where: { $0.id == last.draftId }), filled(d).steps.count < last.missing else { return }
+        Task {
+            try? await Task.sleep(for: .milliseconds(320))
+            guard page.isOnScreen, frontId == d.id, sheet == nil, noticeItem == nil, sourceSheet == nil, !showsSaveAll, !showsDeleteAll,
+                  focusedId == nil, !swiping, !busy, let now = store.drafts.first(where: { $0.id == d.id }),
+                  let step = filled(now).steps.first else { return }
+            open(d.id, step.field)
+        }
+    }
+
+    private var frontId: UUID? { items.indices.contains(stackPosition) ? items[stackPosition].id : nil }
 
     private var saveAllSheet: some View {
         let rest = store.drafts.count - ready.count
@@ -749,7 +797,7 @@ struct DraftQueueView: View {
         guard var draft = store.drafts.first(where: { $0.id == id }) else { return }
         change(&draft)
         // everything is filled in by hand: the words that could not be read no longer hold it back
-        if draft.missing.isEmpty { draft.clearUnreadable() }
+        if filled(draft).missing.isEmpty { draft.clearUnreadable() }
         failures[id] = nil
         store.update(draft)
     }
@@ -762,15 +810,16 @@ struct DraftQueueView: View {
     // MARK: Actions
 
     private func save(_ d: Draft) {
-        guard d.isComplete else { return }
+        let full = filled(d)
+        guard full.isComplete else { return }
         guard !saving.contains(d.id) else { return }
-        if store.needsPeriodChoice(d) { periodChoice = d; return }
+        if store.needsPeriodChoice(full) { periodChoice = d; return }
         focusedId = nil
         saving.insert(d.id)
         failures[d.id] = nil
         Task {
             do {
-                let transactionId = try await store.save(d, userId: userId)
+                let transactionId = try await store.save(full, userId: userId)
                 saving.remove(d.id)
                 saved += 1
                 show(Toast(text: Self.savedText(d.kind), drafts: [d], transactionIds: transactionId.map { [$0] } ?? [], kind: .saved))
@@ -793,7 +842,7 @@ struct DraftQueueView: View {
             saving.formUnion(batch.map(\.id))
             for d in batch {
                 do {
-                    if let id = try await store.save(d, userId: userId) { ids.append(id) }
+                    if let id = try await store.save(filled(d), userId: userId) { ids.append(id) }
                     done.append(d)
                     saved += 1
                 } catch {

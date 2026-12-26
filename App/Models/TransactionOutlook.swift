@@ -80,6 +80,12 @@ struct TransactionOutlook {
         return (budget.amount, budget.spentInCurrentPeriod(transactions: others, calendar: calendar, now: now) + amount)
     }
 
+    /// How far the category's budget is passed with this transaction counted, the number in "lewat"; nil when it still fits.
+    var overBudget: Double? {
+        guard amount > 0, let use = budgetUse, use.spent > use.amount else { return nil }
+        return use.spent - use.amount
+    }
+
     private var budget: Budget? { categoryId.flatMap { id in activeBudgets.first { $0.categoryId == id } } }
 
     private func isInPeriod(of budget: Budget) -> Bool {

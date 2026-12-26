@@ -1,7 +1,7 @@
 import XCTest
 @testable import Sakuu
 
-/// The sentence, the next step and the amount on a draft card.
+/// The issues, the next step and the amount on a draft card.
 final class DraftCardTests: XCTestCase {
     private func complete() -> Draft {
         var draft = Draft()
@@ -17,13 +17,6 @@ final class DraftCardTests: XCTestCase {
         transfer.kind = .transfer
         XCTAssertEqual(transfer.steps, [.amount, .account, .counterparty])
         XCTAssertTrue(complete().steps.isEmpty)
-        XCTAssertNil(complete().missingNames)
-    }
-
-    func testMissingNamesStartWithACapital() {
-        var draft = complete()
-        draft.amount = nil
-        XCTAssertEqual(draft.missingNames, L("nominal").prefix(1).uppercased() + L("nominal").dropFirst())
     }
 
     func testIssuesGoFromFailedToExpiring() throws {
@@ -31,8 +24,8 @@ final class DraftCardTests: XCTestCase {
         draft.duplicateNote = "Kopi"
         draft.note = "Tanggal"
         let now = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 28, to: draft.createdAt))
-        XCTAssertEqual(draft.issues(failure: "offline", now: now).map(\.kind), [.failed, .similar, .check, .incomplete, .expiring])
-        XCTAssertTrue(complete().issues(failure: nil).isEmpty)
+        XCTAssertEqual(draft.issues(failure: "offline", now: now).map(\.kind), [.failed, .similar, .check, .expiring])
+        XCTAssertTrue(Draft().issues(failure: nil).isEmpty, "what is missing is said by its own row")
     }
 
     func testDaysLeftOnlyInTheLastThree() throws {
@@ -54,10 +47,10 @@ final class DraftCardTests: XCTestCase {
     }
 
     @MainActor func testTheAmountShrinksFromFiveToElevenDigits() {
-        XCTAssertEqual(DraftCard.amountSize(0, most: 54), 54)
-        XCTAssertEqual(DraftCard.amountSize(99_999, most: 54), 54)
-        XCTAssertLessThan(DraftCard.amountSize(100_000, most: 54), 54)
-        XCTAssertEqual(DraftCard.amountSize(98_765_432_100, most: 54), 28, accuracy: 0.01)
+        XCTAssertEqual(DraftCard.amountSize(0, most: 58), 58)
+        XCTAssertEqual(DraftCard.amountSize(99_999, most: 58), 58)
+        XCTAssertLessThan(DraftCard.amountSize(100_000, most: 58), 58)
+        XCTAssertEqual(DraftCard.amountSize(98_765_432_100, most: 58), 28, accuracy: 0.01)
         XCTAssertEqual(DraftCard.amountSize(25_000, most: 38), 38)
     }
 }

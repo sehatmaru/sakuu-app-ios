@@ -18,6 +18,9 @@ extension Color {
     static let appBrand = Color(light: 0x16875A, dark: 0x16875A)
     /// The pocket drawings: the seam, and the note that sticks out of it with its lines. The same in light and dark.
     static let appStitch = Color(light: 0x9CCBB6, dark: 0x9CCBB6)
+    /// The cards in the type drawings: money that leaves, and money that comes in.
+    static let appCardYellow = Color(light: 0xE9AE2B, dark: 0xE9AE2B)
+    static let appCardBlue = Color(light: 0x2A5DB0, dark: 0x2A5DB0)
     static let appPaper = Color(light: 0xF3D48A, dark: 0xF3D48A)
     static let appPaperLine = Color(light: 0xA9781B, dark: 0xA9781B)
     /// The wallet pockets: green in light, dark grey in dark, where only the seam, the icon and the star stay green.

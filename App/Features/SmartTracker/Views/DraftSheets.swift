@@ -48,10 +48,7 @@ struct DraftFieldSheet: View {
     @ViewBuilder private var content: some View {
         switch kind {
         case .type:
-            DraftTypeSheet(selected: draft.kind, onDone: close) { picked in
-                edit { $0.change(to: picked) }
-                close()
-            }
+            DraftTypeSheet(selected: draft.kind, onDone: close) { picked in edit { $0.change(to: picked) } }
         case .category:
             let type: CategoryType = draft.kind == .income ? .income : .expense
             CategoryPickerSheet(title: L("Kategori"), categories: offeredCategories(type),
@@ -138,47 +135,6 @@ struct DraftFieldSheet: View {
         let calendar = Calendar.current
         let time = calendar.dateComponents([.hour, .minute, .second], from: date)
         return calendar.date(bySettingHour: time.hour ?? 0, minute: time.minute ?? 0, second: time.second ?? 0, of: day) ?? day
-    }
-}
-
-/// Pengeluaran, Pemasukan or Transfer, in the style of the wallet and category sheets.
-struct DraftTypeSheet: View {
-    let selected: Draft.Kind
-    let onDone: () -> Void
-    let onPick: (Draft.Kind) -> Void
-
-    private let kinds: [(kind: Draft.Kind, title: String, detail: String, icon: String, color: Color)] = [
-        (.expense, "Pengeluaran", "Uang keluar dari dompet", "arrow.up.right", .stExpense),
-        (.income, "Pemasukan", "Uang masuk ke dompet", "arrow.down.left", .stGreen),
-        (.transfer, "Transfer", "Pindah uang antar dompet", "arrow.left.arrow.right", .stTransfer)]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(L("Tipe transaksi")).font(.app(22, weight: .bold)).tracking(-0.3)
-                .padding(.horizontal, 24).padding(.top, 22).padding(.bottom, 8)
-            ForEach(kinds, id: \.kind) { item in
-                let isOn = item.kind == selected
-                Button { onPick(item.kind) } label: {
-                    HStack(spacing: 14) {
-                        Image(systemName: item.icon).font(.system(size: 18, weight: .semibold)).foregroundStyle(item.color)
-                            .frame(width: 44, height: 44).background(item.color.opacity(0.12), in: Circle())
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(L(item.title)).font(.app(16, weight: .medium))
-                            Text(L(item.detail)).font(.app(13)).foregroundStyle(Color.appTextSecondary)
-                        }
-                        Spacer()
-                        if isOn { Image(systemName: "checkmark").font(.system(size: 16, weight: .bold)).foregroundStyle(Color.appPrimary) }
-                    }
-                    .padding(.horizontal, 24).frame(height: 68)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(isOn ? .isSelected : [])
-            }
-        }
-        .foregroundStyle(Color.appText)
-        .padding(.bottom, 16)
-        .filterSheet()
     }
 }
 

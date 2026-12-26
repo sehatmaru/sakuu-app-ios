@@ -211,16 +211,6 @@
         }
       }
     },
-    "%1$@, %2$@, dibaca AI": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@, %2$@, read by AI"
-          }
-        }
-      }
-    },
     "%1$@, %2$lld dompet, %3$@": {
       "localizations": {
         "en": {
@@ -359,16 +349,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ will be deleted. The wallets you made and all their transactions move to your Personal Workspace. Other members' wallets stay there."
-          }
-        }
-      }
-    },
-    "%@ belum diisi.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ still missing."
           }
         }
       }
@@ -2651,16 +2631,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "IGNORE"
-          }
-        }
-      }
-    },
-    "AI gagal membaca. Isi sendiri atau coba lagi.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AI couldn't read this. Fill it in or try again."
           }
         }
       }
@@ -4971,16 +4941,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "No wallet to pay with"
-          }
-        }
-      }
-    },
-    "Belum ada draf yang lengkap": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No complete drafts yet"
           }
         }
       }
@@ -8557,6 +8517,16 @@
         }
       }
     },
+    "Dari dompet mana?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From which wallet?"
+          }
+        }
+      }
+    },
     "Dari foto struk": {
       "localizations": {
         "en": {
@@ -9183,6 +9153,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Archived"
+          }
+        }
+      }
+    },
+    "Dibaca AI": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read by AI"
           }
         }
       }
@@ -10323,16 +10303,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Smart Tracker drafts"
-          }
-        }
-      }
-    },
-    "Draf Transaksi": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transaction Drafts"
           }
         }
       }
@@ -14573,6 +14543,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "To wallet"
+          }
+        }
+      }
+    },
+    "Ke dompet mana?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To which wallet?"
           }
         }
       }
@@ -21627,16 +21607,6 @@
         }
       }
     },
-    "Pindah uang antar dompet": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Move money between wallets"
-          }
-        }
-      }
-    },
     "Pindahkan": {
       "localizations": {
         "en": {
@@ -24623,16 +24593,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ready to save"
-          }
-        }
-      }
-    },
-    "Siap disimpan.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ready to save."
           }
         }
       }
@@ -28157,16 +28117,6 @@
         }
       }
     },
-    "Tidak bisa disimpan sebelum lengkap.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "It can't be saved until it's complete."
-          }
-        }
-      }
-    },
     "Tidak bisa diubah": {
       "localizations": {
         "en": {
@@ -28493,16 +28443,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Type"
-          }
-        }
-      }
-    },
-    "Tipe transaksi": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transaction type"
           }
         }
       }
@@ -29489,32 +29429,12 @@
         }
       }
     },
-    "Uang keluar dari dompet": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Money leaves the wallet"
-          }
-        }
-      }
-    },
     "Uang masuk": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Money in"
-          }
-        }
-      }
-    },
-    "Uang masuk ke dompet": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Money arrives in the wallet"
           }
         }
       }

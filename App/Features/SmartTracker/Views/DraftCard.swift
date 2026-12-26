@@ -4,7 +4,7 @@ import SwiftUI
 
 /// One thing to know about a draft. The card says the first one, the sheet lists them all.
 struct DraftIssue: Identifiable, Equatable {
-    enum Kind { case failed, similar, check, incomplete, expiring }
+    enum Kind { case failed, similar, check, expiring }
     let kind: Kind
     /// A whole sentence with its full stop.
     let title: String
@@ -17,7 +17,6 @@ struct DraftIssue: Identifiable, Equatable {
         case .failed: "exclamationmark.circle"
         case .similar: "doc.on.doc"
         case .check: "eye"
-        case .incomplete: "square.dashed"
         case .expiring: "clock"
         }
     }
@@ -27,38 +26,18 @@ extension Draft {
     /// What is missing in the order the card shows it, top to bottom.
     var steps: [Missing] { [.amount, .category, .account, .counterparty].filter(missing.contains) }
 
-    /// "Nominal, kategori, dan dompet"; nil when nothing is missing.
-    var missingNames: String? {
-        guard !steps.isEmpty else { return nil }
-        let names = steps.map {
-            switch $0 {
-            case .amount: L("nominal")
-            case .category: Lx("kategori", en: "category")
-            case .account: L("dompet")
-            case .counterparty: L("dompet tujuan")
-            }
-        }
-        let formatter = ListFormatter()
-        formatter.locale = AppLanguage.locale
-        let list = formatter.string(from: names) ?? names.joined(separator: ", ")
-        return list.prefix(1).uppercased() + list.dropFirst()
-    }
-
     /// Whole days until it is thrown away, only in the last three.
     func daysLeft(now: Date = Date()) -> Int? {
         guard let days = Calendar.current.dateComponents([.day], from: now, to: expiresAt).day, days <= 3 else { return nil }
         return max(days, 1)
     }
 
-    /// Most important first.
+    /// Most important first. What is missing is not one of them: its row on the card already says it.
     func issues(failure: String?, now: Date = Date()) -> [DraftIssue] {
         var out: [DraftIssue] = []
         if let failure { out.append(.init(kind: .failed, title: L("Gagal menyimpan."), detail: failure)) }
         if let duplicateNote { out.append(.init(kind: .similar, title: L("Mirip transaksi lain."), detail: duplicateNote)) }
         if let note { out.append(.init(kind: .check, title: L("Perlu dicek."), detail: note)) }
-        if let missingNames {
-            out.append(.init(kind: .incomplete, title: L("%@ belum diisi.", missingNames), detail: L("Tidak bisa disimpan sebelum lengkap.")))
-        }
         if let days = daysLeft(now: now) {
             out.append(.init(kind: .expiring, title: days == 1 ? L("Dihapus 1 hari lagi.") : L("Dihapus %lld hari lagi.", days),
                              detail: L("Draf ini dibuang dalam %lld hari jika tidak diproses.", days)))
@@ -72,22 +51,19 @@ extension Draft {
 
 // MARK: - The card
 
-/// A draft as a small Tambah transaksi: the same type tabs, amount with its pocket, one sentence, categories, wallet, date
-/// and title. Under the stitched line is where it came from; the buttons at the bottom ignore it or, once complete, save it.
+/// A draft as a list to check: the amount, one line when something is wrong, then a row for each field. Under the stitched
+/// line is where it came from. What is missing asks for itself in orange. The buttons lie under the stack (`DraftActions`).
 struct DraftCard: View, Equatable {
     /// What the card shows. Compared as a whole, so a swipe over the stack doesn't draw the cards again.
     struct Model: Equatable {
+        /// With the main wallet filled in (`Draft.resolved`).
         var draft: Draft
+        /// The wallet is that main one, not a pick.
+        var isDefaultWallet = false
         var accounts: [Account] = []
         var categories: [Category] = []
-        /// The four used most for this type.
-        var frequent: [Category] = []
         var issues: [DraftIssue] = []
         var reread = DraftSource.Reread.none
-        var isReading = false
-        var isSaving = false
-        /// One of its field sheets is open.
-        var isCovered = false
         /// The title is being typed: only what helps to write it stays.
         var isTyping = false
         var isSmall = false
@@ -101,277 +77,199 @@ struct DraftCard: View, Equatable {
     @Binding var title: String
     var titleFocused: FocusState<UUID?>.Binding
     let onOpen: (DraftFieldSheet.Kind) -> Void
-    let onEdit: ((inout Draft) -> Void) -> Void
     let onIssues: () -> Void
     let onSource: () -> Void
     let onRead: () -> Void
-    let onIgnore: () -> Void
-    let onSave: () -> Void
 
     @AppStorage("isBalanceVisible") private var isBalanceVisible = true
-    /// A category picked in the sheet keeps the fourth place after it is let go.
-    @State private var guest: Category?
-    @State private var hop = 0
 
     nonisolated static func == (a: DraftCard, b: DraftCard) -> Bool { a.model == b.model }
 
     private var draft: Draft { model.draft }
     private var isTyping: Bool { model.isTyping }
     private var isSmall: Bool { model.isSmall }
+    private var isReading: Bool { model.reread == .reading }
     private var isTransfer: Bool { draft.kind == .transfer || draft.kind == .cardPayment }
-    private var amount: Int { Int(draft.amount ?? 0) }
     private var wallet: Account? { model.accounts.first { $0.id == draft.accountId } }
-    private var category: Category? { model.categories.first { $0.id == draft.categoryId } }
-
-    private var outlook: TransactionOutlook {
-        TransactionOutlook(type: draft.kind.transactionType, amount: Double(amount), date: draft.date, account: wallet,
-                           target: isTransfer ? model.accounts.first { $0.id == draft.counterpartyAccountId } : nil,
-                           categoryId: draft.categoryId, budgets: budgets, transactions: history)
-    }
+    private var target: Account? { model.accounts.first { $0.id == draft.counterpartyAccountId } }
 
     var body: some View {
         DraftCardShell(isTyping: isTyping, isSmall: isSmall,
-                       source: DraftSource(draft: draft, reread: model.reread, isTyping: isTyping, onOpen: onSource, onRead: onRead),
-                       left: .init(title: L("Abaikan"), action: onIgnore), right: save, isBusy: model.isSaving, isCovered: model.isCovered) {
+                       source: DraftSource(draft: draft, reread: model.reread, isTyping: isTyping, onOpen: onSource, onRead: onRead)) {
             VStack(alignment: .leading, spacing: 0) {
-                if !isTyping { types.frame(height: isSmall ? 42 : 44).padding(.bottom, isSmall ? 4 : 8) }
-                hero
-                Button(action: hasMoreToSay ? onIssues : fillNext) {
-                    sentence
-                        .font(.app(isSmall ? 14 : 15))
-                        .foregroundStyle(Color.appTextSecondary)
-                        .lineSpacing(2)
-                        .lineLimit(2)
-                        .monospacedDigit()
-                        .multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, minHeight: isTyping ? 21 : isSmall ? 40 : 42, alignment: .topLeading)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .allowsHitTesting(hasMoreToSay || isOnlyIncomplete)
-                .accessibilityRemoveTraits(hasMoreToSay || isOnlyIncomplete ? [] : .isButton)
-                .accessibilityHint(isOnlyIncomplete ? L("Isi yang kurang") : "")
-                .padding(.top, isSmall ? 2 : 4)
+                amount
+                if !isTyping, let first = model.issues.first { issue(first) }
+                titleRow.padding(.top, isTyping || isSmall ? 2 : model.issues.isEmpty ? 8 : 2)
                 if !isTyping {
-                    Group {
-                        if isTransfer {
-                            TransferWallets(outlook: outlook, isVisible: isBalanceVisible, showsMoved: false, isReadOnly: false, onSwap: nil,
-                                            compactHeight: isSmall ? 72 : 84) { onOpen($0 ? .wallet : .target) }
-                        } else {
-                            pockets
-                        }
+                    field(.type, L("Jenis transaksi"), draft.kind.title) { DraftKindIcon(kind: draft.kind) }
+                    if isTransfer {
+                        walletRow(.wallet, wallet, label: L("Dari dompet"), empty: L("Dari dompet mana?"), isMissing: draft.steps.contains(.account)) { L("Dari %@", $0) }
+                        walletRow(.target, target, label: L("Ke dompet"), empty: L("Ke dompet mana?"), isMissing: true) { Lx("Ke %@", en: "To %@").replacingOccurrences(of: "%@", with: $0) }
+                    } else {
+                        categoryRow
+                        walletRow(.wallet, wallet, label: L("Dompet"), empty: L("Pilih dompet"), isMissing: true) { $0 }
                     }
-                    .padding(.top, isSmall ? 6 : 12)
+                    planRow
+                    field(.date, L("Tanggal"), TransactionDates.dayName(draft.date, weekday: false)) { symbol("calendar") }
                 }
-                fields.padding(.top, isTyping || isSmall ? 6 : 14)
-                if !isTyping, draft.kind == .expense { plans }
             }
-            .modifier(ReadingPulse(isOn: model.isReading))
-            .allowsHitTesting(!model.isReading)
-        }
-        .onChange(of: category?.id, initial: true) { _, _ in
-            if let category, !model.frequent.contains(where: { $0.id == category.id }) { guest = category }
-        }
-    }
-
-    // MARK: Type
-
-    @ViewBuilder private var types: some View {
-        if draft.kind == .cardPayment {
-            Button { onOpen(.type) } label: {
-                HStack(spacing: 6) {
-                    Text(L("Bayar kartu")).font(.app(16, weight: .semibold)).foregroundStyle(Color.appText)
-                    Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(Color.appTextTertiary)
-                }
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-        } else {
-            TransactionTypeTabs(types: [.expense, .income, .transfer], selected: draft.kind.transactionType) { picked in
-                onEdit { $0.change(to: picked == .income ? .income : picked == .transfer ? .transfer : .expense) }
-            }
-            .padding(.leading, -10)
+            .modifier(ReadingPulse(isOn: isReading))
+            .allowsHitTesting(!isReading)
         }
     }
 
     // MARK: Amount
 
-    private var hero: some View {
-        let isIncome = draft.kind == .income, width: CGFloat = isTyping ? 50 : isSmall ? 60 : 72
-        return HStack(spacing: 12) {
-            Button { onOpen(.amount) } label: {
-                FormAmount(amount: amount, sign: isIncome && amount > 0 ? "+" : "", tint: isIncome && amount > 0 ? .appPrimaryText : nil,
-                           isTyping: false, fixedSize: Self.amountSize(amount, most: isTyping ? 38 : isSmall ? 46 : 54))
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(L("Nominal Rp%@", amount.formatted()))
-            Spacer(minLength: 0)
-            if !isTransfer {
-                Button { onOpen(.category) } label: {
-                    Group {
-                        if isIncome {
-                            IncomePocket(card: wallet?.walletColor ?? .appBorder, isIn: amount > 0, width: width, surface: .appCardBackground)
-                        } else {
-                            outlook.pocket(for: category, width: width, plainFill: .appSheetField)
-                        }
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(PressScaleStyle())
-                .accessibilityLabel(category.map { L("Kategori %@", $0.name) } ?? L("Pilih kategori"))
-            }
-        }
-        .frame(height: isTyping ? 56 : isSmall ? 60 : 72)
-    }
-
-    /// 54 up to five digits, then a little smaller for each one more, down to 28 for eleven.
-    static func amountSize(_ amount: Int, most: CGFloat) -> CGFloat {
-        let digits = min(max(String(amount).count, 5), 11)
-        return min(54 - 26 * CGFloat(digits - 5) / 6, most)
-    }
-
-    // MARK: Sentence
-
-    /// A lone "belum diisi" is already said in full: a tap fills it in instead.
-    private var hasMoreToSay: Bool { !model.isReading && model.issues.contains { $0.kind != .incomplete } }
-    private var isOnlyIncomplete: Bool { !model.isReading && !hasMoreToSay && !draft.steps.isEmpty }
-
-    private var sentence: Text {
-        let issues = model.issues
-        if model.isReading { return Text(L("Membaca dengan AI…")) }
-        if model.reread == .failed, issues.allSatisfy({ $0.kind == .incomplete }) { return Text(L("AI gagal membaca. Isi sendiri atau coba lagi.")) }
-        guard let first = issues.first else {
-            let outlook = outlook
-            return outlook.line == .none ? Text(L("Siap disimpan.")) : outlook.text(category: category?.name ?? "", isVisible: isBalanceVisible)
-        }
-        if issues.count > 1 {
-            return .strong(first.title, first.color) + Text(verbatim: " ") + .strong(L("%lld hal lagi", issues.count - 1), .appPrimaryText)
-        }
-        switch first.kind {
-        case .incomplete: return .filling(L("%@ belum diisi.", "%1$@"), [.strong(draft.missingNames ?? "", first.color)])
-        case .expiring: return .strong(first.title, first.color)
-        default: return .strong(first.title, first.color) + Text(verbatim: " " + first.detail)
-        }
-    }
-
-    // MARK: Categories
-
-    private var pockets: some View {
-        let width: CGFloat = isSmall ? 44 : 50
-        let isOutside = category.map { picked in !model.frequent.contains { $0.id == picked.id } } ?? false
-        let extra = isOutside ? category : guest
-        let row = model.frequent.pocketRow(with: extra?.type == (draft.kind == .income ? .income : .expense) ? extra : nil)
-        return CategoryPockets(categories: row, selectedId: draft.categoryId,
-                               onPick: { item in onEdit { $0.categoryId = $0.categoryId == item.id ? nil : item.id } },
-                               onMore: { onOpen(.category) }, width: width, plainFill: .appSheetField, hop: hop) { item in
-            draft.kind == .income ? BudgetPocket(icon: item.icon ?? "tag", left: 1, color: .appPrimary, width: width, duration: 0.35)
-                : outlook.pocket(for: item, width: width, plainFill: .appSheetField)
-        }
-    }
-
-    // MARK: Wallet, date, title
-
-    private var fields: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 14) {
-                if !isTransfer {
-                    field(.wallet) {
-                        if let wallet {
-                            WalletSwatch(account: wallet, width: 20, height: 14).frame(width: 22)
-                            Text(wallet.name).foregroundStyle(Color.appText)
-                        } else {
-                            RoundedRectangle(cornerRadius: 3.5).strokeBorder(Color.appBorder, lineWidth: 1.5).frame(width: 20, height: 14).frame(width: 22)
-                            Text(L("Pilih dompet")).foregroundStyle(Color.appTextSecondary)
-                        }
-                    }
-                    Spacer(minLength: 0)
-                }
-                field(.date) {
-                    Image(systemName: "calendar").font(.system(size: 17)).foregroundStyle(Color.appTextSecondary).frame(width: 22)
-                    Text(TransactionDates.dayName(draft.date, weekday: false)).foregroundStyle(Color.appText)
-                }
-                // a long wallet name gives way, never the date
-                .fixedSize()
-                if isTransfer { Spacer(minLength: 0) }
-            }
-            HStack(spacing: 10) {
-                Image(systemName: "pencil").font(.system(size: 17))
-                    .foregroundStyle(isTyping ? Color.appPrimary : .appTextSecondary)
-                    .frame(width: 22)
-                    .accessibilityHidden(true)
-                TextField("", text: $title, prompt: Text(L("Tulis judul")).foregroundStyle(Color.appTextTertiary))
-                    .foregroundStyle(Color.appText)
-                    .submitLabel(.done)
-                    .focused(titleFocused, equals: draft.id)
-                    .onSubmit { titleFocused.wrappedValue = nil }
-                    .accessibilityLabel(L("Judul"))
-                    .frame(maxHeight: .infinity)
-            }
-            .frame(height: isSmall ? 44 : 46)
-        }
-        .font(.app(16, weight: .medium))
-    }
-
-    private func field(_ kind: DraftFieldSheet.Kind, @ViewBuilder _ label: () -> some View) -> some View {
-        Button { onOpen(kind) } label: {
-            HStack(spacing: 10) { label() }
-                .lineLimit(1)
-                .monospacedDigit()
-                .frame(height: isSmall ? 44 : 46)
+    private var amount: some View {
+        let amount = Int(draft.amount ?? 0), isIncome = draft.kind == .income && amount > 0
+        return Button { onOpen(.amount) } label: {
+            FormAmount(amount: amount, sign: isIncome ? "+" : "", tint: isIncome ? .appPrimaryText : nil,
+                       isTyping: false, fixedSize: Self.amountSize(amount, most: isTyping ? 44 : isSmall ? 48 : 58))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(height: isTyping || isSmall ? 56 : 70)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(L("Nominal Rp%@", amount.formatted()))
     }
 
-    private var plans: some View {
-        HStack(spacing: 20) {
-            plan("repeat", draft.repeatFrequency.map { $0 == .yearly ? L("Tiap tahun") : L("Tiap bulan") }, L("Ulangi"), .repeats)
-            if wallet?.isCreditCard == true {
-                plan("chart.pie", draft.installmentMonths.map { L("%lld bulan", $0) }, L("Cicil"), .installment)
+    /// 58 up to five digits, then a little smaller for each one more, down to 28 for eleven.
+    static func amountSize(_ amount: Int, most: CGFloat) -> CGFloat {
+        let digits = min(max(String(amount).count, 5), 11)
+        return min(58 - 30 * CGFloat(digits - 5) / 6, most)
+    }
+
+    /// The first issue in one line; a tap tells the rest.
+    private func issue(_ first: DraftIssue) -> some View {
+        let more = model.issues.count - 1
+        let rest: Text = more > 0 ? .strong(L("%lld hal lagi", more), .appPrimaryText)
+            : first.kind == .expiring ? Text(verbatim: "") : Text(verbatim: first.detail)
+        return Button(action: onIssues) {
+            (Text.strong(first.title, first.color) + Text(verbatim: " ") + rest)
+                .font(.app(14)).foregroundStyle(Color.appTextSecondary).monospacedDigit()
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
+                // easier to hit without taking more room
+                .contentShape(Rectangle().inset(by: -10))
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: Rows
+
+    private var titleRow: some View {
+        HStack(spacing: 16) {
+            symbol("pencil", isTyping ? .appPrimary : .appTextSecondary)
+            TextField("", text: $title, prompt: Text(L("Tulis judul")).foregroundStyle(Color.appTextTertiary))
+                .foregroundStyle(Color.appText)
+                .submitLabel(.done)
+                .focused(titleFocused, equals: draft.id)
+                .onSubmit { titleFocused.wrappedValue = nil }
+                .accessibilityLabel(L("Judul"))
+                .frame(maxHeight: .infinity)
+        }
+        .font(.app(17, weight: .medium))
+        .frame(height: rowHeight)
+    }
+
+    private var categoryRow: some View {
+        let category = model.categories.first { $0.id == draft.categoryId }
+        return field(.category, L("Kategori"), category?.name ?? L("Pilih kategori"), isMissing: category == nil,
+                     note: overBudget.map { (isBalanceVisible ? L("Lewat %@", Self.short($0)) : L("Lewat budget"), true) }) {
+            if let category { symbol(category.icon ?? "tag") } else { symbol("circle.dashed", .appWarning) }
+        }
+    }
+
+    private func walletRow(_ kind: DraftFieldSheet.Kind, _ wallet: Account?, label: String, empty: String, isMissing: Bool,
+                           _ words: (String) -> String) -> some View {
+        field(kind, label, wallet.map { words($0.name) } ?? empty, isMissing: wallet == nil && isMissing,
+              note: kind == .wallet && model.isDefaultWallet ? (L("Default"), false) : nil) {
+            if let wallet {
+                WalletSwatch(account: wallet, width: 24, height: 16)
+            } else {
+                RoundedRectangle(cornerRadius: 4)
+                    .strokeBorder(isMissing ? Color.appWarning : .appBorder, style: StrokeStyle(lineWidth: 1.6, dash: [3.5, 2.5]))
+                    .frame(width: 24, height: 16)
             }
         }
     }
 
-    private func plan(_ icon: String, _ value: String?, _ name: String, _ kind: DraftFieldSheet.Kind) -> some View {
-        Button { onOpen(kind) } label: {
-            HStack(spacing: 7) {
-                Image(systemName: icon).font(.system(size: 15))
-                Text(value ?? name).font(.app(14, weight: value == nil ? .regular : .semibold)).monospacedDigit().lineLimit(1)
+    /// Only for a draft that already has one: saving it also makes the bill or the installment, so it has to be seen.
+    @ViewBuilder private var planRow: some View {
+        if draft.kind == .expense {
+            if let frequency = draft.repeatFrequency {
+                field(.repeats, L("Ulangi"), frequency == .yearly ? L("Tiap tahun") : L("Tiap bulan")) { symbol("repeat") }
+            } else if let months = draft.installmentMonths {
+                field(.installment, L("Cicil"), L("Cicil %lld bulan", months)) { symbol("chart.pie") }
             }
-            .foregroundStyle(value == nil ? Color.appTextSecondary : .appPrimaryText)
-            .frame(height: isSmall ? 40 : 44)
+        }
+    }
+
+    private func field(_ kind: DraftFieldSheet.Kind, _ label: String, _ value: String, isMissing: Bool = false,
+                       note: (text: String, isBad: Bool)? = nil, @ViewBuilder icon: () -> some View) -> some View {
+        Button { onOpen(kind) } label: {
+            HStack(spacing: 16) {
+                icon().frame(width: 24)
+                Text(value).font(.app(17, weight: .medium)).foregroundStyle(isMissing ? Color.appWarning : .appText)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                if let note {
+                    Text(note.text).font(.app(14, weight: note.isBad ? .semibold : .regular))
+                        .foregroundStyle(note.isBad ? Color.appError : .appTextSecondary)
+                        // a long name gives way, never the note
+                        .fixedSize()
+                }
+            }
+            .monospacedDigit()
+            .frame(height: rowHeight)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(name)
-        .accessibilityValue(value ?? "")
+        .accessibilityLabel(label)
+        .accessibilityValue([value, note?.text].compactMap { $0 }.joined(separator: ", "))
     }
 
-    // MARK: Buttons
+    private var rowHeight: CGFloat { isSmall ? 42 : 46 }
 
-    /// Only a complete draft can be saved.
-    private var save: DraftCardAction? {
-        guard draft.steps.isEmpty, !model.isReading else { return nil }
-        let failed = model.issues.contains { $0.kind == .failed }
-        return .init(title: model.isSaving ? L("Menyimpan…") : failed ? L("Coba lagi") : L("Simpan"), action: onSave)
+    private func symbol(_ name: String, _ color: Color = .appTextSecondary) -> some View {
+        Image(systemName: name).font(.system(size: 19)).foregroundStyle(color).frame(width: 24).accessibilityHidden(true)
     }
 
-    /// What the sentence does when all it says is that something is missing: opens the first of them.
-    private func fillNext() {
-        switch draft.steps.first {
-        case .amount: onOpen(.amount)
-        // a jump can't be heard, and the pockets are away while typing
-        case .category: if UIAccessibility.isVoiceOverRunning || isTyping { onOpen(.category) } else { Haptics.snap(); hop += 1 }
-        case .account: onOpen(.wallet)
-        case .counterparty: onOpen(.target)
-        case nil: break
+    // MARK: Budget
+
+    /// How far this expense takes its category over the budget; nil when it still fits or nothing is known.
+    private var overBudget: Double? {
+        TransactionOutlook(type: draft.kind.transactionType, amount: draft.amount ?? 0, date: draft.date, categoryId: draft.categoryId,
+                           budgets: budgets, transactions: history).overBudget
+    }
+
+    private static func short(_ value: Double) -> String {
+        "Rp" + (value >= 1_000_000 ? value.abbreviatedRupiah() : value.formattedAsDigits()).replacingOccurrences(of: " ", with: "\u{00A0}")
+    }
+}
+
+extension Draft.Missing {
+    /// The sheet that fills it in.
+    var field: DraftFieldSheet.Kind {
+        switch self {
+        case .amount: .amount
+        case .category: .category
+        case .account: .wallet
+        case .counterparty: .target
         }
     }
 }
 
 extension Draft.Kind {
+    var title: String {
+        switch self {
+        case .expense: L("Pengeluaran")
+        case .income: L("Pemasukan")
+        case .transfer: L("Transfer")
+        case .cardPayment: L("Bayar kartu")
+        }
+    }
+
     var transactionType: Transaction.TransactionType {
         switch self {
         case .expense: .expense
@@ -404,90 +302,72 @@ struct DraftCardAction {
     let action: () -> Void
 }
 
-/// The two capsules under a card. The stitched one is always there and fills the row until there is a green one, which then
-/// grows in from the right. What is on show when the card appears is already in its place.
-private struct DraftCardButtons: View {
+/// The two round buttons under the stack; they belong to the card in front. While something is missing the right one is grey
+/// but still answers, by asking for it. It turns green and bounces once when that card becomes complete.
+struct DraftActions: View {
+    /// The card in front.
+    let id: UUID?
     let left: DraftCardAction
-    let right: DraftCardAction?
-    let isSmall: Bool
-    let isBusy: Bool
-    /// A sheet lies over the card: a change waits until it closes, so it can be seen.
-    let isCovered: Bool
-    @State private var isSplit: Bool
-    @State private var isRightVisible: Bool
-    /// The words stay on the green one while it goes.
-    @State private var rightTitle: String
-    @Environment(\.colorScheme) private var colorScheme
+    let right: DraftCardAction
+    var isReady = true
+    var isBusy = false
+    var isSmall = false
+    /// A sheet lies over the page: the bounce waits until it closes, so it can be seen.
+    var isCovered = false
+
+    private struct Look: Equatable { let id: UUID?, isReady, isCovered: Bool }
+    /// What was last seen without a sheet over it.
+    @State private var seen: Look?
+    @State private var bounce = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(left: DraftCardAction, right: DraftCardAction?, isSmall: Bool, isBusy: Bool, isCovered: Bool) {
-        (self.left, self.right, self.isSmall, self.isBusy, self.isCovered) = (left, right, isSmall, isBusy, isCovered)
-        _isSplit = State(initialValue: right != nil)
-        _isRightVisible = State(initialValue: right != nil)
-        _rightTitle = State(initialValue: right?.title ?? "")
+    var body: some View {
+        HStack(alignment: .top, spacing: isSmall ? 38 : 40) {
+            button(left) {
+                Circle().strokeBorder(Color.appBorder, lineWidth: 2)
+                Image(systemName: "xmark").font(.system(size: 22, weight: .medium)).foregroundStyle(Color.appQuietAction)
+            }
+            button(right) {
+                Circle().fill(isReady ? Color.appPrimary : .appDivider)
+                Image(systemName: "checkmark").font(.system(size: 24, weight: .semibold)).foregroundStyle(isReady ? Color.white : .appTextTertiary)
+            }
+            .keyframeAnimator(initialValue: CGFloat(1), trigger: bounce) { $0.scaleEffect($1) } keyframes: { _ in
+                CubicKeyframe(1.14, duration: 0.23)
+                CubicKeyframe(1, duration: 0.19)
+            }
+            .accessibilityHint(isReady ? "" : L("Isi yang kurang"))
+        }
+        .opacity(isBusy ? 0.6 : 1)
+        .disabled(isBusy)
+        .animation(.easeOut(duration: 0.3), value: isReady)
+        .onChange(of: Look(id: id, isReady: isReady, isCovered: isCovered), initial: true) { _, new in
+            guard !new.isCovered else { return }
+            if let seen, seen.id == new.id, new.isReady, !seen.isReady, !reduceMotion { bounce += 1 }
+            seen = new
+        }
     }
 
-    private struct Change: Equatable { let hasRight, isCovered: Bool }
-
-    var body: some View {
-        GeometryReader { geo in
-            let main = (geo.size.width - 8) * 1.7 / 2.7
-            HStack(spacing: 0) {
-                Button(action: left.action) {
-                    label(left.title, .medium, Color.appQuietAction)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .overlay {
-                            Capsule().strokeBorder(Color.appStitch.opacity(colorScheme == .dark ? 0.55 : 1), style: StrokeStyle(lineWidth: 2, dash: [7, 6]))
-                        }
-                        .contentShape(Capsule())
-                }
-                .padding(.trailing, isSplit ? 8 : 0)
-                Button { right?.action() } label: {
-                    label(right?.title ?? rightTitle, .semibold, .white)
-                        .frame(width: main)
-                        .frame(maxHeight: .infinity)
-                        .frame(width: isSplit ? main : 0)
-                        .background(Color.appPrimary)
-                        .clipShape(Capsule())
-                        .contentShape(Capsule())
-                }
-                .opacity(isRightVisible ? 1 : 0)
-                .allowsHitTesting(right != nil)
-                .accessibilityHidden(right == nil)
+    /// 82 wide, so the words are part of the target and a longer one still fits; the circles stay 56 apart.
+    private func button(_ item: DraftCardAction, @ViewBuilder _ circle: () -> some View) -> some View {
+        Button(action: item.action) {
+            VStack(spacing: isSmall ? 5 : 8) {
+                ZStack { circle() }.frame(width: isSmall ? 56 : 66, height: isSmall ? 56 : 66)
+                    // the checkmark would be read as "selected"
+                    .accessibilityHidden(true)
+                Text(item.title).font(.app(14)).foregroundStyle(Color.appTextSecondary).lineLimit(1).fixedSize()
             }
+            .frame(width: isSmall ? 74 : 82)
+            .contentShape(Rectangle())
         }
         .buttonStyle(PressScaleStyle())
-        .opacity(isBusy ? 0.75 : 1)
-        .disabled(isBusy)
-        .frame(height: isSmall ? 42 : 50)
-        .padding(.horizontal, isSmall ? 12 : 14)
-        .padding(.bottom, isSmall ? 10 : 14)
-        .onChange(of: right?.title) { _, title in if let title { rightTitle = title } }
-        .onChange(of: Change(hasRight: right != nil, isCovered: isCovered)) { old, new in
-            guard !new.isCovered, new.hasRight != isSplit else { return }
-            let delay = old.isCovered ? 0.17 : 0
-            withAnimation(reduceMotion ? nil : .settle(0.38).delay(delay)) { isSplit = new.hasRight }
-            withAnimation(reduceMotion ? .easeOut(duration: 0.2).delay(delay) : .settle(0.38).delay(delay)) { isRightVisible = new.hasRight }
-        }
-    }
-
-    private func label(_ title: String, _ weight: Font.Weight, _ color: Color) -> some View {
-        Text(title).font(.app(17, weight: weight)).foregroundStyle(color)
-            .lineLimit(1).minimumScaleFactor(0.85)
-            .padding(.horizontal, 10)
     }
 }
 
-/// What scrolls (only when it doesn't fit), the stitched line with the source, and the buttons.
+/// What scrolls (only when it doesn't fit), and the stitched line with the source.
 struct DraftCardShell<Content: View>: View {
     var isTyping = false
     var isSmall = false
     let source: DraftSource
-    let left: DraftCardAction
-    /// Only while there is something to do with the draft as it is.
-    let right: DraftCardAction?
-    var isBusy = false
-    var isCovered = false
     @ViewBuilder let content: Content
     @State private var contentHeight: CGFloat = 0
 
@@ -496,8 +376,8 @@ struct DraftCardShell<Content: View>: View {
             ScrollView {
                 content
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 22)
-                    .padding(.top, isSmall ? 6 : 12)
+                    .padding(.horizontal, 26)
+                    .padding(.top, isSmall ? 14 : 18)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -506,14 +386,11 @@ struct DraftCardShell<Content: View>: View {
             .frame(maxHeight: isTyping && contentHeight > 0 ? contentHeight : .infinity)
             .layoutPriority(1)
             source
-                .frame(minHeight: isTyping ? 56 : isSmall ? 56 : 68, maxHeight: isTyping ? .infinity : isSmall ? 56 : 68, alignment: isTyping ? .top : .center)
+                .frame(minHeight: isTyping || isSmall ? 56 : 66, maxHeight: isTyping ? .infinity : isSmall ? 56 : 66, alignment: isTyping ? .top : .center)
                 .overlay(alignment: .top) {
                     DashedLine().stroke(Color.appStitch.opacity(0.55), style: StrokeStyle(lineWidth: 2, dash: [7, 6])).frame(height: 2)
                 }
-                .padding(.horizontal, 22)
-            if !isTyping {
-                DraftCardButtons(left: left, right: right, isSmall: isSmall, isBusy: isBusy, isCovered: isCovered)
-            }
+                .padding(.horizontal, 26)
         }
         .clipShape(RoundedRectangle(cornerRadius: 32))
     }
@@ -522,7 +399,7 @@ struct DraftCardShell<Content: View>: View {
 /// Where a draft came from: the first line of its words, one tap away from all of them. The height never follows the words.
 struct DraftSource: View {
     /// What the right side offers.
-    enum Reread { case none, ready, failed, outOfQuota }
+    enum Reread { case none, ready, reading, read, failed, outOfQuota }
 
     let draft: Draft
     var reread = Reread.none
@@ -541,7 +418,7 @@ struct DraftSource: View {
                     VStack(alignment: .leading, spacing: 1) {
                         if showsWords, !words.isEmpty {
                             Text(isTyping ? words : words.components(separatedBy: .newlines)[0])
-                                .font(.app(15)).foregroundStyle(Color.appText)
+                                .font(.app(14)).foregroundStyle(Color.appText)
                                 .lineLimit(isTyping ? nil : 1).multilineTextAlignment(.leading)
                         }
                         Text(line).font(.app(12)).foregroundStyle(Color.appTextSecondary).monospacedDigit().lineLimit(1)
@@ -572,18 +449,27 @@ struct DraftSource: View {
         }
     }
 
-    private var line: String {
-        let time = DateFormatter.arrivalTime.string(from: draft.createdAt)
-        return draft.reader == .ai ? L("%1$@, %2$@, dibaca AI", draft.sourceLabel, time) : draft.sourceLabel + ", " + time
-    }
+    private var line: String { draft.sourceLabel + ", " + DateFormatter.arrivalTime.string(from: draft.createdAt) }
 
     @ViewBuilder private var again: some View {
         switch reread {
         case .none: EmptyView()
+        case .reading: status(L("Membaca…"))
+        case .read: status(L("Dibaca AI"))
         case .ready: button(L("Baca AI"), icon: "sparkles", .appPrimaryText)
         case .failed: button(L("Coba lagi"), icon: "arrow.counterclockwise", .appError)
         case .outOfQuota: button(L("Jatah habis"), icon: nil, .appTextSecondary)
         }
+    }
+
+    private func status(_ title: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: "sparkles").font(.system(size: 15))
+            Text(title).font(.app(14, weight: .medium)).lineLimit(1)
+        }
+        .foregroundStyle(Color.appTextSecondary)
+        .fixedSize()
+        .accessibilityElement(children: .combine)
     }
 
     private func button(_ title: String, icon: String?, _ color: Color) -> some View {

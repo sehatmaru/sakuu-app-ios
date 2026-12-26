@@ -12,6 +12,8 @@ Semua lewat `Color.app...`. Pasangan (terang / gelap), kecuali dicatat lain.
 | `appPrimaryText` | #0F6B47 | #2FB57C | Teks hijau kecil di atas chip hijau (kontras 4.5:1) |
 | `appBrand` | #16875A | #16875A | Latar splash, login, logo (tetap, tidak berubah di gelap) |
 | `appStitch` | #9CCBB6 | #9CCBB6 | Jahitan kantong dan benang di "Yang baru" |
+| `appCardYellow` | #E9AE2B | #E9AE2B | Kartu di gambar jenis Pengeluaran dan Transfer |
+| `appCardBlue` | #2A5DB0 | #2A5DB0 | Kartu di gambar jenis Pemasukan dan Transfer |
 | `appCardBehind` | #E7F2ED | #24392F | Kartu kedua di tumpukan draf |
 | `appCardFarBehind` | #CFE5DA | #1F4635 | Kartu ketiga di tumpukan draf |
 | `appPocket` | #16875A | #2A2A2A | Kantong di halaman dompet dan label dompet default |

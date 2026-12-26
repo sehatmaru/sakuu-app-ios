@@ -78,6 +78,18 @@ struct Draft: Identifiable, Codable, Hashable {
         return result
     }
 
+    /// A copy with the main wallet filled in when the words named none. Only for showing, checking and saving: the stored
+    /// `accountId` stays nil, because a bill notification without a wallet has to match any wallet, and because the choice
+    /// has to follow when another wallet becomes the main one. A card bill without a wallet was paid outside Sakuu.
+    func resolved(with accounts: [Account]) -> Draft {
+        guard accountId == nil, kind != .cardPayment,
+              let main = accounts.first(where: { $0.isDefault && $0.isActive && !$0.isInvestment }),
+              main.id != counterpartyAccountId else { return self }
+        var copy = self
+        copy.accountId = main.id
+        return copy
+    }
+
     /// Ready for one-tap save; "Simpan semua" only takes these.
     var isComplete: Bool { missing.isEmpty && !isUnreadable }
 }
