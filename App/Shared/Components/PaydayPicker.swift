@@ -55,6 +55,8 @@ private func savePayday(_ day: Int, from: Date? = nil) async -> Bool {
 /// "Akhir bulan" / "Tidak tentu" chips over a 7-column grid of days 1–31.
 struct PaydayDayPicker: View {
     @Binding var selection: Int?
+    /// Lower on an iPhone SE, where setup has to fit without scrolling.
+    var rowHeight: CGFloat = 44
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -73,12 +75,12 @@ struct PaydayDayPicker: View {
                             .font(.app(16, weight: isOn ? .semibold : .regular))
                             .monospacedDigit()
                             .foregroundStyle(isOn ? Color.appBackground : Color.appText)
-                            .frame(width: 40, height: 40)
+                            .frame(width: min(40, rowHeight), height: min(40, rowHeight))
                             .background(Circle().fill(isOn ? Color.appText : .clear))
                             .scaleEffect(isOn ? 1.06 : 1)
                             .animation(.spring(duration: 0.38, bounce: 0.5), value: isOn)
                             .frame(maxWidth: .infinity)
-                            .frame(height: 44)
+                            .frame(height: rowHeight)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)

@@ -1,26 +1,23 @@
 import SwiftUI
-import UserNotifications
 
-// The steps added or redrawn for Enhancement 2 ("Setup awal pendaftaran", design v4): 1 Nama on a pocket,
-// 5 Gajian. Step 6 is the paywall itself (PlusPaywallView in setup mode). Steps 2 to 4 stay as they were.
+// Step 3 of setup (Gajian) and the sheet for a friend's code. Steps 1 and 2 are SetupWalletScene, 4 is PlusPaywallView.
 
 /// Title and subtitle of a step, rising in one after the other.
 struct SetupHeading: View {
     let title: String
     var subtitle: String?
-    var size: CGFloat = 30
     @State private var shown = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: size == 34 ? 12 : 10) {
+        VStack(alignment: .leading, spacing: 10) {
             Text(title)
-                .font(.app(size, weight: .bold))
+                .font(.app(30, weight: .bold))
                 .tracking(0.2)
                 .foregroundStyle(Color.appText)
                 .rise(shown, y: 16, delay: 0, fade: 0.4, move: 0.5)
             if let subtitle {
                 Text(subtitle)
-                    .font(.app(size == 34 ? 17 : 16))
+                    .font(.app(16))
                     .lineSpacing(2.6)
                     .foregroundStyle(Color.appTextSecondary)
                     .rise(shown, y: 16, delay: 0.06, fade: 0.4, move: 0.5)
@@ -33,267 +30,112 @@ struct SetupHeading: View {
     }
 }
 
-// MARK: - 1 · Nama (kantong)
+// MARK: - Kode ajak
 
-/// What the code side of the pocket knows: nothing yet, accepted, or refused.
-enum SetupCodeState { case idle, ok, bad }
-
-/// "Siapa namamu?": the name is engraved on a green pocket; "Punya kode ajak?" turns the pocket over to type a
-/// friend's code (real accounts only). The code is checked as soon as the sixth character lands.
-struct SetupNameStep: View {
-    @Binding var name: String
-    @Binding var referralCode: String
-    var isGuest: Bool
-    var codeState: SetupCodeState
-    var message: String?
-    var isFocused: FocusState<Bool>.Binding
-    /// A full code was typed: check it.
-    var onCodeComplete: () -> Void
-    /// A refused code was shown long enough: clear it.
-    var onBadCodeShown: () -> Void
-    @State private var flipped = false
+/// "Kode ajak dari teman": six letters over a stitched line. The sixth one sends the code; once it is accepted the sheet
+/// closes by itself, a refused one clears and says why.
+struct SetupCodeSheet: View {
+    @Binding var isAccepted: Bool
+    @Environment(\.dismiss) private var dismiss
+    @State private var code = ""
+    @State private var problem: String?
+    /// The code that was sent; the letters stay as they are until the answer.
+    @State private var sent: String?
     @State private var shakes = 0
-    /// The keyboard is up: the pocket shrinks so the switch button stays in the room left above it.
-    @State private var compact = false
-
-    private static let engraveInk = Color(hex: "032A1B")
+    @FocusState private var isFocused: Bool
 
     var body: some View {
-        ScrollViewReader { proxy in
-            scroll
-                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
-                    withAnimation(.settle(0.3)) { compact = true }
-                    Task { try? await Task.sleep(for: .milliseconds(350)); withAnimation { proxy.scrollTo("switch", anchor: .bottom) } }
-                }
-                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-                    withAnimation(.settle(0.3)) { compact = false }
-                }
-        }
-    }
-
-    private var scroll: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                SetupHeading(title: L("Siapa namamu?"), subtitle: L("Kami pakai untuk menyapamu di Beranda."), size: 34)
-                    .padding(.top, 8)
-
-                ZStack {
-                    pocket(isOpen: !trimmed.isEmpty, side: .name)
-                        .scaleEffect(x: flipped ? 0.001 : 1)
-                        .animation(.easeIn(duration: 0.35), value: flipped)
-                        .allowsHitTesting(!flipped)
-                    pocket(isOpen: codeState == .ok, side: .code)
-                        .scaleEffect(x: flipped ? 1 : 0.001)
-                        .animation(.easeOut(duration: 0.35).delay(flipped ? 0.35 : 0), value: flipped)
-                        .allowsHitTesting(flipped)
-                }
-                .frame(width: 240, height: 256)
-                .scaleEffect(compact ? 0.7 : 1, anchor: .top)
-                .frame(maxWidth: .infinity)
-                .frame(height: compact ? 256 * 0.7 : 256, alignment: .top)
-                .padding(.top, 4)
-
-                Text(flipped ? L("Ketik 6 karakter dari temanmu") : L("Ketuk kantong untuk mengetik namamu"))
-                    .font(.app(13))
-                    .foregroundStyle(Color.appTextSecondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, -6)
-
-                if isGuest {
-                    guestNote
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Kode ajak dari teman").font(.app(22, weight: .bold)).tracking(-0.3).foregroundStyle(Color.appText)
+            letters.padding(.top, 12)
+            Group {
+                if isAccepted {
+                    Text("Kode diterima. Kamu dan temanmu dapat bonus setelah transaksi pertama.").foregroundStyle(Color.appPrimaryText)
+                } else if let problem {
+                    Text(problem).foregroundStyle(Color.appError)
                 } else {
-                    Button { toggleSide() } label: {
-                        Text(flipped ? L("Kembali ke nama") : L("Punya kode ajak dari teman?"))
-                            .font(.app(15, weight: .semibold))
-                            .foregroundStyle(Color.appPrimary)
-                            .padding(.horizontal, 20)
-                            .frame(height: 48)
-                            .overlay(Capsule().strokeBorder(Color.appBorder, lineWidth: 1))
-                    }
-                    .buttonStyle(PressScaleStyle())
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 10)
-                    .id("switch")
-
-                    status
+                    Text("Ketik 6 karakter dari temanmu").foregroundStyle(Color.appTextSecondary)
                 }
             }
-            .padding(.bottom, 24)
+            .font(.app(15))
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(minHeight: 40, alignment: .top)
+            .padding(.top, 14).padding(.bottom, 18)
         }
-        .scrollDismissesKeyboard(.interactively)
-        .scrollBounceBehavior(.basedOnSize)
-        .onChange(of: referralCode) { _, value in
-            if value.count == 6 { onCodeComplete() }
-        }
-        .onChange(of: codeState) { _, state in
-            switch state {
-            case .ok:
-                Task { try? await Task.sleep(for: .milliseconds(1400)); if codeState == .ok { toggleSide(to: false) } }
-            case .bad:
-                withAnimation(.settle(0.5)) { shakes += 1 }
-                Task { try? await Task.sleep(for: .seconds(1)); if codeState == .bad { onBadCodeShown() } }
-            case .idle:
-                break
-            }
-        }
-    }
-
-    private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
-
-    private func toggleSide(to value: Bool? = nil) {
-        let target = value ?? !flipped
-        withAnimation(.default) { flipped = target }
-        isFocused.wrappedValue = false
-    }
-
-    private var guestNote: some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(systemName: "iphone").font(.system(size: 20)).foregroundStyle(Color.appTextSecondary)
-            Text("Akun tamu tidak punya email atau kata sandi. Jika keluar atau app dihapus, datanya tidak bisa dibuka lagi dan dihapus setelah 90 hari tidak dibuka.")
-                .font(.app(14)).lineSpacing(3).foregroundStyle(Color.appBody)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.appFill, in: RoundedRectangle(cornerRadius: 16))
-        .padding(.top, 20)
-        .padding(.horizontal, 24)
+        .padding(.horizontal, 24).padding(.top, 24)
+        .animation(.settle(0.3), value: problem)
+        .animation(.settle(0.3), value: isAccepted)
+        .filterSheet(isSnug: true, staysSmall: true)
+        .task { isFocused = true }
     }
 
-    @ViewBuilder private var status: some View {
-        Group {
-            if codeState == .ok {
-                Text("Kode diterima. Kamu dan temanmu dapat bonus setelah transaksi pertama.")
-                    .foregroundStyle(Color.appPrimary)
-            } else if let message {
-                Text(message).foregroundStyle(Color.appError)
-            }
-        }
-        .font(.app(13))
-        .multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 24)
-        .padding(.top, 10)
-        .transition(.opacity.combined(with: .offset(y: 8)))
-        .animation(.settle(0.35), value: message)
-        .animation(.settle(0.35), value: codeState)
-    }
-
-    private enum Side { case name, code }
-
-    /// The green pocket with its three cards, floating gently, and the engraved line on its body.
-    private func pocket(isOpen: Bool, side: Side) -> some View {
-        TimelineView(.animation) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
-            let drift = -6 * (0.5 - 0.5 * cos(t * 2 * .pi / 4))
-            ZStack(alignment: .topLeading) {
-                PocketLogo(isOpen: isOpen, motion: { .timingCurve(0.34, 1.45, 0.5, 1, duration: $0) }, pocketColor: .appBrand,
-                           stitchColor: .white.opacity(0.5), isPlain: false)
-                    .frame(width: 220, height: 220)
-                    .offset(x: 10, y: 26)
-                engraving(side)
-            }
-            .frame(width: 240, height: 256, alignment: .topLeading)
-            .offset(y: drift)
-        }
-    }
-
-    @ViewBuilder private func engraving(_ side: Side) -> some View {
-        switch side {
-        case .name: nameEngraving
-        case .code: codeEngraving
-        }
-    }
-
-    private var nameSize: CGFloat { min(26, max(12, 150 / (CGFloat(max(1, trimmed.count)) * 0.95))) }
-
-    private var nameEngraving: some View {
-        ZStack {
-            if name.isEmpty {
-                Text("NAMAMU").font(.system(size: 26, weight: .heavy)).kerning(1).opacity(0.6).engraved()
-            }
-            HStack(spacing: 0) {
-                ForEach(Array(name.enumerated()), id: \.offset) { _, character in
-                    EngravedCharacter(character: character, size: nameSize, kerning: 1)
+    private var letters: some View {
+        HStack(spacing: 10) {
+            ForEach(0..<6, id: \.self) { index in
+                let letter = index < code.count ? code.uppercased().map(String.init)[index] : " "
+                VStack(spacing: 4) {
+                    Text(verbatim: letter).font(.app(34, weight: .light)).foregroundStyle(Color.appText)
+                        .frame(maxWidth: .infinity).frame(height: 52)
+                    DashedLine().stroke(index <= code.count ? Color.appPrimary : .appBorder, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [5, 4]))
+                        .frame(height: 2)
                 }
             }
-            // the real field sits on top: invisible text, visible caret
-            TextField("", text: $name)
-                .focused(isFocused)
-                .font(.system(size: nameSize, weight: .heavy))
-                .kerning(1)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.clear)
-                .tint(.white)
-                .textContentType(.givenName)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.words)
-                .accessibilityLabel("Nama panggilan")
-                .onChange(of: name) { _, value in if value.count > 12 { name = String(value.prefix(12)) } }
         }
-        .frame(width: 172, height: 46)
-        // the tap area is set before the offset so it moves with the text, and is a bit bigger than it
-        .contentShape(Rectangle().inset(by: -14))
-        .onTapGesture { isFocused.wrappedValue = true }
-        .offset(x: 34, y: 158)
-    }
-
-    private var codeEngraving: some View {
-        ZStack {
-            if referralCode.isEmpty {
-                Text("KODE AJAK").font(.system(size: 20, weight: .heavy)).kerning(3).opacity(0.6).engraved()
-            }
-            HStack(spacing: 0) {
-                ForEach(Array(referralCode.enumerated()), id: \.offset) { _, character in
-                    EngravedCharacter(character: character, size: 24, kerning: 5)
-                }
-            }
-            TextField("", text: $referralCode)
-                .font(.system(size: 24, weight: .heavy))
-                .kerning(5)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.clear)
-                .tint(.white)
+        .opacity(sent != nil && !isAccepted ? 0.5 : 1)
+        .modifier(ShakeEffect(shakes: CGFloat(shakes)))
+        .accessibilityHidden(true)
+        .overlay {
+            // the system keyboard types into this field; the letters above only show what it holds
+            TextField("", text: $code)
                 .textInputAutocapitalization(.characters)
                 .autocorrectionDisabled()
+                .keyboardType(.asciiCapable)
+                .focused($isFocused)
+                .foregroundStyle(.clear).tint(.clear)
+                .frame(maxHeight: .infinity)
+                .contentShape(Rectangle())
                 .accessibilityLabel("Kode ajak")
-                .onChange(of: referralCode) { _, value in
-                    let cleaned = String(value.uppercased().filter { $0.isLetter || $0.isNumber }.prefix(6))
-                    if cleaned != value { referralCode = cleaned }
-                }
+                .onChange(of: code) { _, value in edit(value) }
         }
-        .frame(width: 172, height: 46)
-        .offset(x: 34, y: 158)
-        .modifier(ShakeEffect(shakes: CGFloat(shakes)))
     }
-}
 
-private extension View {
-    /// The pressed-into-the-metal look of the engraved line.
-    func engraved() -> some View {
-        // pressed into the green: darker than the pocket, shaded inside along the top edge, lit along the bottom edge
-        foregroundStyle(Color(hex: "0B5C3C").shadow(.inner(color: .black.opacity(0.55), radius: 1.2, x: 0, y: 1.6)))
-            .shadow(color: .white.opacity(0.4), radius: 0, x: 0, y: 1)
+    private func edit(_ value: String) {
+        if let sent { code = sent; return }
+        // capitals are only shown and sent: rewriting the field at every letter loses the next one of a fast typist
+        let clean = String(value.filter { $0.isASCII && ($0.isLetter || $0.isNumber) }.prefix(6))
+        if clean != value { code = clean; return }
+        if !clean.isEmpty { problem = nil }
+        if clean.count == 6 { redeem(clean) }
     }
-}
 
-/// One letter of the engraved line: it lands large and blurred, then settles into the pocket.
-private struct EngravedCharacter: View {
-    let character: Character
-    let size: CGFloat
-    let kerning: CGFloat
-    @State private var settled = false
+    private func redeem(_ code: String) {
+        sent = code
+        Task {
+            do {
+                try await SupabaseSDK.redeemReferralCode(code.uppercased())
+                Analytics.track(.referralCodeApplied, ["ok": true])
+                await accept()
+            } catch {
+                // this account already holds a code (used before the app was closed): nothing left to enter
+                if "\(error)".contains("referral_already_used") { await accept(); return }
+                Analytics.track(.referralCodeApplied, ["ok": false])
+                problem = ReferralFailure.message(for: error)
+                sent = nil
+                self.code = ""
+                UINotificationFeedbackGenerator().notificationOccurred(.error)
+                if !UIAccessibility.isReduceMotionEnabled { withAnimation(.settle(0.5)) { shakes += 1 } }
+                AccessibilityNotification.Announcement(problem ?? "").post()
+            }
+        }
+    }
 
-    var body: some View {
-        Text(String(character).replacingOccurrences(of: " ", with: "\u{00A0}"))
-            .font(.system(size: size, weight: .heavy))
-            .kerning(kerning)
-            .engraved()
-            .opacity(settled ? 1 : 0)
-            .blur(radius: settled ? 0 : 5)
-            .scaleEffect(settled ? 1 : 1.35)
-            .onAppear { withAnimation(.settle(0.45)) { settled = true } }
+    private func accept() async {
+        isAccepted = true
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        AccessibilityNotification.Announcement(L("Kode diterima. Kamu dan temanmu dapat bonus setelah transaksi pertama.")).post()
+        try? await Task.sleep(for: .milliseconds(1400))
+        dismiss()
     }
 }
 
@@ -310,38 +152,41 @@ struct ShakeEffect: GeometryEffect {
     }
 }
 
-// MARK: - 5 · Gajian
+// MARK: - 3 · Gajian
 
-/// "Kapan kamu gajian?": the day grid that exists elsewhere, with a card that shows the running period filling up.
+/// "Kapan kamu gajian?": the day grid that exists elsewhere, with the period it gives and what is safe to spend in it.
 struct SetupPaydayStep: View {
     @Binding var payday: Int?
-    /// iPhone SE and mini: tighter spacing so the period card comes into view.
-    private var short: Bool { UIScreen.main.bounds.height < 700 }
+    /// The balances typed in the step before.
+    let total: Double
+    /// iPhone SE: tighter, so everything fits without scrolling.
+    let isShort: Bool
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                SetupHeading(title: L("Kapan kamu gajian?"),
-                             subtitle: L("Budget dan ringkasanmu dimulai saat gaji masuk, bukan tanggal 1. Boleh dilewati."))
-                    .padding(.top, short ? 8 : 20)
-                    .padding(.bottom, short ? 10 : 18)
-                PaydayDayPicker(selection: $payday)
-                SetupPeriodCard(day: payday ?? 1)
+                SetupHeading(title: L("Kapan kamu gajian?"), subtitle: L("Budget dan ringkasanmu dimulai saat gaji masuk."))
+                    .padding(.top, isShort ? 8 : 20)
+                    .padding(.bottom, isShort ? 10 : 18)
+                PaydayDayPicker(selection: $payday, rowHeight: isShort ? 36 : 44)
+                SetupPeriodCard(day: payday ?? 1, total: total, isShort: isShort)
                     .opacity(payday == nil ? 0.5 : 1)
                     .animation(.easeInOut(duration: 0.26), value: payday == nil)
-                    .padding(.top, short ? 8 : 14)
+                    .padding(.top, isShort ? 8 : 14)
             }
-            .padding(.bottom, 28)
+            .padding(.bottom, isShort ? 0 : 28)
         }
         .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize)
     }
 }
 
-/// The running period for a payday: its dates, a row of ticks (one per day) filled up to today, and what follows.
+/// The running period for a payday: its dates, the days left, and what is safe to spend per day once there is a balance.
 struct SetupPeriodCard: View {
     let day: Int
+    var total = 0.0
+    var isShort = false
     var now = Date()
-    @State private var armed = false
 
     /// Days of the period, the day it is today (counted from 1) and how many are left to the next payday.
     struct Numbers: Equatable {
@@ -359,73 +204,30 @@ struct SetupPeriodCard: View {
 
     var body: some View {
         let cycle = PaydayCycle(day: day)
-        let n = Self.numbers(day: day, now: now)
-        let period = cycle.period(containing: now)
-        let next = PaydayCycle.dayMonth.string(from: period.end)
-        let start = PaydayCycle.dayMonth.string(from: period.start)
+        let left = Self.numbers(day: day, now: now).left
+        let next = PaydayCycle.dayMonth.string(from: cycle.period(containing: now).end)
         VStack(alignment: .leading, spacing: 0) {
             Text("Periode sekarang").font(.app(13)).foregroundStyle(Color.appTextSecondary)
-            Text(cycle.rangeLabel(for: now)).font(.app(24, weight: .light)).tracking(-0.3).monospacedDigit().padding(.top, 2)
+            Text(cycle.rangeLabel(for: now)).font(.app(24, weight: .light)).tracking(-0.3).padding(.top, 2)
                 .contentTransition(.numericText())
-
-            GeometryReader { proxy in
-                ZStack(alignment: .topLeading) {
-                    HStack(alignment: .bottom, spacing: 2) {
-                        ForEach(0..<n.total, id: \.self) { index in
-                            let isToday = index == n.elapsed - 1
-                            RoundedRectangle(cornerRadius: 1)
-                                .fill(isToday ? Color.appText : (armed && index < n.elapsed ? Color.appPrimary : Color.appBorder.opacity(0.5)))
-                                .frame(height: isToday ? 30 : 22)
-                                .animation(.easeInOut(duration: 0.35).delay(Double(index) * 0.01), value: armed)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .bottom)
-                    Text("Hari ini")
-                        .font(.app(12, weight: .semibold))
-                        .foregroundStyle(Color.appBackground)
-                        .padding(.horizontal, 9).padding(.vertical, 3)
-                        .background(Color.appText, in: Capsule())
-                        .fixedSize()
-                        .position(x: proxy.size.width * (CGFloat(n.elapsed) - 0.5) / CGFloat(n.total), y: -4)
-                        .animation(.settle(0.5), value: n.elapsed)
+            Text(L("%lld hari lagi", left) + " " + (day == 1 ? L("sampai periode berikutnya") : L("sampai gajian %@", next)))
+                .font(.app(14)).foregroundStyle(Color.appTextSecondary).padding(.top, 4)
+            if let perDay = SafeOutlook(safeToSpend: total, daysLeft: left, usualPerDay: 0).perDay {
+                Rectangle().fill(Color.appDivider).frame(height: 1).padding(.vertical, isShort ? 9 : 14)
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Aman dipakai per hari").font(.app(15))
+                    Spacer(minLength: 8)
+                    Text(perDay.formattedAsCurrency()).font(.app(17, weight: .semibold)).contentTransition(.numericText())
                 }
-            }
-            .frame(height: 30)
-            .padding(.top, 34)
-
-            HStack {
-                Text(L("Gajian %@", start))
-                Spacer()
-                Text(L("Gajian %@", next))
-            }
-            .font(.app(12)).foregroundStyle(Color.appTextSecondary).monospacedDigit().padding(.top, 8)
-
-            (Text(L("Hari ke-")) + Text("\(n.elapsed)").fontWeight(.bold) + Text(L(" dari %lld. ", n.total))
-                + Text(L("%lld hari lagi", n.left)).fontWeight(.bold) + Text(L(" sampai gajian berikutnya.")))
-                .font(.app(14)).lineSpacing(2).padding(.top, 12)
-
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: "bell").font(.system(size: 16)).foregroundStyle(Color.appPrimary).padding(.top, 1)
-                (Text(L("Pengingat menjelang gajian ")) + Text(next).fontWeight(.bold))
-                    .font(.app(14)).lineSpacing(2)
-            }
-            .padding(.top, 12)
-
-            if day >= 29 {
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "sparkles").font(.system(size: 16)).foregroundStyle(Color.appPrimary).padding(.top, 1)
-                    (Text(L("Di bulan yang lebih pendek, dipakai ")) + Text(L("tanggal terakhir")).fontWeight(.bold))
-                        .font(.app(14)).lineSpacing(2)
-                }
-                .padding(.top, 10)
-                .transition(.opacity.combined(with: .offset(y: 8)))
+                .foregroundStyle(Color.appText)
             }
         }
-        .padding(.horizontal, 20).padding(.vertical, 18)
+        .monospacedDigit()
+        .padding(.horizontal, 20).padding(.vertical, isShort ? 12 : 18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.appFill, in: RoundedRectangle(cornerRadius: 20))
+        .accessibilityElement(children: .combine)
         .padding(.horizontal, 24)
         .animation(.settle(0.3), value: day)
-        .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { armed = true } }
     }
 }

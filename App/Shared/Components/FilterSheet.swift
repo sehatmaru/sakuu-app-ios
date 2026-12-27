@@ -14,12 +14,13 @@ extension View {
 
     /// `detent` is for sheets that also open or jump to full height from code: `.large` is full, anything else means "fits the content".
     /// `isSnug` drops the extra room above the home indicator, for a last row that brings its own space.
-    func filterSheet(detent: Binding<PresentationDetent>? = nil, isSnug: Bool = false) -> some View {
+    /// `staysSmall` leaves out the full height, which the system would jump to when the keyboard opens.
+    func filterSheet(detent: Binding<PresentationDetent>? = nil, isSnug: Bool = false, staysSmall: Bool = false) -> some View {
         ScrollView { self.reportHeight(SheetContentHeight.self) }
             .fillsBehindKeyboard()
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
-            .modifier(AdaptiveDetents(selection: detent, isSnug: isSnug))
+            .modifier(AdaptiveDetents(selection: detent, isSnug: isSnug, staysSmall: staysSmall))
     }
 
     /// `showsMoreCue` adds a fade and a down arrow above the footer while there is more content below.
@@ -146,6 +147,7 @@ private struct AdaptiveDetents: ViewModifier {
     var fullHeight = false
     var atLeastMedium = false
     var isSnug = false
+    var staysSmall = false
     @State private var content: CGFloat = 0
     @State private var footer: CGFloat = 0
     @State private var keyboard = false
@@ -166,7 +168,7 @@ private struct AdaptiveDetents: ViewModifier {
                 .modifier(KeyboardUp(up: $keyboard))
                 .onPreferenceChange(SheetContentHeight.self) { if !keyboard, abs($0 - content) >= 2 { content = $0 } }
                 .onPreferenceChange(SheetFooterHeight.self) { if !keyboard, abs($0 - footer) >= 2 { footer = $0 } }
-                .modifier(FitDetents(fit: adaptive, selection: selection))
+                .modifier(FitDetents(fit: adaptive, selection: selection, staysSmall: staysSmall))
         }
     }
 }
@@ -176,12 +178,13 @@ private struct AdaptiveDetents: ViewModifier {
 private struct FitDetents: ViewModifier {
     let fit: PresentationDetent?
     let selection: Binding<PresentationDetent>?
+    var staysSmall = false
     @State private var local: PresentationDetent = .medium
 
     func body(content: Content) -> some View {
         let wantsFull = (selection?.wrappedValue ?? local) == .large
         let current: PresentationDetent = wantsFull ? .large : (fit ?? .medium)
-        content.presentationDetents([fit ?? .medium, .large], selection: Binding(
+        content.presentationDetents(staysSmall ? [fit ?? .medium] : [fit ?? .medium, .large], selection: Binding(
             get: { current },
             set: { new in
                 let value: PresentationDetent = new == .large ? .large : .medium

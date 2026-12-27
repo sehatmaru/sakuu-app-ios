@@ -3245,6 +3245,16 @@
         }
       }
     },
+    "Aman dipakai per hari": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safe to spend per day"
+          }
+        }
+      }
+    },
     "Aman · di bawah 80%": {
       "localizations": {
         "en": {
@@ -6805,6 +6815,16 @@
         }
       }
     },
+    "Budget dan ringkasanmu dimulai saat gaji masuk.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your budgets and summary start on payday."
+          }
+        }
+      }
+    },
     "Budget disesuaikan": {
       "localizations": {
         "en": {
@@ -8857,6 +8877,16 @@
         }
       }
     },
+    "Data akun tamu hilang kalau kamu keluar, app dihapus, atau 90 hari tidak dibuka.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest data is lost if you sign out, delete the app, or don't open it for 90 days."
+          }
+        }
+      }
+    },
     "Data belum dimuat": {
       "localizations": {
         "en": {
@@ -10333,6 +10363,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "6th wallet"
+          }
+        }
+      }
+    },
+    "Dompet lain bisa ditambahkan nanti.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can add other wallets later."
           }
         }
       }
@@ -11913,6 +11953,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rewards arrive when your friend records a first transaction. Maximum +40, for good."
+          }
+        }
+      }
+    },
+    "Hai!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hi!"
+          }
+        }
+      }
+    },
+    "Hai,": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hi,"
           }
         }
       }
@@ -15517,6 +15577,16 @@
         }
       }
     },
+    "Ketuk yang tidak kamu pakai.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the ones you don't use."
+          }
+        }
+      }
+    },
     "Ketuk ✦ lalu tulis “kopi 25rb gopay”. Sakuu yang menyusun transaksinya.": {
       "localizations": {
         "en": {
@@ -15573,6 +15643,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Worried about data privacy"
+          }
+        }
+      }
+    },
+    "Kira-kira saja, boleh dikosongkan.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A rough figure is fine, or leave it empty."
           }
         }
       }
@@ -15643,6 +15723,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Referral code"
+          }
+        }
+      }
+    },
+    "Kode ajak dari teman": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A friend's referral code"
           }
         }
       }
@@ -15753,6 +15843,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "This code has expired. Ask the Owner for a new one."
+          }
+        }
+      }
+    },
+    "Kode terpakai": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code used"
           }
         }
       }
@@ -16377,6 +16477,16 @@
         }
       }
     },
+    "Lanjut tanpa dompet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue without wallets"
+          }
+        }
+      }
+    },
     "Lanjut · %lld dipilih": {
       "localizations": {
         "en": {
@@ -16833,6 +16943,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Skip"
+          }
+        }
+      }
+    },
+    "Lewati %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip %@"
+          }
+        }
+      }
+    },
+    "Lewati semua": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip all"
           }
         }
       }
@@ -18753,6 +18883,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "What's it called?"
+          }
+        }
+      }
+    },
+    "Nanti": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Later"
           }
         }
       }
@@ -26597,6 +26737,26 @@
         }
       }
     },
+    "Tambahkan di halaman Dompet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add them on the Wallets page"
+          }
+        }
+      }
+    },
+    "Tambahkan dompetmu nanti": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add your wallets later"
+          }
+        }
+      }
+    },
     "Tambahkan rekening bank, e-wallet, kartu kredit, atau uang tunai.": {
       "localizations": {
         "en": {
@@ -26683,6 +26843,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Show balance"
+          }
+        }
+      }
+    },
+    "Tamu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest"
           }
         }
       }
@@ -28843,6 +29013,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Total"
+          }
+        }
+      }
+    },
+    "Total %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total %@"
           }
         }
       }
@@ -31541,6 +31721,26 @@
         }
       }
     },
+    "sampai gajian %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "until payday on %@"
+          }
+        }
+      }
+    },
+    "sampai periode berikutnya": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "until the next period"
+          }
+        }
+      }
+    },
     "sebelum jatuh tempo.": {
       "localizations": {
         "en": {
@@ -31587,6 +31787,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "over %lld days"
+          }
+        }
+      }
+    },
+    "siapa namamu?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "what's your name?"
           }
         }
       }

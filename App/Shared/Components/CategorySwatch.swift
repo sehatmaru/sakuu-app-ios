@@ -18,18 +18,15 @@ struct CategoryChoice: View {
     let name: String
     let icon: String
     let isOn: Bool
-    var width: CGFloat = 54
-    var nameSize: CGFloat = 12.5
-    var fill = Color.appSheetField
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 7) {
-            BudgetPocket(icon: icon, left: 1, color: .appPrimary, width: width, isPlain: !isOn, plainFill: fill)
+            BudgetPocket(icon: icon, left: 1, color: .appPrimary, width: 54, isPlain: !isOn, plainFill: .appSheetField)
                 .offset(y: isOn ? -4 : 0)
             Text(name)
-                .font(.app(nameSize, weight: isOn ? .semibold : .regular))
+                .font(.app(12.5, weight: isOn ? .semibold : .regular))
                 .foregroundStyle(isOn ? Color.appText : .appTextSecondary)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)

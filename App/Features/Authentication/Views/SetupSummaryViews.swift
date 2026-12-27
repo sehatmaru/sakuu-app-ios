@@ -32,8 +32,9 @@ struct SetupSummaryRow: Identifiable {
                            format: plain, detail: L("Periode anggaranmu mulai tanggal 1"))
         }
         return [
-            .init(id: "wallets", label: L("Dompet"), icon: "wallet.bifold", number: Double(wallets.count), text: "",
-                  format: plain, detail: wallets.joined(separator: ", ")),
+            .init(id: "wallets", label: L("Dompet"), icon: "wallet.bifold", number: wallets.isEmpty ? nil : Double(wallets.count),
+                  text: L("Nanti"), format: plain,
+                  detail: wallets.isEmpty ? L("Tambahkan di halaman Dompet") : wallets.joined(separator: ", ")),
             .init(id: "categories", label: L("Kategori"), icon: "square.grid.2x2", number: Double(expense + income), text: "",
                   format: plain, detail: L("%lld pengeluaran dan %lld pemasukan", expense, income)),
             payday,

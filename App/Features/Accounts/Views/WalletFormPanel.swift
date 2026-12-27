@@ -85,17 +85,7 @@ struct WalletFormPanel: View {
     private func tiles<Cell: View>(count: Int, @ViewBuilder cell: @escaping (Int) -> Cell) -> some View {
         let rows = (count + 2) / 3
         let gap = rows < 2 ? 22 : row(rows - 1, rest: CGFloat(rows) * 72, from: 8, to: 22)
-        return grid(count: count, columns: 3, spacing: gap, cell: cell)
-    }
-
-    private func grid<Cell: View>(count: Int, columns: Int, spacing: CGFloat = 0, @ViewBuilder cell: @escaping (Int) -> Cell) -> some View {
-        Grid(horizontalSpacing: 0, verticalSpacing: spacing) {
-            ForEach(0..<(count + columns - 1) / columns, id: \.self) { row in
-                GridRow {
-                    ForEach(row * columns..<min((row + 1) * columns, count), id: \.self) { cell($0) }
-                }
-            }
-        }
+        return pocketGrid(count: count, columns: 3, spacing: gap, cell: cell)
     }
 
     // MARK: Name and colour
@@ -106,7 +96,7 @@ struct WalletFormPanel: View {
                 ForEach([0, 2], id: \.self) { first in
                     GridRow {
                         ForEach(WalletForm.cashNames[first..<first + 2], id: \.self) { name in
-                            pill(name, isOn: form.cashName == name, height: 44) { form.pickCashName(name) }
+                            PocketPill(title: name, isOn: form.cashName == name, height: 44) { form.pickCashName(name) }
                         }
                     }
                 }
@@ -114,7 +104,7 @@ struct WalletFormPanel: View {
             .padding(.bottom, 28)
         }
         colors.padding(.bottom, 30)
-        doneButton(L("Lanjut"))
+        PocketButton(title: L("Lanjut"), isBusy: form.isSaving, isEnabled: form.canContinue, action: onDone)
     }
 
     private var colors: some View {
@@ -140,47 +130,23 @@ struct WalletFormPanel: View {
 
     // MARK: Figures
 
-    @ViewBuilder private var figures: some View {
-        Group { if form.type == .credit, form.step == .amount { billChoice } else { quickAmounts } }.padding(.bottom, 10)
-        keys
-        doneButton(form.step == .limit ? L("Lanjut") : form.type == .investment && form.amount == 0 ? L("Lewati") : L("Simpan"))
-            .padding(.top, 10)
-    }
-
-    private var quickAmounts: some View {
-        HStack(spacing: 8) {
-            ForEach(form.quickAmounts, id: \.self) { value in
-                pill(Double(value).abbreviatedRupiah(), isOn: false, height: 38) { form.figure = value }
-            }
+    private var figures: some View {
+        // the pills, the button and what is between them
+        WalletFigurePad(figure: $form.figure, keyHeight: row(4, rest: 38 + 10 + 10 + 52, from: 48, to: 60),
+                        title: form.step == .limit ? L("Lanjut") : form.type == .investment && form.amount == 0 ? L("Lewati") : L("Simpan"),
+                        isSaving: form.isSaving, isEnabled: form.canContinue, onDone: onDone) {
+            if form.type == .credit, form.step == .amount { billChoice } else { QuickAmounts(values: form.quickAmounts, figure: $form.figure) }
         }
     }
 
     /// Whether the bank already billed what is owed; nothing to ask while nothing is.
     private var billChoice: some View {
         HStack(spacing: 8) {
-            pill(L("Sudah dicetak"), isOn: form.isPrinted, height: 38) { form.isPrinted = true }
-            pill(L("Belum dicetak"), isOn: !form.isPrinted, height: 38) { form.isPrinted = false }
+            PocketPill(title: L("Sudah dicetak"), isOn: form.isPrinted) { form.isPrinted = true }
+            PocketPill(title: L("Belum dicetak"), isOn: !form.isPrinted) { form.isPrinted = false }
         }
         .opacity(form.amount > 0 ? 1 : 0.4)
         .disabled(form.amount == 0)
-    }
-
-    private var keys: some View {
-        // the pills, the button and what is between them
-        let height = row(4, rest: 38 + 10 + 10 + 52, from: 48, to: 60)
-        return grid(count: NumberPad.keys.count, columns: 3) { index in
-            let key = NumberPad.keys[index]
-            Button { if let next = NumberPad.apply(key, to: form.figure) { form.figure = next } } label: {
-                Group {
-                    if key == "del" { Image(systemName: "delete.left").font(.system(size: 21)) } else { Text(verbatim: key).font(.app(25)) }
-                }
-                .frame(maxWidth: .infinity).frame(height: height)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(PressFadeStyle())
-            .accessibilityLabel(key == "del" ? L("Hapus") : key)
-        }
-        .padding(.horizontal, -4)
     }
 
     // MARK: Days
@@ -188,7 +154,7 @@ struct WalletFormPanel: View {
     private var days: some View {
         let picked = form.step == .statementDay ? form.statementDay : form.dueDay
         let height = row(5, rest: 0, from: 44, to: 58)
-        return grid(count: 31, columns: 7) { index in
+        return pocketGrid(count: 31, columns: 7) { index in
             let day = index + 1, isOn = picked == day
             Button { form.pickDay(day) } label: {
                 Text(verbatim: "\(day)").font(.app(18, weight: isOn ? .semibold : .regular)).monospacedDigit()
@@ -206,10 +172,74 @@ struct WalletFormPanel: View {
         .padding(.top, -4)
         .sensoryFeedback(.selection, trigger: picked)
     }
+}
 
-    // MARK: Buttons
+/// Rows of `columns` equal cells in the pocket.
+@MainActor private func pocketGrid<Cell: View>(count: Int, columns: Int, spacing: CGFloat = 0, @ViewBuilder cell: @escaping (Int) -> Cell) -> some View {
+    Grid(horizontalSpacing: 0, verticalSpacing: spacing) {
+        ForEach(0..<(count + columns - 1) / columns, id: \.self) { row in
+            GridRow {
+                ForEach(row * columns..<min((row + 1) * columns, count), id: \.self) { cell($0) }
+            }
+        }
+    }
+}
 
-    private func pill(_ title: String, isOn: Bool, height: CGFloat, action: @escaping () -> Void) -> some View {
+/// The number pad in the pocket with a row of choices above it and the white button below. Shared by Tambah dompet and setup.
+struct WalletFigurePad<Choices: View>: View {
+    @Binding var figure: Int
+    let keyHeight: CGFloat
+    let title: String
+    var isSaving = false
+    var isEnabled = true
+    let onDone: () -> Void
+    @ViewBuilder let choices: Choices
+
+    var body: some View {
+        VStack(spacing: 0) {
+            choices.padding(.bottom, 10)
+            keys
+            PocketButton(title: title, isBusy: isSaving, isEnabled: isEnabled, action: onDone).padding(.top, 10)
+        }
+    }
+
+    private var keys: some View {
+        pocketGrid(count: NumberPad.keys.count, columns: 3) { index in
+            let key = NumberPad.keys[index]
+            Button { if let next = NumberPad.apply(key, to: figure) { figure = next } } label: {
+                Group {
+                    if key == "del" { Image(systemName: "delete.left").font(.system(size: 21)) } else { Text(verbatim: key).font(.app(25)) }
+                }
+                .frame(maxWidth: .infinity).frame(height: keyHeight)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PressFadeStyle())
+            .accessibilityLabel(key == "del" ? L("Hapus") : key)
+        }
+        .padding(.horizontal, -4)
+    }
+}
+
+struct QuickAmounts: View {
+    let values: [Int]
+    @Binding var figure: Int
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(values, id: \.self) { value in
+                PocketPill(title: Double(value).abbreviatedRupiah()) { figure = value }
+            }
+        }
+    }
+}
+
+struct PocketPill: View {
+    let title: String
+    var isOn = false
+    var height: CGFloat = 38
+    let action: () -> Void
+
+    var body: some View {
         Button(action: action) {
             Text(title).font(.app(height > 40 ? 16 : 15, weight: isOn ? .semibold : .medium)).monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.8)
@@ -221,19 +251,27 @@ struct WalletFormPanel: View {
         .buttonStyle(PressScaleStyle())
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
+}
 
-    private func doneButton(_ title: String) -> some View {
-        Button(action: onDone) {
+/// The white button at the bottom of a pocket.
+struct PocketButton: View {
+    let title: String
+    var isBusy = false
+    var isEnabled = true
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
             ZStack {
-                if form.isSaving { ProgressView().tint(.appPocketInk) } else { Text(title).font(.app(17, weight: .semibold)) }
+                if isBusy { ProgressView().tint(.appPocketInk) } else { Text(title).font(.app(17, weight: .semibold)) }
             }
             .foregroundStyle(Color.appPocketInk)
             .frame(maxWidth: .infinity).frame(height: 52)
             .background(.white, in: Capsule())
-            .opacity(form.canContinue ? 1 : 0.4)
+            .opacity(isEnabled ? 1 : 0.4)
         }
         .buttonStyle(PressScaleStyle())
-        .disabled(!form.canContinue)
+        .disabled(!isEnabled)
     }
 }
 

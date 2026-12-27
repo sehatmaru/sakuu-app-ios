@@ -291,6 +291,8 @@ final class AuthViewModel: ObservableObject {
                 profile = try await SupabaseSDK.upsertProfile(authUserId: session.user.id, displayName: setup.name)
             }
             let summary = try await applySetup(setup, profileId: profile.id)
+            // before the profile is read: a guest without wallets would be sent back to setup
+            OnboardingProgress.markComplete(authUserId: session.user.id)
             try await fetchProfileAndSetUser(authUserId: session.user.id, email: "", displayName: setup.name)
             welcome = summary
             Analytics.track(.signinSucceeded, ["method": "guest", "is_new": true])

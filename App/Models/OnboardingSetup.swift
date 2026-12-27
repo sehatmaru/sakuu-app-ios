@@ -12,7 +12,7 @@ struct OnboardingSetup {
 
     var name: String
     var wallets: [Wallet]
-    /// `systemKey`s of the built-in categories the user unselected; they get hidden.
+    /// `systemKey`s of built-in categories to hide. Setup no longer asks, so always empty.
     var hiddenCategoryKeys: Set<String>
     /// Nil when skipped: Budget asks again later.
     var paydayDay: Int?
@@ -20,7 +20,7 @@ struct OnboardingSetup {
     var joinsPlus = false
 }
 
-/// The built-in categories offered in setup step 4, matched to the database by `systemKey`
+/// The built-in categories a new account starts with, for the summary after setup
 /// (categories can't be read before a guest signs in, so the list lives here).
 struct OnboardingCategory: Identifiable {
     let key: String

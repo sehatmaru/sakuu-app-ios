@@ -258,9 +258,7 @@ struct AddWalletView: View {
     // MARK: Pocket
 
     private func pocket(_ places: Places, room: CGFloat, height: CGFloat) -> some View {
-        let shape = UnevenRoundedRectangle(topLeadingRadius: 18, bottomLeadingRadius: 32, bottomTrailingRadius: 32, topTrailingRadius: 18)
-        let ring = UnevenRoundedRectangle(topLeadingRadius: 19.5, bottomLeadingRadius: 33.5, bottomTrailingRadius: 33.5, topTrailingRadius: 19.5)
-        return ZStack(alignment: .top) {
+        ZStack(alignment: .top) {
             if form.type == nil {
                 Text("Ambil satu kartu").font(.app(15, weight: .medium)).padding(.top, 29)
             } else {
@@ -276,13 +274,7 @@ struct AddWalletView: View {
         .foregroundStyle(Color.appPocketText)
         .frame(maxWidth: .infinity)
         .frame(height: max(places.pocketHeight, 0), alignment: .top)
-        .background(Color.appPocket)
-        .overlay(alignment: .top) {
-            DashedLine().stroke(Color.appPocketStitch, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [5, 4]))
-                .frame(height: 2).padding(.horizontal, 16).padding(.top, 9)
-        }
-        .clipShape(shape)
-        .background { ring.fill(Color.appBackground).padding(-1.5) }
+        .pocketCloth()
         .geometryGroup()
         .offset(y: isUp && landing == nil ? places.pocket : height + 40)
         .animation(isUp ? motion(0.56, delay: 0.2) : .easeIn(duration: 0.3), value: isUp)
@@ -308,6 +300,22 @@ struct AddWalletView: View {
             form.isSaving = false
             saveFailed = !ok
         }
+    }
+}
+
+extension View {
+    /// The big pocket that stands on the bottom of the screen: its cloth, the stitching and the gap to the cards behind it.
+    func pocketCloth() -> some View {
+        background(Color.appPocket)
+            .overlay(alignment: .top) {
+                DashedLine().stroke(Color.appPocketStitch, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [5, 4]))
+                    .frame(height: 2).padding(.horizontal, 16).padding(.top, 9)
+            }
+            .clipShape(UnevenRoundedRectangle(topLeadingRadius: 18, bottomLeadingRadius: 32, bottomTrailingRadius: 32, topTrailingRadius: 18))
+            .background {
+                UnevenRoundedRectangle(topLeadingRadius: 19.5, bottomLeadingRadius: 33.5, bottomTrailingRadius: 33.5, topTrailingRadius: 19.5)
+                    .fill(Color.appBackground).padding(-1.5)
+            }
     }
 }
 

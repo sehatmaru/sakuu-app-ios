@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import Sakuu
 
@@ -54,6 +55,27 @@ final class SetupOnboardingTests: XCTestCase {
         XCTAssertEqual(rows(payday: 31)[2].text, "Akhir bulan")
         XCTAssertEqual(rows(payday: 1)[2].text, "Tgl 1")
         XCTAssertEqual(rows(payday: nil)[2].text, "Tgl 1", "skipped reads as the 1st")
+    }
+
+    func testSummaryWithoutWalletsSaysLater() {
+        let r = rows(wallets: [])[0]
+        XCTAssertNil(r.number)
+        XCTAssertEqual(r.count(0), "Nanti")
+        XCTAssertEqual(r.detail, "Tambahkan di halaman Dompet")
+    }
+
+    // the opening
+    func testOpenerTimeWaitsForTheNameAndGoesOnFromThere() {
+        let start = Date(timeIntervalSinceReferenceDate: 0)
+        XCTAssertEqual(SetupOpener(stage: .asking, start: start).time(at: start.addingTimeInterval(30)), SetupOpener.rest)
+        XCTAssertEqual(SetupOpener(stage: .running, start: start).time(at: start.addingTimeInterval(2)), 2)
+        XCTAssertEqual(SetupOpener(stage: .running, start: start, isResumed: true).time(at: start), SetupOpener.resume)
+        XCTAssertEqual(SetupOpener().time(at: start), .infinity)
+    }
+
+    func testOpenerTrackGoesThroughItsMarksAndEndsOnTheLast() {
+        let marks: [(at: Double, to: Double, curve: UnitCurve)] = [(1, 10, .linear), (2, 0, .linear)]
+        XCTAssertEqual([0, 0.5, 1, 1.5, 2, .infinity].map { SetupOpener.track($0, from: 0, at: 0, marks) }, [0, 5, 10, 5, 0, 0])
     }
 
     // the setup that is applied
