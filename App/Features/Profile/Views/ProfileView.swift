@@ -72,6 +72,7 @@ struct ProfileView: View {
     /// Bumped by "Tautkan akun" on the notice: a new stack puts Profil back at its top, where the Apple and Google buttons are.
     @State private var stackReset = 0
     @State private var showsAutoRecord = false
+    @State private var autoRecipe: AutoRecipe?
     @State private var announcedPage: AnnouncedPage?
     @ObservedObject private var notificationRouter = NotificationRouter.shared
 
@@ -88,6 +89,18 @@ struct ProfileView: View {
         guard let page = AnnouncedPage(rawValue: name) else { return }
         stackReset += 1
         Task { try? await Task.sleep(for: .milliseconds(400)); announcedPage = page }
+    }
+
+    /// Catat otomatis, or one of its pages, right on top of Profil.
+    private func openAutoRecord() {
+        guard let page = notificationRouter.pendingAutoRecord else { return }
+        notificationRouter.pendingAutoRecord = nil
+        showsExport = false
+        stackReset += 1
+        Task {
+            try? await Task.sleep(for: .milliseconds(400))
+            if case .recipe(let recipe) = page { autoRecipe = recipe } else { showsAutoRecord = true }
+        }
     }
 
     var body: some View {
@@ -172,9 +185,11 @@ struct ProfileView: View {
             .onAppear {
                 viewModel.loadProfile(from: authViewModel.currentUser)
                 openAnnouncedPage()
+                openAutoRecord()
             }
             .onChange(of: authViewModel.profileLinkRequests) { _, _ in stackReset += 1 }
             .navigationDestination(isPresented: $showsAutoRecord) { AutoRecordView().detailPage() }
+            .navigationDestination(item: $autoRecipe) { AutoRecipeDetailView(recipe: $0).detailPage() }
             .navigationDestination(item: $announcedPage) { page in
                 switch page {
                 case .subscription: PlusStatusView().detailPage()
@@ -186,10 +201,7 @@ struct ProfileView: View {
                 }
             }
             .onChange(of: notificationRouter.pendingProfilePage) { _, _ in openAnnouncedPage() }
-            .onReceive(NotificationCenter.default.publisher(for: .openAutoRecord)) { _ in
-                stackReset += 1
-                Task { try? await Task.sleep(for: .milliseconds(400)); showsAutoRecord = true }
-            }
+            .onChange(of: notificationRouter.pendingAutoRecord) { _, _ in openAutoRecord() }
             .onChange(of: showLogoutAlert) { _, isOpen in
                 if isOpen { smartButtonHold.hold() } else { smartButtonHold.release() }
             }

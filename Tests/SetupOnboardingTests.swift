@@ -36,32 +36,47 @@ final class SetupOnboardingTests: XCTestCase {
         XCTAssertEqual(n.elapsed, 11)
     }
 
-    // US5: the welcome screen rows
-    private func rows(payday: Int? = 25, wallets: [String] = ["BNC", "Tunai"]) -> [SetupSummaryRow] {
-        SetupSummaryRow.rows(wallets: wallets, expense: 7, income: 4, paydayDay: payday)
+    // the welcome screen
+    private func money(_ total: Double = 3_000_000, wallets: Int = 2, payday: Int? = 25, on now: Date) -> SetupWelcome.Money {
+        SetupWelcome(name: "Dina", wallets: wallets, total: total, paydayDay: payday).money(now: now, calendar: calendar)
     }
 
-    func testSummaryRowsCountWalletsCategoriesAndPayday() {
-        let r = rows()
-        XCTAssertEqual(r.count, 3)
-        XCTAssertEqual(r[0].number, 2)
-        XCTAssertEqual(r[0].detail, "BNC, Tunai")
-        XCTAssertEqual(r[1].number, 11)
-        XCTAssertEqual(r[2].number, 25)
-        XCTAssertEqual(r[2].count(25), "Tgl 25")
+    func testWelcomeCountsTheDaysToPayday() {
+        XCTAssertEqual(money(on: date(2026, 10, 15)), .limit(perDay: 300_000, label: "Aman dipakai per hari", note: "sampai gajian 25 Oktober."))
+        XCTAssertEqual(money(on: date(2026, 10, 24)), .limit(perDay: 3_000_000, label: "Aman dipakai hari ini", note: "Besok gajian."))
     }
 
-    func testSummaryPaydayRowForTheSpecialChoicesAndSkipping() {
-        XCTAssertEqual(rows(payday: 31)[2].text, "Akhir bulan")
-        XCTAssertEqual(rows(payday: 1)[2].text, "Tgl 1")
-        XCTAssertEqual(rows(payday: nil)[2].text, "Tgl 1", "skipped reads as the 1st")
+    func testWelcomeWithoutAPaydayEndsOnTheLastDayOfTheMonth() {
+        for day in [nil, 1] {
+            XCTAssertEqual(money(payday: day, on: date(2026, 12, 22)), .limit(perDay: 300_000, label: "Aman dipakai per hari", note: "sampai 31 Desember."))
+        }
     }
 
-    func testSummaryWithoutWalletsSaysLater() {
-        let r = rows(wallets: [])[0]
-        XCTAssertNil(r.number)
-        XCTAssertEqual(r.count(0), "Nanti")
-        XCTAssertEqual(r.detail, "Tambahkan di halaman Dompet")
+    func testWelcomeSaysWhatIsMissing() {
+        XCTAssertEqual(money(0, on: date(2026, 10, 15)), .noBalance)
+        XCTAssertEqual(money(0, wallets: 0, on: date(2026, 10, 15)), .noWallet)
+    }
+
+    func testWelcomeButtons() {
+        let w = SetupWelcome(name: "Dina", wallets: 1, total: 1, paydayDay: 25)
+        let limit = SetupWelcome.Money.limit(perDay: 1, label: "", note: "")
+        func next(_ money: SetupWelcome.Money, _ auto: String?) -> [WelcomeNext?] {
+            let s = w.steps(money, autoRecord: auto)
+            return [s.primary.next, s.secondary.next]
+        }
+        XCTAssertEqual(next(limit, nil), [.record, nil])
+        XCTAssertEqual(next(.noBalance, nil), [.balances, nil])
+        XCTAssertEqual(next(.noWallet, nil), [.addWallet, nil])
+        XCTAssertEqual(next(limit, "Aktifkan"), [.autoRecord, nil])
+        XCTAssertEqual(next(.noBalance, "Aktifkan"), [.autoRecord, .balances])
+        XCTAssertEqual(next(.noWallet, "Aktifkan"), [.autoRecord, .addWallet])
+    }
+
+    func testWelcomeNameIsTheFirstOneOrNone() {
+        XCTAssertEqual(SetupWelcome(name: "Dina Putri", wallets: 0, total: 0).firstName, "Dina")
+        XCTAssertNil(SetupWelcome(name: "Tamu", wallets: 0, total: 0).firstName)
+        XCTAssertNil(ProCelebration.firstName("dina@contoh.id"))
+        XCTAssertNil(SetupWelcome(name: "", wallets: 0, total: 0).firstName)
     }
 
     // the opening

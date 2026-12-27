@@ -11,6 +11,10 @@ Semua lewat `Color.app...`. Pasangan (terang / gelap), kecuali dicatat lain.
 | `appPrimary` | #16875A | #2FB57C | Tombol utama, aksi, pemasukan, centang pilihan |
 | `appPrimaryText` | #0F6B47 | #2FB57C | Teks hijau kecil di atas chip hijau (kontras 4.5:1) |
 | `appBrand` | #16875A | #16875A | Latar splash, login, logo (tetap, tidak berubah di gelap) |
+| `appBrandInk` | #0F6B47 | #0F6B47 | Teks di tombol putih di atas `appBrand` |
+| `appNight` | #111111 | #111111 | Halaman Pro aktif, aksennya `appCardYellow` |
+| `appNightRaised` | #2C2C2E | #2C2C2E | Kartu notifikasi di halaman itu |
+| `appNightQuiet` | #B9B9BE | #B9B9BE | Baris kecil di halaman itu |
 | `appStitch` | #9CCBB6 | #9CCBB6 | Jahitan kantong dan benang di "Yang baru" |
 | `appCardYellow` | #E9AE2B | #E9AE2B | Kartu di gambar jenis Pengeluaran dan Transfer; kartu belakang di logo |
 | `appCardPurple` | #472B91 | #472B91 | Kartu tengah di logo, kantong Beranda, dan draf selesai |

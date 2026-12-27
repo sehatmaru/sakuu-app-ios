@@ -47,8 +47,8 @@ struct PdfPreviewView: View {
         }
         .presentationDetents([.large])
         .plusOffer($paywall)
-        // bought from here: the preview has done its job
-        .onChange(of: plus.isPlus) { _, isPlus in if isPlus { dismiss() } }
+        // bought from here: the preview has done its job, once the paywall is through celebrating
+        .onChange(of: plus.isPlus && paywall == nil) { _, isDone in if isDone { dismiss() } }
     }
 
     private var contents: [(String, String, String)] {

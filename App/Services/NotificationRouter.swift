@@ -19,6 +19,11 @@ final class NotificationRouter: NSObject, ObservableObject, UNUserNotificationCe
     nonisolated static let announcementCategory = "SAKU_ANNOUNCEMENT"
     /// A Profil page an announcement asked for; Profil opens it and clears this.
     @Published var pendingProfilePage: String?
+    /// Catat otomatis was asked for from outside Profil; Profil opens it and clears this. It waits here because a tab that was
+    /// never opened hears no notification.
+    @Published var pendingAutoRecord: AutoRecordPage?
+
+    enum AutoRecordPage: Equatable { case list, recipe(AutoRecipe) }
     nonisolated static let announcementDestinations: Set<String> = [
         "home", "transactions", "budgets", "reports", "profile", "subscription", "workspace",
         "paywall", "add_transaction", "wallets", "drafts", "categories", "notifications", "invite", "whats_new",

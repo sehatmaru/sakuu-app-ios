@@ -31,6 +31,10 @@ struct SakuApp: App {
 
 /// Picks the top-level screen: splash, dashboard, onboarding, or sign-in.
 struct RootView: View {
+    /// The welcome screen's colour fills the screen and nothing moves any more.
+    @State private var welcomeCovers = false
+    /// Its animation is over: only now Beranda loads behind it, which would make it stutter.
+    @State private var loadsHome = false
     @EnvironmentObject var authViewModel: AuthViewModel
     @ObservedObject private var workspaceStore = WorkspaceStore.shared
     @Environment(\.scenePhase) private var scenePhase
@@ -83,6 +87,8 @@ struct RootView: View {
                     await authViewModel.completeSetup(setup)
                 }
                 .transition(.opacity)
+            } else if authViewModel.isAuthenticated, authViewModel.welcome != nil, !loadsHome {
+                Color.appBackground.ignoresSafeArea()
             } else if authViewModel.isAuthenticated {
                 // another account (switched from a guest) starts Beranda over
                 DashboardView()
@@ -104,13 +110,20 @@ struct RootView: View {
         .animation(.easeInOut(duration: 0.4), value: authViewModel.needsSetup)
         .animation(.easeInOut(duration: 0.4), value: authViewModel.pendingDeletion)
         .overlay {
-            // setup was just saved: the welcome screen sits over Beranda until "Mulai" lets it slide away
+            // setup was just saved: the welcome screen sits over Beranda until a button lets it slide away
             if let welcome = authViewModel.welcome {
-                SetupWelcomeView(welcome: welcome) {
+                SetupWelcomeView(welcome: welcome, onSettled: { welcomeCovers = true }) { next in
+                    welcomeCovers = false
+                    loadsHome = false
+                    authViewModel.afterWelcome = next
                     withAnimation(.settle(0.4)) { authViewModel.welcome = nil }
                 }
                 .transition(.asymmetric(insertion: .identity, removal: .opacity.combined(with: .offset(y: -24))))
                 .zIndex(10)
+                .task {
+                    try? await Task.sleep(for: .seconds(welcome.joinedPlus ? 10 : 3))
+                    if !Task.isCancelled { loadsHome = true }
+                }
             }
         }
         .draftsDoneHost()
@@ -127,7 +140,8 @@ struct RootView: View {
         // a guest who saved their account is no longer a guest: AI and the rest open up
         .onChange(of: authViewModel.currentUser?.isGuest) { _, isGuest in DraftStore.shared.isGuest = isGuest == true }
         .task { await authViewModel.checkSession() }
-        .preferredColorScheme(appTheme.colorScheme)
+        // a white clock over the welcome screen's green or black
+        .preferredColorScheme(welcomeCovers ? .dark : appTheme.colorScheme)
         .environment(\.locale, AppLanguage.locale)
         .id(appLanguage)
         .onChange(of: appLanguage) { _, _ in Task { await PushRegistration.refresh(); await NotificationManager.shared.resyncDailyReminder() } }

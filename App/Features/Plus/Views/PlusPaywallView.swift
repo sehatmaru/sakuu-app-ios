@@ -1,18 +1,6 @@
 import SwiftUI
 import StoreKit
 
-/// Why the paywall is shown. The offer reads the same for every reason.
-enum PlusReason: Identifiable, Equatable {
-    case moneyWallets, investmentWallets, categories(CategoryType), budgets, workspaces, notifications, receiptPhoto, pdfReport, aiHelp, general
-
-    var id: String {
-        switch self {
-        case .categories(let type): "categories-\(type.rawValue)"
-        default: "\(self)"
-        }
-    }
-}
-
 /// The legal pages the App Store asks for, in the language of the app. One base address, so moving the site is one edit.
 enum LegalLinks {
     static let base = "https://sakuu.app"
@@ -48,6 +36,8 @@ enum PlusPricing {
 struct SetupOffer {
     let done: () -> Void
     let skip: () -> Void
+    /// The purchase waits for approval; the paywall stays.
+    let pending: () -> Void
 }
 
 /// The paywall on one screen: what Pro gives, the two plans and when the first payment is. The same from every door; setup
@@ -58,8 +48,13 @@ struct PlusPaywallView: View {
     var setup: SetupOffer?
     @Environment(\.dismiss) private var dismiss
     @State private var yearly = true
-    /// The purchase went through.
-    @State private var purchased = false
+    /// How Pro came on here; nil while it is still for sale.
+    @State private var success: Success?
+    private enum Success { case bought, restored }
+    /// Where the infinity sign stands: the celebration starts from it.
+    @State private var sign = CGRect.zero
+    /// Over the celebration's black.
+    @State private var turnsClockWhite = false
     @State private var isBuying = false
     @State private var purchaseError: String?
     /// Counts plan changes: the chosen price pulses once on each.
@@ -112,15 +107,17 @@ struct PlusPaywallView: View {
     private func withPurchaseUI<V: View>(_ content: V) -> some View {
         content
             .overlay {
-                if purchased {
-                    PlusSuccessView(reason: reason, onDone: { dismiss() }, onFirstStep: {
+                if let success {
+                    PlusSuccessView(reason: reason, isRestored: success == .restored, sign: sign, onSettled: { turnsClockWhite = true },
+                                    onDone: { dismiss() }, onAutoRecord: { recipe in
                         dismiss()
-                        NotificationCenter.default.post(name: .openAutoRecord, object: nil)
+                        NotificationCenter.default.post(name: .openAutoRecord, object: recipe)
                     })
-                        .transition(.opacity)
                 }
             }
-            .interactiveDismissDisabled(purchased || isBuying)
+            // a white clock over the black; a sheet leaves the clock to the page behind it
+            .preferredColorScheme(turnsClockWhite && reason == .general ? .dark : nil)
+            .interactiveDismissDisabled(success != nil || isBuying)
             .plusRestoreDialog(restoreFlow, done: restored, say: { purchaseError = $0 })
             .alert(purchaseError ?? "", isPresented: Binding(get: { purchaseError != nil }, set: { if !$0 { purchaseError = nil } })) {
                 Button("OK", role: .cancel) {}
@@ -145,6 +142,9 @@ struct PlusPaywallView: View {
                 plans(small).padding(.horizontal, 24)
             }
         }
+        .opacity(success == nil ? 1 : 0)
+        .animation(.easeOut(duration: 0.3), value: success)
+        .accessibilityHidden(success != nil)
         .foregroundStyle(Color.appText)
         .background(Color.appBackground)
         .presentationDetents([.large])
@@ -167,14 +167,17 @@ struct PlusPaywallView: View {
             Text(verbatim: "Sakuu Pro").font(.app(small ? 27 : 34, weight: .bold)).tracking(-0.7).accessibilityAddTraits(.isHeader)
                 .padding(.top, small ? 4 : 12)
             Spacer(minLength: 8)
-            InfinitySign(width: small ? 150 : 270).offset(x: small ? -4 : -7)
+            InfinitySign(width: small ? 150 : 270)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { sign = $0.offsetBy(dx: small ? -4 : -7, dy: 0) }
+                .opacity(success == nil ? 1 : 0).animation(nil, value: success)
+                .offset(x: small ? -4 : -7)
             Spacer(minLength: 8)
             (Text(L("Dompet, kategori, budget, dan AI.")).font(.app(small ? 19 : 24, weight: .semibold))
                 + Text(verbatim: " ")
                 + Text(L("Tanpa batas.")).font(.app(small ? 19 : 24)).foregroundStyle(Color.appTextSecondary))
                 .tracking(-0.4).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
-            ProFeatureRow(small: small, isPaused: scenePhase != .active || purchased)
+            ProFeatureRow(small: small, isPaused: scenePhase != .active || success != nil)
             Spacer(minLength: 8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -235,9 +238,11 @@ struct PlusPaywallView: View {
             await purchases.loadProducts()
             if purchases.products.isEmpty, PlusStore.isInternalBuild { await startTestTrial(); return }
             switch await purchases.purchase(yearly ? .yearly : .monthly) {
-            case .success: if let setup { setup.done() } else { withAnimation(.easeOut(duration: 0.3)) { purchased = true } }
+            case .success: open(.bought)
             case .cancelled: break
-            case .pending: purchaseError = L("Pembelian menunggu persetujuan. Sakuu Pro terbuka begitu disetujui.")
+            case .pending:
+                setup?.pending()
+                purchaseError = L("Pembelian menunggu persetujuan. Sakuu Pro terbuka begitu disetujui.")
             case .heldByOtherAccount: purchaseError = L("Apple ID ini sudah berlangganan Sakuu Pro lewat akun lain. Pakai Pulihkan pembelian untuk memindahkannya ke akun ini.")
             case .failed: purchaseError = purchases.productsFailed
                 ? L("Sakuu Pro belum bisa dibeli. Kami kabari saat sudah dibuka.")
@@ -248,8 +253,10 @@ struct PlusPaywallView: View {
 
     private func restore() { restoreFlow.start(done: restored, say: { purchaseError = $0 }) }
 
-    private func restored() {
-        if let setup { setup.done() } else { withAnimation(.easeOut(duration: 0.3)) { purchased = true } }
+    private func restored() { open(.restored) }
+
+    private func open(_ how: Success) {
+        if let setup { setup.done() } else { success = how }
     }
 
     private func startTestTrial() async {
@@ -257,7 +264,7 @@ struct PlusPaywallView: View {
             try await SupabaseSDK.setTestPlusState("trial7")
             let session = try await SupabaseSDK.client.auth.session
             _ = try await SupabaseSDK.fetchProfile(authUserId: session.user.id)
-            if let setup { setup.done() } else { withAnimation(.easeOut(duration: 0.3)) { purchased = true } }
+            open(.bought)
         } catch {
             purchaseError = "\(error)".contains("test_plus_off")
                 ? L("Sakuu Pro belum bisa dibeli. Kami kabari saat sudah dibuka.")
@@ -333,71 +340,51 @@ struct PlusPaywallView: View {
 
 // MARK: - After buying
 
-/// The page after a purchase: the same black and gold welcome as the setup's Pro finish, with the one step worth doing next.
+/// Pro is on: the paywall's infinity sign opens the black page, with the way into automatic recording as the main button.
 private struct PlusSuccessView: View {
     let reason: PlusReason
+    let isRestored: Bool
+    /// The paywall's infinity sign, in global coordinates.
+    let sign: CGRect
+    let onSettled: () -> Void
     let onDone: () -> Void
-    let onFirstStep: () -> Void
+    let onAutoRecord: (AutoRecipe) -> Void
     @EnvironmentObject private var authViewModel: AuthViewModel
     @ObservedObject private var plus = PlusStore.shared
-    @State private var shown = false
+    /// Read once: the page must not change under a finger.
+    @State private var recipe = AutoRecipe.suggested
 
-    private let gold = Color(hex: "E3B34F")
-    private var isTrial: Bool { plus.entitlement.status == .trial }
-    private var firstName: String? {
-        authViewModel.currentUser?.displayName?.split(separator: " ").first.map(String.init)
-    }
-
-    private var cta: String {
-        switch reason {
-        case .moneyWallets, .investmentWallets: L("Lanjut tambah dompet")
-        case .categories: L("Lanjut tambah kategori")
-        case .budgets: L("Lanjut tambah budget")
-        default: L("Mulai")
+    private var detail: String {
+        switch recipe {
+        case .notification: L("Lanjut aktifkan catat otomatis, transaksi dari notifikasi bank langsung jadi draf.")
+        case .some: L("Lanjut atur Back Tap: ketuk punggung iPhone, struk di layar langsung jadi draf.")
+        case nil: isRestored ? L("Sakuu Pro-mu sudah dipulihkan.") : L("Dompet, kategori, budget, dan AI, tanpa batas.")
         }
     }
 
     var body: some View {
-        ZStack {
-            Color(hex: "0B0B0C").ignoresSafeArea()
+        let look = CelebrationLook.pro
+        let buttons = ProCelebration.buttons(reason, isRestored: isRestored, autoRecord: recipe?.turnOnTitle)
+        let name = ProCelebration.firstName(authViewModel.currentUser?.displayName)
+        PocketCelebration(look: look, isCalm: isRestored, showsBankNotifications: recipe == .notification, sign: sign, onSettled: onSettled) { isShown, stage in
             VStack(alignment: .leading, spacing: 0) {
-                PlusTrialHero(days: isTrial ? 7 : nil).padding(.top, 40)
-                Text(firstName.map { L("Selamat datang di Sakuu Pro, %@", $0) } ?? L("Selamat datang di Sakuu Pro"))
-                    .font(.app(34, weight: .bold)).tracking(-0.5).foregroundStyle(.white)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .rise(shown, y: 16, delay: 0.3, fade: 0.7, move: 0.7)
-                if isTrial, let until = plus.entitlement.until {
-                    Text(L("Uji coba Sakuu Pro aktif sampai %@. Batalkan kapan saja.", PaydayCycle.dayMonth.string(from: until)))
-                        .font(.app(14)).foregroundStyle(Color(hex: "A1A1A6")).lineSpacing(2)
-                        .padding(.top, 10).rise(shown, y: 16, delay: 0.5, fade: 0.6, move: 0.6)
+                ProLine(signIsFlying: true, isShown: isShown, delay: 0.55).padding(.bottom, 6)
+                CelebrationTitle(text: ProCelebration.title(reason, isRestored: isRestored, name: name), size: stage.isShort ? 28 : 34, lines: 2)
+                    .rise(isShown, delay: 0.75, move: 0.6)
+                Text(detail).font(.app(stage.isShort ? 16 : 18)).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, stage.isShort ? 6 : 10)
+                    .rise(isShown, delay: 0.9, move: 0.6)
+                if let line = ProCelebration.billing(plus.entitlement, willRenew: PlusPurchases.shared.willRenew) {
+                    Text(line).font(.app(15)).foregroundStyle(look.quiet).fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, stage.isShort ? 7 : 12)
+                        .rise(isShown, delay: 1.1, move: 0.6)
                 }
-                Button(action: onFirstStep) {
-                    HStack(spacing: 12) {
-                        Image(systemName: "bell.badge").font(.system(size: 18)).foregroundStyle(gold)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Langkah pertama yang disarankan").font(.app(14, weight: .semibold)).foregroundStyle(.white)
-                            Text("Aktifkan catat dari notifikasi bank").font(.app(13)).foregroundStyle(Color(hex: "A1A1A6"))
-                        }
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(Color(hex: "6E6E73"))
-                    }
-                    .padding(.horizontal, 16).padding(.vertical, 14)
-                    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color(hex: "2A2A2D"), lineWidth: 1))
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(PressScaleStyle())
-                .padding(.top, 24).rise(shown, y: 16, delay: 0.7, fade: 0.6, move: 0.6)
-                Spacer(minLength: 0)
-                Button(action: onDone) {
-                    Text(cta).font(.app(17, weight: .semibold)).foregroundStyle(Color(hex: "111111"))
-                        .frame(maxWidth: .infinity).frame(height: 52).background(gold, in: Capsule())
-                }
-                .buttonStyle(PressScaleStyle())
-                .padding(.top, 12).rise(shown, y: 16, delay: 0.9, fade: 0.6, move: 0.6)
             }
-            .padding(.horizontal, 24).padding(.bottom, 24)
+        } buttons: {
+            CelebrationButtons(accent: look.accent, ink: look.ink, primary: buttons.primary, secondary: buttons.secondary,
+                               onPrimary: { if buttons.opensAutoRecord, let recipe { onAutoRecord(recipe) } else { onDone() } },
+                               onSecondary: onDone)
         }
-        .onAppear { shown = true; UINotificationFeedbackGenerator().notificationOccurred(.success) }
     }
 }
 

@@ -38,9 +38,7 @@ struct TestMenuView: View {
                 .buttonStyle(RowPressStyle())
                 item("Layar sambutan setup (Pro jika paket aktif Pro)", selected: false) {
                     authViewModel.welcome = SetupWelcome(
-                        name: "Rina", wallets: 3, categories: 11, paydayDay: 25, joinedPlus: plus.isPlus,
-                        plusUntil: plus.isPlus ? plus.entitlement.until : nil,
-                        walletNames: ["BNC", "BCA Visa", "Tunai"], expenseCategories: 7, incomeCategories: 4)
+                        name: "Rina", wallets: 3, total: 4_250_000, paydayDay: 25, joinedPlus: plus.isPlus)
                 }
 
                 header("Sakuu Pro")

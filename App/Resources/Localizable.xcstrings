@@ -2915,6 +2915,16 @@
         }
       }
     },
+    "Aktif sampai %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active until %@."
+          }
+        }
+      }
+    },
     "Aktif sejak %@": {
       "localizations": {
         "en": {
@@ -2975,12 +2985,12 @@
         }
       }
     },
-    "Aktifkan catat dari notifikasi bank": {
+    "Aktifkan catat otomatis": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Turn on recording from bank notifications"
+            "value": "Turn on auto record"
           }
         }
       }
@@ -3245,6 +3255,16 @@
         }
       }
     },
+    "Aman dipakai hari ini": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safe to spend today"
+          }
+        }
+      }
+    },
     "Aman dipakai per hari": {
       "localizations": {
         "en": {
@@ -3331,16 +3351,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Analysis and advice are in Sakuu Pro"
-          }
-        }
-      }
-    },
-    "Analisis keuangan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Financial analysis"
           }
         }
       }
@@ -3691,6 +3701,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Asset"
+          }
+        }
+      }
+    },
+    "Atur Back Tap": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up Back Tap"
           }
         }
       }
@@ -4175,12 +4195,12 @@
         }
       }
     },
-    "Bantuan AI tanpa batas": {
+    "Bantuan AI sekarang tanpa batas.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI help with no limit"
+            "value": "AI help is now unlimited."
           }
         }
       }
@@ -5765,6 +5785,16 @@
         }
       }
     },
+    "Belum tersimpan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not saved yet"
+          }
+        }
+      }
+    },
     "Belum tertaut ke akun": {
       "localizations": {
         "en": {
@@ -6121,6 +6151,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tomorrow"
+          }
+        }
+      }
+    },
+    "Besok gajian.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payday is tomorrow."
           }
         }
       }
@@ -6975,6 +7015,16 @@
         }
       }
     },
+    "Budgetmu sekarang tanpa batas.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your budgets are now unlimited."
+          }
+        }
+      }
+    },
     "Buka **%@**, lalu nyalakan **Automation**.": {
       "localizations": {
         "en": {
@@ -7103,16 +7153,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open Profile, then Delete account. Your data is deleted with it."
-          }
-        }
-      }
-    },
-    "Buka Sakumu": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open your Sakuu"
           }
         }
       }
@@ -7873,6 +7913,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Record your income so what's left is counted"
+          }
+        }
+      }
+    },
+    "Catat pengeluaran pertama": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record your first expense"
           }
         }
       }
@@ -9957,6 +10007,16 @@
         }
       }
     },
+    "Diperpanjang otomatis %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renews automatically on %@."
+          }
+        }
+      }
+    },
     "Diperpanjang otomatis tiap bulan.": {
       "localizations": {
         "en": {
@@ -10487,6 +10547,16 @@
         }
       }
     },
+    "Dompet, kategori, budget, dan AI, tanpa batas.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wallets, categories, budgets and AI, unlimited."
+          }
+        }
+      }
+    },
     "Dompet, kategori, budget, dan AI.": {
       "localizations": {
         "en": {
@@ -10513,6 +10583,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your wallets, categories and budgets stay and keep working."
+          }
+        }
+      }
+    },
+    "Dompetmu sekarang tanpa batas.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your wallets are now unlimited."
           }
         }
       }
@@ -11113,6 +11193,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Receipt photos are read automatically"
+          }
+        }
+      }
+    },
+    "Foto struk sudah terbuka.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Receipt photos are unlocked."
           }
         }
       }
@@ -11893,6 +11983,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Free monthly"
+          }
+        }
+      }
+    },
+    "Gratis sampai %@, batalkan kapan saja.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free until %@, cancel anytime."
           }
         }
       }
@@ -13127,6 +13227,26 @@
         }
       }
     },
+    "Isi saldo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add balances"
+          }
+        }
+      }
+    },
+    "Isi saldo dompetmu, lalu Sakuu menghitung batas amanmu setiap hari.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add your wallet balances and Sakuu works out what's safe to spend each day."
+          }
+        }
+      }
+    },
     "Isi yang kurang": {
       "localizations": {
         "en": {
@@ -13463,16 +13583,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Due date?"
-          }
-        }
-      }
-    },
-    "Jawabanmu masih ada di iPhone ini sampai selesai.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your answers stay on this iPhone until it's done."
           }
         }
       }
@@ -14713,6 +14823,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Category, amount, period, and spent."
+          }
+        }
+      }
+    },
+    "Kategorimu sekarang tanpa batas.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your categories are now unlimited."
           }
         }
       }
@@ -15977,22 +16097,22 @@
         }
       }
     },
-    "Koneksi terputus. Jawabanmu masih ada di iPhone ini, jadi tidak perlu mengisi ulang.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The connection dropped. Your answers are still on this iPhone, so you don't need to fill them in again."
-          }
-        }
-      }
-    },
     "Koneksi terputus. Kamu masih di akun tamu dan datamu utuh. Coba lagi sebentar lagi.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The connection dropped. You're still a guest and your data is intact. Try again in a moment."
+          }
+        }
+      }
+    },
+    "Koneksimu agak lambat. Jangan tutup Sakuu dulu.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your connection is a bit slow. Keep Sakuu open."
           }
         }
       }
@@ -16397,16 +16517,6 @@
         }
       }
     },
-    "Langkah pertama yang disarankan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Suggested first step"
-          }
-        }
-      }
-    },
     "Langkah untuk periode berikutnya": {
       "localizations": {
         "en": {
@@ -16443,6 +16553,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Continue"
+          }
+        }
+      }
+    },
+    "Lanjut aktifkan catat otomatis, transaksi dari notifikasi bank langsung jadi draf.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next, turn on auto record. Transactions in bank notifications become drafts."
+          }
+        }
+      }
+    },
+    "Lanjut atur Back Tap: ketuk punggung iPhone, struk di layar langsung jadi draf.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next, set up Back Tap. Tap the back of your iPhone and the receipt on screen becomes a draft."
+          }
+        }
+      }
+    },
+    "Lanjut buat laporan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue to report"
+          }
+        }
+      }
+    },
+    "Lanjut foto struk": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue to receipt photo"
           }
         }
       }
@@ -16653,6 +16803,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Full PDF report with analysis"
+          }
+        }
+      }
+    },
+    "Laporan PDF sudah terbuka.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF reports are unlocked."
           }
         }
       }
@@ -16973,6 +17133,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "View"
+          }
+        }
+      }
+    },
+    "Lihat Beranda dulu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See Home first"
           }
         }
       }
@@ -17433,6 +17603,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Still a draft. Tap to check and save."
+          }
+        }
+      }
+    },
+    "Masih menyimpan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still saving"
           }
         }
       }
@@ -17957,6 +18137,16 @@
         }
       }
     },
+    "Memasukkan dompetmu ke saku": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Putting your wallets in the pocket"
+          }
+        }
+      }
+    },
     "Membaca dengan AI…": {
       "localizations": {
         "en": {
@@ -18307,12 +18497,12 @@
         }
       }
     },
-    "Menyiapkan halaman utamamu.": {
+    "Menyiapkan sakumu": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Getting your home page ready."
+            "value": "Getting your pocket ready"
           }
         }
       }
@@ -18323,26 +18513,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Preparing…"
-          }
-        }
-      }
-    },
-    "Menyimpan setup": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saving your setup"
-          }
-        }
-      }
-    },
-    "Menyimpan setup-mu": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saving your setup"
           }
         }
       }
@@ -19417,6 +19587,16 @@
         }
       }
     },
+    "Notifikasi bank sudah terbuka.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bank notifications are unlocked."
+          }
+        }
+      }
+    },
     "Notifikasi bank/aplikasi": {
       "localizations": {
         "en": {
@@ -20153,6 +20333,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Payment recorded"
+          }
+        }
+      }
+    },
+    "Pembelian Pro menunggu persetujuan. Pro aktif sendiri setelah disetujui.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Pro purchase is waiting for approval. Pro turns on by itself once approved."
           }
         }
       }
@@ -20897,6 +21087,16 @@
         }
       }
     },
+    "Periksa koneksimu. Jawabanmu masih ada di iPhone ini.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check your connection. Your answers are still on this iPhone."
+          }
+        }
+      }
+    },
     "Periode": {
       "localizations": {
         "en": {
@@ -20913,26 +21113,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Period %@"
-          }
-        }
-      }
-    },
-    "Periode anggaranmu mulai tanggal 1": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your budget period starts on day 1"
-          }
-        }
-      }
-    },
-    "Periode anggaranmu mulai tiap akhir bulan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your budget period starts at the end of every month"
           }
         }
       }
@@ -22167,6 +22347,26 @@
         }
       }
     },
+    "Pro aktif lagi, %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro is back, %@."
+          }
+        }
+      }
+    },
+    "Pro aktif lagi.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro is back."
+          }
+        }
+      }
+    },
     "Profil": {
       "localizations": {
         "en": {
@@ -22897,16 +23097,6 @@
         }
       }
     },
-    "Sakuu Pro aktif": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sakuu Pro is on"
-          }
-        }
-      }
-    },
     "Sakuu Pro aktif. AI tanpa batas.": {
       "localizations": {
         "en": {
@@ -23037,6 +23227,26 @@
         }
       }
     },
+    "Sakuu Pro-mu sudah aktif, tidak perlu beli lagi. Periksa koneksimu, lalu coba lagi.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Sakuu Pro is active, no need to buy it again. Check your connection, then try again."
+          }
+        }
+      }
+    },
+    "Sakuu Pro-mu sudah dipulihkan.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Sakuu Pro is restored."
+          }
+        }
+      }
+    },
     "Sakuu akan menyimpan pilihan yang diingatnya di server, supaya kategori dan dompet favoritmu tetap terisi saat ganti HP atau memakai Sakuu di perangkat lain.": {
       "localizations": {
         "en": {
@@ -23123,16 +23333,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sakuu saves pairs like the one above, not the sentence or the amount. You can turn it off in Profil › Smart Tracker."
-          }
-        }
-      }
-    },
-    "Sakuu siap kamu pakai.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your Sakuu is ready to use."
           }
         }
       }
@@ -23787,6 +23987,16 @@
         }
       }
     },
+    "Sebentar ya.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One moment."
+          }
+        }
+      }
+    },
     "Seberapa jauh tiap pos sudah terpakai periode ini": {
       "localizations": {
         "en": {
@@ -23913,36 +24123,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Forever"
-          }
-        }
-      }
-    },
-    "Selamat datang di Sakuu Pro": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Welcome to Sakuu Pro"
-          }
-        }
-      }
-    },
-    "Selamat datang di Sakuu Pro, %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Welcome to Sakuu Pro, %@"
-          }
-        }
-      }
-    },
-    "Selamat datang, %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Welcome, %@"
           }
         }
       }
@@ -24527,6 +24707,26 @@
         }
       }
     },
+    "Semua terbuka, %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything's unlocked, %@."
+          }
+        }
+      }
+    },
+    "Semua terbuka.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything's unlocked."
+          }
+        }
+      }
+    },
     "Semua transaksi, dompet, dan budget akan terhapus permanen dan tidak bisa dikembalikan.": {
       "localizations": {
         "en": {
@@ -24907,26 +25107,6 @@
         }
       }
     },
-    "Setup belum tersimpan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Setup not saved"
-          }
-        }
-      }
-    },
-    "Setup tersimpan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Setup saved"
-          }
-        }
-      }
-    },
     "Sheet %lld": {
       "localizations": {
         "en": {
@@ -24963,6 +25143,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ready to save"
+          }
+        }
+      }
+    },
+    "Siap, %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're set, %@."
+          }
+        }
+      }
+    },
+    "Siap.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're set."
           }
         }
       }
@@ -26737,16 +26937,6 @@
         }
       }
     },
-    "Tambahkan di halaman Dompet": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add them on the Wallets page"
-          }
-        }
-      }
-    },
     "Tambahkan dompetmu nanti": {
       "localizations": {
         "en": {
@@ -26973,16 +27163,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Payday saved"
-          }
-        }
-      }
-    },
-    "Tanggal mulai periode": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Period start date"
           }
         }
       }
@@ -28107,26 +28287,6 @@
         }
       }
     },
-    "Tgl %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Day %@"
-          }
-        }
-      }
-    },
-    "Tgl 1": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The 1st"
-          }
-        }
-      }
-    },
     "Tiap ada transaksi": {
       "localizations": {
         "en": {
@@ -28903,6 +29063,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld days left"
+          }
+        }
+      }
+    },
+    "Tinggal tambah dompet, lalu Sakuu menghitung batas amanmu setiap hari.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Just add a wallet and Sakuu works out what's safe to spend each day."
           }
         }
       }
@@ -30189,16 +30359,6 @@
         }
       }
     },
-    "Uji coba Sakuu Pro aktif sampai %@. Batalkan kapan saja.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your Sakuu Pro trial is active until %@. Cancel any time."
-          }
-        }
-      }
-    },
     "Uji coba Sakuu Pro s.d. %@": {
       "localizations": {
         "en": {
@@ -31329,16 +31489,6 @@
         }
       }
     },
-    "hari Sakuu Pro gratis": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "free Sakuu Pro days"
-          }
-        }
-      }
-    },
     "hari ini": {
       "localizations": {
         "en": {
@@ -31721,12 +31871,32 @@
         }
       }
     },
+    "sampai %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "until %@."
+          }
+        }
+      }
+    },
     "sampai gajian %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "until payday on %@"
+          }
+        }
+      }
+    },
+    "sampai gajian %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "until payday on %@."
           }
         }
       }

@@ -26,6 +26,9 @@ final class PlusPurchases: ObservableObject {
     /// Why the last purchase came back `.failed`: a short code shown next to the message, so a TestFlight report says where it broke.
     private(set) var failureCode = ""
 
+    /// Whether the App Store renews the subscription by itself; nil until it said so.
+    private(set) var willRenew: Bool?
+
     private var listener: Task<Void, Never>?
     private var isRefreshing = false
 
@@ -181,7 +184,11 @@ final class PlusPurchases: ObservableObject {
         let status = await subscriptionStatus(for: tx.productID)
         let renewal = status?.renewalInfo
         var grace: Date?
-        if case .verified(let info)? = renewal { grace = info.gracePeriodExpirationDate }
+        willRenew = nil
+        if case .verified(let info)? = renewal {
+            grace = info.gracePeriodExpirationDate
+            willRenew = info.willAutoRenew
+        }
         let entitlement = Entitlement.fromStore(
             productID: tx.productID, expiresAt: tx.expirationDate,
             isFreeTrial: tx.offer?.type == .introductory && tx.offer?.paymentMode == .freeTrial,

@@ -47,6 +47,10 @@ struct PocketLogo: View {
     var duration = 0.9
     /// Curve of the card motion for a given duration; the splash passes a springy one.
     var motion: (Double) -> Animation = { .settle($0) }
+    /// The front card leaves first instead of the back one.
+    var frontFirst = false
+    var pocket = Color.white
+    var front = Color.appCardNavy
 
     private static let origin = CGPoint(x: 176, y: 108.55)
     private static let size = CGSize(width: 672, height: 794.33)
@@ -54,11 +58,11 @@ struct PocketLogo: View {
     private static let gap: CGFloat = 17.28
 
     /// Middle of the top edge, width and tilt, from the back card to the front one.
-    private let cards: [(color: Color, x: CGFloat, y: CGFloat, width: CGFloat, angle: Double)] = [
+    private var cards: [(color: Color, x: CGFloat, y: CGFloat, width: CGFloat, angle: Double)] { [
         (.appCardYellow, 449.86, 139.72, 457, -10),
         (.appCardPurple, 553.19, 237.7, 464.6, 6),
-        (.appCardNavy, 512, 357.6, 587.52, 0),
-    ]
+        (front, 512, 357.6, 587.52, 0),
+    ] }
 
     var body: some View {
         GeometryReader { geo in
@@ -81,7 +85,7 @@ struct PocketLogo: View {
                             .animation(motion(duration * 0.9), value: isOpen)
                             // closed, all three wait just under the pocket's edge
                             .offset(y: ((isOpen ? c.y : 520) - Self.origin.y) * s)
-                            .animation(motion(duration).delay(Double(i) * stagger), value: isOpen)
+                            .animation(motion(duration).delay(Double(frontFirst ? cards.count - 1 - i : i) * stagger), value: isOpen)
                     }
                 }
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
@@ -90,7 +94,7 @@ struct PocketLogo: View {
                     Rectangle().frame(width: 900 * s, height: 900 * s).padding(.bottom, 303 * s)
                 }
 
-                cutOut(LogoPocket(), .white, s)
+                cutOut(LogoPocket(), pocket, s)
                     .overlay(alignment: .top) {
                         HStack(spacing: 34.24 * s) {
                             ForEach(0..<4, id: \.self) { _ in
@@ -105,7 +109,7 @@ struct PocketLogo: View {
             .compositingGroup()
         }
         .aspectRatio(Self.size.width / Self.size.height, contentMode: .fit)
-        // Always on green, where the front card stays navy in dark mode too.
+        // The colours are the drawing's own: the front card stays navy in dark mode too.
         .environment(\.colorScheme, .light)
         .accessibilityElement()
         .accessibilityLabel("Sakuu")

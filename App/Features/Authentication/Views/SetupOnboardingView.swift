@@ -35,6 +35,10 @@ struct SetupOnboardingView: View {
     @State private var referralAccepted = false
     @State private var showsCode = false
     @State private var joinsPlus = false
+    /// The purchase waits for someone's approval.
+    @State private var isPlusPending = false
+    /// Counts the tries to save: each one starts its animation over.
+    @State private var attempt = 0
     @State private var phase: Phase = .steps
     @State private var didRestore = false
     @FocusState private var isNameFocused: Bool
@@ -79,7 +83,8 @@ struct SetupOnboardingView: View {
             wallets: wallets.map { .init(name: $0.name, type: $0.type, icon: $0.id, balance: amounts[$0.id] ?? 0) },
             hiddenCategoryKeys: [],
             paydayDay: payday,
-            joinsPlus: joinsPlus && !isGuest
+            joinsPlus: joinsPlus && !isGuest,
+            isPlusPending: isPlusPending
         )
     }
 
@@ -90,10 +95,16 @@ struct SetupOnboardingView: View {
                 TimelineView(.animation(paused: opener.isPaused)) { context in
                     steps(time: opener.time(at: context.date), isShort: isShort)
                 }
-                if phase == .saving { savingScreen.transition(.opacity).zIndex(2) }
-                if phase == .failed { failedScreen.transition(.opacity).zIndex(3) }
+                if phase != .steps {
+                    SetupSavingView(wallets: wallets, isFailed: phase == .failed, hasPro: joinsPlus, onRetry: { finish() }) {
+                        authViewModel.errorMessage = nil
+                        phase = .steps
+                    }
+                    .id(attempt)
+                    .transition(.opacity).zIndex(2)
+                }
             }
-            .animation(.easeOut(duration: 0.2), value: phase)
+            .animation(.easeOut(duration: 0.2), value: phase == .steps)
         }
         .background(Color.appBackground)
         .sheet(isPresented: $showsCode) { SetupCodeSheet(isAccepted: $referralAccepted) }
@@ -124,7 +135,8 @@ struct SetupOnboardingView: View {
                                      titleFocus: $isTitleFocused, onName: submitName, isBalance: step == 2, picked: $picked,
                                      amounts: $amounts, current: card, isShort: isShort, onWallets: leaveWallets, onBalance: nextCard)
                 case 3: SetupPaydayStep(payday: $payday, total: total, isShort: isShort)
-                default: PlusPaywallView(reason: .general, setup: SetupOffer(done: { finish(joiningPlus: true) }, skip: { finish() }))
+                default: PlusPaywallView(reason: .general, setup: SetupOffer(done: { finish(joiningPlus: true) }, skip: { finish() },
+                                                                                   pending: { isPlusPending = true }))
                 }
             }
             // wallets and balances are one picture that changes, not two pages
@@ -340,75 +352,19 @@ struct SetupOnboardingView: View {
 
     // MARK: - Saving
 
-    /// Saves everything; success replaces this view (the welcome screen takes over), failure shows the retry screen.
+    /// Saves everything; success replaces this view (the welcome screen takes over), failure offers another try. Neither
+    /// shows before the wallets are in the pocket.
     private func finish(joiningPlus: Bool = false) {
-        joinsPlus = joiningPlus
+        joinsPlus = joiningPlus || joinsPlus
         authViewModel.errorMessage = nil
+        attempt += 1
         phase = .saving
+        var setup = setup
+        setup.showsUntil = reduceMotion ? .now : .now.addingTimeInterval(SetupSavingView.length(wallets: wallets.count))
         Task {
             await onFinish(setup)
+            await setup.finishShowing()
             if authViewModel.errorMessage != nil { phase = .failed } else { SetupDraftStore.clear(owner: draftOwner) }
         }
-    }
-
-    private var savingScreen: some View {
-        // Same layout as the top of SetupWelcomeView, which continues from here.
-        VStack(spacing: 0) {
-            SetupSavingHeader(saved: false)
-                .padding(.horizontal, 24).padding(.top, 64)
-            SetupSummaryList(rows: savingRows)
-                .padding(.horizontal, 24).padding(.top, 28)
-            Spacer(minLength: 0)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.appBackground)
-    }
-
-    private var savingRows: [SetupSummaryRow] {
-        SetupSummaryRow.rows(wallets: setup.wallets.map(\.name), expense: OnboardingCategory.expense.count,
-                             income: OnboardingCategory.income.count, paydayDay: payday)
-    }
-
-    private var failedScreen: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Spacer()
-            ShakingBadge()
-                .padding(.bottom, 24)
-            Text("Setup belum tersimpan")
-                .font(.app(28, weight: .bold)).tracking(-0.3)
-                .rise(true, y: 16, delay: 0)
-            Text("Koneksi terputus. Jawabanmu masih ada di iPhone ini, jadi tidak perlu mengisi ulang.")
-                .font(.app(15)).foregroundStyle(Color.appTextSecondary).lineSpacing(3)
-                .padding(.top, 10)
-                .rise(true, y: 16, delay: 0.08)
-            Spacer()
-            PrimaryButton(title: L("Coba lagi")) { finish(joiningPlus: joinsPlus) }
-            Button {
-                authViewModel.errorMessage = nil
-                phase = .steps
-            } label: {
-                Text("Kembali ke setup").font(.app(15, weight: .medium)).foregroundStyle(Color.appTextSecondary)
-                    .frame(maxWidth: .infinity).frame(height: 48)
-            }
-        }
-        .padding(.horizontal, 24)
-        .padding(.bottom, 10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.appBackground)
-    }
-}
-
-/// The red cross on the failure screen, shaking once.
-private struct ShakingBadge: View {
-    @State private var shakes = 0
-
-    var body: some View {
-        Image(systemName: "xmark")
-            .font(.system(size: 30, weight: .semibold))
-            .foregroundStyle(Color.appError)
-            .frame(width: 72, height: 72)
-            .background(Color.appError.opacity(0.12), in: Circle())
-            .modifier(ShakeEffect(shakes: CGFloat(shakes)))
-            .onAppear { withAnimation(.settle(0.5).delay(0.15)) { shakes = 1 } }
     }
 }

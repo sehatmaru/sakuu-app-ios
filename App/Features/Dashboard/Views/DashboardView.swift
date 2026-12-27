@@ -111,21 +111,22 @@ struct DashboardView: View {
                 }
             }
         }
-        .onAppear { openDraftsIfRequested(); openAnnouncementDestination(); askAIConsentOnce(); announceReferralReward() }
-        // the welcome screen after setup sits over Beranda: the AI question waits until it is gone
+        .onAppear { openDraftsIfRequested(); openAnnouncementDestination(); leaveWelcome(); announceReferralReward() }
         .onReceive(PlusStore.shared.$profileApplied) { ready in
             guard ready, authViewModel.currentUser?.isGuest == false else { return }
             Task { if await SupabaseSDK.hasUnseenPlusTransfer() { showsTransferNotice = true } }
         }
         .sheet(isPresented: $showsTransferNotice) { PlusTransferNoticeSheet { showsTransferNotice = false } }
         .onChange(of: showsTransferNotice) { _, shown in if !shown { Task { await SupabaseSDK.markPlusTransferSeen() } } }
-        .onReceive(NotificationCenter.default.publisher(for: .openAutoRecord)) { _ in selectedTab = .profile }
+        .onReceive(NotificationCenter.default.publisher(for: .openAutoRecord)) { note in
+            notificationRouter.pendingAutoRecord = (note.object as? AutoRecipe).map { .recipe($0) } ?? .list
+            selectedTab = .profile
+        }
         .onReceive(NotificationCenter.default.publisher(for: .openAddWallet)) { _ in
             selectedTab = .home
             addsWalletOnOpen = true
             homePath = NavigationPath([HomeRoute.wallets])
         }
-        .onChange(of: authViewModel.welcome == nil) { _, gone in if gone { askAIConsentOnce() } }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in announceReferralReward() }
         .sheet(isPresented: $showsAIConsent) {
             SmartTrackerConsentSheet(profileId: authViewModel.currentUser.flatMap { UUID(uuidString: $0.id) }) { showsAIConsent = false }
@@ -177,6 +178,41 @@ struct DashboardView: View {
         guard authViewModel.isAuthenticated, authViewModel.welcome == nil, let user = authViewModel.currentUser, !user.isGuest,
               !SmartTrackerConsent.isGranted, !SmartTrackerConsent.hasSeenPrompt(for: user.id) else { return }
         showsAIConsent = true
+    }
+
+    private var isHome: Bool { selectedTab == .home && homePath.isEmpty && !showAddSheet }
+
+    /// The welcome screen after setup is gone: open what its button asked for. The AI question would land on top of that,
+    /// so it waits until the person is back on Beranda.
+    private func leaveWelcome() {
+        guard authViewModel.welcome == nil else { return }
+        guard let next = authViewModel.afterWelcome else {
+            if !authViewModel.consentWaits { askAIConsentOnce() }
+            return
+        }
+        authViewModel.afterWelcome = nil
+        authViewModel.consentWaits = true
+        Task {
+            try? await Task.sleep(for: .seconds(0.45))
+            switch next {
+            case .record:
+                // the form needs the wallets that were just made
+                for _ in 0..<50 where !viewModel.hasLoadedOnce { try? await Task.sleep(for: .seconds(0.1)) }
+                addTransaction()
+            case .balances: openWalletsPage()
+            case .addWallet: NotificationCenter.default.post(name: .openAddWallet, object: nil)
+            case .autoRecord: NotificationCenter.default.post(name: .openAutoRecord, object: AutoRecipe.suggested)
+            }
+        }
+    }
+
+    private func askConsentBackHome() {
+        Task {
+            try? await Task.sleep(for: .seconds(0.7))
+            guard isHome, authViewModel.consentWaits else { return }
+            authViewModel.consentWaits = false
+            askAIConsentOnce()
+        }
     }
 
     /// Tapping the "new drafts" notification: read what was shared, then show Konfirmasi transaksi.
@@ -252,6 +288,8 @@ struct DashboardView: View {
     private var tabs: some View {
         TabView(selection: $selectedTab) { mainTabs }
             .onChange(of: authViewModel.profileLinkRequests) { _, _ in selectedTab = .profile }
+            .onChange(of: authViewModel.welcome == nil) { _, gone in if gone { leaveWelcome() } }
+            .onChange(of: isHome) { _, isHome in if isHome, authViewModel.consentWaits { askConsentBackHome() } }
     }
 
     private func tapTab(_ tab: AppTab) {

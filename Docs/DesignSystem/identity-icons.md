@@ -6,7 +6,7 @@ Tiga kartu di dalam satu saku, empat jahitan, satu chip. File sumber: artifact "
 
 | Aset | File | Pakai untuk |
 |---|---|---|
-| Logo beranimasi | `PocketLogo.swift` | Pembuka, login, selesai setup, kunci app. Hanya di atas `appBrand` |
+| Logo beranimasi | `PocketLogo.swift` | Pembuka, login, kunci app di atas `appBrand`; menyimpan setup, selesai setup, dan Pro aktif lewat `PocketCelebration` (warna kantong dan kartu depan ikut layarnya) |
 | Logo lengkap | `Assets.xcassets/SakuuLogo` | Kepala laporan PDF. Latar putih atau mint muda |
 | Tulisan "Sakuu" | `SakuuWordmark` (putih), `SakuuWordmarkGreen` | Pembuka dan login; kaki laporan PDF |
 | Ikon app di dalam layar | `SakuMark` | Langganan, status Pro, contoh catat otomatis |

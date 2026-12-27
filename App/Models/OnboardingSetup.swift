@@ -18,6 +18,15 @@ struct OnboardingSetup {
     var paydayDay: Int?
     /// Chose "Coba 7 hari" in step 6 (real accounts only).
     var joinsPlus = false
+    /// The purchase in the last step waits for someone's approval (Ask to Buy).
+    var isPlusPending = false
+    /// The saving screen's animation runs until then: the welcome screen, which goes on from its last frame, waits for it.
+    var showsUntil = Date.distantPast
+
+    func finishShowing() async {
+        let left = showsUntil.timeIntervalSinceNow
+        if left > 0 { try? await Task.sleep(for: .seconds(left)) }
+    }
 }
 
 /// The built-in categories a new account starts with, for the summary after setup
@@ -58,17 +67,62 @@ struct OnboardingCategory: Identifiable {
     static let all = expense + income
 }
 
-/// What the welcome screen after setup shows (design "Siap"): the counts, the payday, and Plus.
+/// What the welcome screen after setup needs to know.
 struct SetupWelcome: Equatable {
     var name: String
     var wallets: Int
-    var categories: Int
-    /// 31 means "Akhir bulan", 1 "Tidak tentu / tanggal 1"; nil when the step was skipped.
+    /// The balances typed in setup, together.
+    var total: Double
+    /// 31 means "Akhir bulan"; nil when the step was skipped, which counts as the 1st.
     var paydayDay: Int?
-    var joinedPlus: Bool
-    var plusUntil: Date?
-    /// For the summary rows on the welcome screen.
-    var walletNames: [String] = []
-    var expenseCategories = 0
-    var incomeCategories = 0
+    var joinedPlus = false
+    var isPlusPending = false
+}
+
+/// Where a button on the welcome screen leads once Beranda shows.
+enum WelcomeNext { case record, balances, addWallet, autoRecord }
+
+extension SetupWelcome {
+    /// What it can say about the money: the same daily limit as the payday step, or what is missing to work it out.
+    enum Money: Equatable {
+        case limit(perDay: Double, label: String, note: String)
+        case noBalance, noWallet
+    }
+
+    func money(now: Date = Date(), calendar: Calendar = .current) -> Money {
+        guard wallets > 0 else { return .noWallet }
+        let day = paydayDay ?? 1
+        let end = PaydayCycle(day: day).period(containing: now, calendar: calendar).end
+        let left = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: end).day ?? 1
+        guard let perDay = SafeOutlook(safeToSpend: total, daysLeft: left, usualPerDay: 0).perDay else { return .noBalance }
+        let note: String
+        if day == 1 {
+            let last = calendar.date(byAdding: .day, value: -1, to: end) ?? end
+            note = L("sampai %@.", ProCelebration.day(last, now: last, calendar: calendar))
+        } else {
+            note = left <= 1 ? L("Besok gajian.") : L("sampai gajian %@.", ProCelebration.day(end, now: end, calendar: calendar))
+        }
+        return .limit(perDay: perDay, label: left <= 1 ? L("Aman dipakai hari ini") : L("Aman dipakai per hari"), note: note)
+    }
+
+    var firstName: String? { ProCelebration.firstName(name) }
+
+    struct Step: Equatable {
+        let title: String
+        /// Nil only closes the screen.
+        let next: WelcomeNext?
+    }
+
+    /// `autoRecord` is the title of the way into automatic recording; nil without Pro or when it already runs.
+    func steps(_ money: Money, autoRecord: String?) -> (primary: Step, secondary: Step) {
+        let home = Step(title: L("Lihat Beranda dulu"), next: nil)
+        let first: Step
+        switch money {
+        case .limit: first = Step(title: L("Catat pengeluaran pertama"), next: .record)
+        case .noBalance: first = Step(title: L("Isi saldo"), next: .balances)
+        case .noWallet: first = Step(title: L("Tambah dompet"), next: .addWallet)
+        }
+        guard let autoRecord else { return (first, home) }
+        return (Step(title: autoRecord, next: .autoRecord), first.next == .record ? home : first)
+    }
 }

@@ -52,8 +52,12 @@ final class AuthViewModel: ObservableObject {
     @Published var isAppleLoading = false
     @Published var errorMessage: String?
     @Published var showSplash = true
-    /// Set when setup has just been saved: RootView shows the welcome screen over Beranda until "Buka Sakumu".
+    /// Set when setup has just been saved: RootView shows the welcome screen over Beranda until one of its buttons.
     @Published var welcome: SetupWelcome?
+    /// What that button asked for; Beranda opens it when the welcome screen is gone and clears this.
+    var afterWelcome: WelcomeNext?
+    /// The AI question was put off by that button, until the person is back on Beranda.
+    var consentWaits = false
     /// Just signed up with Google/Apple and nothing set up yet: RootView shows SetupOnboardingView.
     @Published var needsSetup = false
     /// Signed in on an account that is waiting to be deleted: RootView shows PendingDeletionView until the user
@@ -293,6 +297,7 @@ final class AuthViewModel: ObservableObject {
             let summary = try await applySetup(setup, profileId: profile.id)
             // before the profile is read: a guest without wallets would be sent back to setup
             OnboardingProgress.markComplete(authUserId: session.user.id)
+            await setup.finishShowing()
             try await fetchProfileAndSetUser(authUserId: session.user.id, email: "", displayName: setup.name)
             welcome = summary
             Analytics.track(.signinSucceeded, ["method": "guest", "is_new": true])
@@ -322,6 +327,7 @@ final class AuthViewModel: ObservableObject {
             // best effort: the server also sends the welcome email on its own 10 minutes after the first wallet
             try? await SupabaseSDK.completeSetup()
             Analytics.track(.setupCompleted, ["flow": "account"])
+            await setup.finishShowing()
             welcome = summary
             withAnimation(.easeInOut(duration: 0.4)) { needsSetup = false }
         } catch is CancellationError {
@@ -357,10 +363,10 @@ final class AuthViewModel: ObservableObject {
             try? await SupabaseSDK.updatePayday(day: day)
         }
         var joinedPlus = false
-        if setup.joinsPlus {
+        if setup.joinsPlus || setup.isPlusPending {
             if PlusStore.shared.isPlus {
-                joinedPlus = true // bought through the App Store just before
-            } else if PlusStore.isInternalBuild {
+                joinedPlus = true // bought through the App Store just before, or approved since
+            } else if setup.joinsPlus, PlusStore.isInternalBuild {
                 // Debug builds without StoreKit products start the trial on the server through the test switch, like the paywall.
                 if (try? await SupabaseSDK.setTestPlusState("trial7")) != nil,
                    let session = try? await SupabaseSDK.client.auth.session {
@@ -369,13 +375,8 @@ final class AuthViewModel: ObservableObject {
                 }
             }
         }
-        return SetupWelcome(name: setup.name, wallets: setup.wallets.count,
-                            categories: OnboardingCategory.all.count - setup.hiddenCategoryKeys.count,
-                            paydayDay: setup.paydayDay,
-                            joinedPlus: joinedPlus, plusUntil: joinedPlus ? PlusStore.shared.entitlement.until : nil,
-                            walletNames: setup.wallets.map(\.name),
-                            expenseCategories: OnboardingCategory.expense.filter { !setup.hiddenCategoryKeys.contains($0.key) }.count,
-                            incomeCategories: OnboardingCategory.income.filter { !setup.hiddenCategoryKeys.contains($0.key) }.count)
+        return SetupWelcome(name: setup.name, wallets: setup.wallets.count, total: setup.wallets.reduce(0) { $0 + $1.balance },
+                            paydayDay: setup.paydayDay, joinedPlus: joinedPlus, isPlusPending: setup.isPlusPending)
     }
 
     // MARK: - Hapus akun

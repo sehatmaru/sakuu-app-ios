@@ -16,6 +16,12 @@ extension Color {
     static let appPrimaryText = Color(light: 0x0F6B47, dark: 0x2FB57C)
     /// Fixed brand green behind the splash, login, and logo pockets.
     static let appBrand = Color(light: 0x16875A, dark: 0x16875A)
+    /// On a white button over the brand green.
+    static let appBrandInk = Color(light: 0x0F6B47, dark: 0x0F6B47)
+    /// Sakuu Pro's own page: black, what lies on it, and the small line in it. Its accent is `appCardYellow`.
+    static let appNight = Color(light: 0x111111, dark: 0x111111)
+    static let appNightRaised = Color(light: 0x2C2C2E, dark: 0x2C2C2E)
+    static let appNightQuiet = Color(light: 0xB9B9BE, dark: 0xB9B9BE)
     /// The pocket drawings: the seam, and the note that sticks out of it with its lines. The same in light and dark.
     static let appStitch = Color(light: 0x9CCBB6, dark: 0x9CCBB6)
     /// The cards in the type drawings: money that leaves, and money that comes in.

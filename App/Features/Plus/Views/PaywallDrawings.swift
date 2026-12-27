@@ -29,6 +29,22 @@ private extension View {
     }
 }
 
+/// The line of the infinity sign, 300 × 130 in the design's units.
+struct InfinityLoop: Shape {
+    var end: CGFloat = 1
+    func path(in rect: CGRect) -> Path {
+        BoxShape(width: 300) { p in
+            func c(_ x1: CGFloat, _ y1: CGFloat, _ x2: CGFloat, _ y2: CGFloat, _ x: CGFloat, _ y: CGFloat) {
+                p.addCurve(to: CGPoint(x: x, y: y), control1: CGPoint(x: x1, y: y1), control2: CGPoint(x: x2, y: y2))
+            }
+            p.move(to: CGPoint(x: 150, y: 65))
+            c(120, 30, 98, 12, 68, 12); c(35, 12, 12, 35, 12, 65); c(12, 95, 35, 118, 68, 118); c(98, 118, 120, 100, 150, 65)
+            c(180, 30, 202, 12, 232, 12); c(265, 12, 288, 35, 288, 65); c(288, 95, 265, 118, 232, 118); c(202, 118, 180, 100, 150, 65)
+        }
+        .path(in: rect).trimmedPath(from: 0, to: end)
+    }
+}
+
 /// The large infinity sign: draws itself once, and again when tapped.
 struct InfinitySign: View {
     let width: CGFloat
@@ -36,28 +52,13 @@ struct InfinitySign: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var scheme
 
-    private struct Loop: Shape {
-        var end: CGFloat
-        func path(in rect: CGRect) -> Path {
-            BoxShape(width: 300) { p in
-                func c(_ x1: CGFloat, _ y1: CGFloat, _ x2: CGFloat, _ y2: CGFloat, _ x: CGFloat, _ y: CGFloat) {
-                    p.addCurve(to: CGPoint(x: x, y: y), control1: CGPoint(x: x1, y: y1), control2: CGPoint(x: x2, y: y2))
-                }
-                p.move(to: CGPoint(x: 150, y: 65))
-                c(120, 30, 98, 12, 68, 12); c(35, 12, 12, 35, 12, 65); c(12, 95, 35, 118, 68, 118); c(98, 118, 120, 100, 150, 65)
-                c(180, 30, 202, 12, 232, 12); c(265, 12, 288, 35, 288, 65); c(288, 95, 265, 118, 232, 118); c(202, 118, 180, 100, 150, 65)
-            }
-            .path(in: rect).trimmedPath(from: 0, to: end)
-        }
-    }
-
     var body: some View {
         let color = scheme == .dark ? Color.appPrimaryText : .appPrimary
         let style = StrokeStyle(lineWidth: 9 * width / 300, lineCap: .round, lineJoin: .round)
         Color.clear
             .frame(width: width, height: width * 130 / 300)
             .replay(draws, 1.5, still: reduceMotion) { view, t in
-                view.overlay { Loop(end: t * t * (3 - 2 * t)).stroke(color, style: style).opacity(t > 0 ? 1 : 0) }
+                view.overlay { InfinityLoop(end: t * t * (3 - 2 * t)).stroke(color, style: style).opacity(t > 0 ? 1 : 0) }
             }
             .contentShape(Rectangle())
             .onTapGesture { draws += 1 }

@@ -122,6 +122,14 @@ enum AutoRecipe: String, CaseIterable, Identifiable {
 
     var isAvailable: Bool { !isAutomation || NotificationTrigger.isAvailable }
 
+    /// The way in to offer once Pro is on; nil when its Shortcut has already run on this iPhone.
+    static var suggested: AutoRecipe? {
+        let recipe: AutoRecipe = NotificationTrigger.isAvailable ? .notification : .backTap
+        return recipe.shortcut.lastRun == nil ? recipe : nil
+    }
+
+    var turnOnTitle: String { self == .notification ? L("Aktifkan catat otomatis") : L("Atur Back Tap") }
+
     /// What the iPhone needs, shown on the list before anyone starts.
     var requirement: String {
         switch self {
