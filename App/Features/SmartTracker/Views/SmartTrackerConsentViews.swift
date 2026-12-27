@@ -52,8 +52,9 @@ struct FlowLayout: Layout {
     }
 }
 
-/// The one AI agreement (design 1a). "Setuju dan aktifkan AI" saves it on the account (and on the device right away);
-/// "Nanti saja" leaves AI off, and the sheet opens again from the AI switch.
+/// The one AI agreement: what it does, what is sent, then the choice; the rest waits under "Rincian data".
+/// "Setuju dan aktifkan AI" saves it on the account (and on the device right away); "Nanti saja" leaves AI off,
+/// and the sheet opens again from the AI switch. The rows must stay true to `RemoteSmartParser` and `SmartTextScrubber`.
 struct SmartTrackerConsentSheet: View {
     /// Whose agreement this is; it is saved on the profile so it follows the account to every device.
     let profileId: UUID?
@@ -61,37 +62,82 @@ struct SmartTrackerConsentSheet: View {
     /// Menu uji: shows the sheet without saving an agreement.
     var isPreview = false
     @Environment(\.dismiss) private var dismiss
-
-    private var promises: [(String, String)] {
-        [("globe", L("Teks yang kamu catat dikirim ke Anthropic (penyedia AI Claude) di Amerika Serikat, bersama nama dompet dan kategorimu. Saldo tidak ikut.")),
-         ("clock", L("Anthropic menyimpan teks itu paling lama 30 hari untuk keamanan, tidak dipakai melatih model.")),
-         ("lock", L("Nomor panjang (rekening, kartu) dan kode OTP dibuang di perangkat sebelum dikirim.")),
-         ("camera.fill", L("Foto dan tangkapan layar dibaca di perangkat. Hanya teksnya yang dikirim, bukan gambarnya."))]
-    }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var showsDetails = false
+    @State private var detailsHeight: CGFloat = 0
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            Text(L("Aktifkan AI untuk Smart Tracker")).font(.app(22, weight: .bold))
+        VStack(alignment: .leading, spacing: 0) {
+            Text(L("Aktifkan AI?")).scaledFont(24, weight: .bold).tracking(-0.4).accessibilityAddTraits(.isHeader)
+            Text(L("Tulis bebas, AI yang mengisi nominal, kategori, dan dompetnya."))
+                .scaledFont(17).lineSpacing(3).padding(.top, 8)
+            // the agreement itself: always on screen, never inside the details
+            Text(L("Teks catatan, nama dompet, dan kategorimu dikirim ke layanan AI pihak ketiga. Saldo tidak ikut."))
+                .scaledFont(15).lineSpacing(4).foregroundStyle(Color.appTextSecondary).padding(.top, 14)
+            detailsButton
+            details
                 .fixedSize(horizontal: false, vertical: true)
-            VStack(alignment: .leading, spacing: 18) {
-                ForEach(Array(promises.enumerated()), id: \.offset) { _, promise in
-                    HStack(alignment: .top, spacing: 14) {
-                        Image(systemName: promise.0).font(.system(size: 16)).foregroundStyle(Color.appPrimary)
-                            .frame(width: 36, height: 36).background(Color.stSuccessBg, in: Circle())
-                        Text(promise.1).font(.app(16)).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
-            Text(L("AI mati. Smart Tracker tetap jalan dengan aturan di perangkat."))
-                .font(.app(13)).lineSpacing(2).foregroundStyle(Color.appTextSecondary).fixedSize(horizontal: false, vertical: true)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { detailsHeight = $0 }
+                .modifier(Unfold(height: showsDetails ? detailsHeight : 0))
+                .allowsHitTesting(showsDetails)
+                .accessibilityHidden(!showsDetails)
         }
+        .fixedSize(horizontal: false, vertical: true)
         .foregroundStyle(Color.appText)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 24).padding(.top, 20).padding(.bottom, 8)
-        .filterSheet {
+        .padding(.horizontal, 24).padding(.top, 24).padding(.bottom, 8)
+        .filterSheet(isSnug: true) {
             SmartSheetFooter(primary: L("Setuju dan aktifkan AI"), secondary: L("Nanti saja"), onPrimary: agree, onSecondary: decline)
         }
         .background(Color.appBackground)
+    }
+
+    private var detailsButton: some View {
+        Button {
+            withAnimation(reduceMotion ? nil : .timingCurve(0.2, 0.9, 0.25, 1, duration: 0.36)) { showsDetails.toggle() }
+        } label: {
+            HStack(spacing: 6) {
+                Text(L("Rincian data"))
+                Image(systemName: "chevron.down").imageScale(.small).rotationEffect(.degrees(showsDetails ? 180 : 0))
+            }
+            .scaledFont(15, weight: .semibold).foregroundStyle(Color.appPrimaryText)
+            .frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L("Rincian data"))
+        .accessibilityValue(showsDetails ? L("Terbuka") : L("Tertutup"))
+    }
+
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            row(L("Dikirim")) { Text(L("Teks dari catatan dan foto, nama dompet, nama kategori")) }
+            row(L("Tidak dikirim")) { Text(L("Saldo, gambar fotonya, nomor rekening dan kartu, kode OTP")) }
+            row(L("Disimpan")) { Text(L("Paling lama 30 hari untuk keamanan, tidak dipakai melatih model")) }
+            row(L("Tanpa AI")) { Text(L("Smart Tracker tetap jalan. Bisa diubah di Profil")) }
+            row(L("Penyedia AI")) {
+                Link(destination: LegalLinks.privacy) {
+                    Text(L("Lihat di Kebijakan privasi")).fontWeight(.semibold).foregroundStyle(Color.appPrimaryText)
+                        .padding(.vertical, 13).contentShape(Rectangle())
+                }
+                .padding(.vertical, -13)
+            }
+        }
+    }
+
+    /// Label left of its text; above it when the system text is very large.
+    private func row<Value: View>(_ label: String, @ViewBuilder value: () -> Value) -> some View {
+        let stacked = typeSize.isAccessibilitySize
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+        return layout {
+            Text(label).foregroundStyle(Color.appTextSecondary).frame(width: stacked ? nil : 92, alignment: .leading)
+            value().lineSpacing(2)
+        }
+        .scaledFont(15)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 11)
+        .overlay(alignment: .top) { Rectangle().fill(Color.appBorder).frame(height: 1) }
+        .accessibilityElement(children: .combine)
     }
 
     private func agree() {
@@ -117,5 +163,19 @@ struct SmartTrackerConsentSheet: View {
             }
         }
         dismiss()
+    }
+}
+
+/// Shows the top `height` points. It lays out again at every step of the animation, so a sheet that fits its content
+/// grows along; a plain animated `frame` reports only its final height and the sheet jumps.
+private struct Unfold: ViewModifier, Animatable {
+    var height: CGFloat
+    nonisolated var animatableData: CGFloat {
+        get { height }
+        set { height = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        content.frame(height: max(height, 0), alignment: .top).clipped()
     }
 }

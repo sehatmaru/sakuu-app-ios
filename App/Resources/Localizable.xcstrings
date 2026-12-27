@@ -2685,16 +2685,6 @@
         }
       }
     },
-    "AI mati. Smart Tracker tetap jalan dengan aturan di perangkat.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AI stays off. Smart Tracker still works with on-device rules."
-          }
-        }
-      }
-    },
     "AI tanpa batas": {
       "localizations": {
         "en": {
@@ -2955,12 +2945,12 @@
         }
       }
     },
-    "Aktifkan AI untuk Smart Tracker": {
+    "Aktifkan AI?": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Turn on AI for Smart Tracker"
+            "value": "Turn on AI?"
           }
         }
       }
@@ -3461,16 +3451,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Between wallets"
-          }
-        }
-      }
-    },
-    "Anthropic menyimpan teks itu paling lama 30 hari untuk keamanan, tidak dipakai melatih model.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anthropic keeps that text for up to 30 days for safety and does not use it to train models."
           }
         }
       }
@@ -10072,7 +10052,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stored"
+            "value": "Kept"
           }
         }
       }
@@ -11103,16 +11083,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your profile photo and name"
-          }
-        }
-      }
-    },
-    "Foto dan tangkapan layar dibaca di perangkat. Hanya teksnya yang dikirim, bukan gambarnya.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Photos and screenshots are read on your device. Only the text is sent, not the image."
           }
         }
       }
@@ -17187,6 +17157,16 @@
         }
       }
     },
+    "Lihat di Kebijakan privasi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See the Privacy policy"
+          }
+        }
+      }
+    },
     "Lihat draf": {
       "localizations": {
         "en": {
@@ -19417,16 +19397,6 @@
         }
       }
     },
-    "Nomor panjang (rekening, kartu) dan kode OTP dibuang di perangkat sebelum dikirim.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Long numbers (accounts, cards) and OTP codes are removed on your device before sending."
-          }
-        }
-      }
-    },
     "Nomor panjang (rekening, kartu) dan kode OTP dihapus sebelum teks dikirim. Gambar mentah tidak pernah dikirim.": {
       "localizations": {
         "en": {
@@ -19973,6 +19943,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Biggest spender: "
+          }
+        }
+      }
+    },
+    "Paling lama 30 hari untuk keamanan, tidak dipakai melatih model": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to 30 days for safety, not used to train models"
           }
         }
       }
@@ -20873,6 +20853,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Announcements"
+          }
+        }
+      }
+    },
+    "Penyedia AI": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI provider"
           }
         }
       }
@@ -22737,6 +22727,16 @@
         }
       }
     },
+    "Rincian data": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data details"
+          }
+        }
+      }
+    },
     "Ringkas": {
       "localizations": {
         "en": {
@@ -23673,6 +23673,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Insufficient balance"
+          }
+        }
+      }
+    },
+    "Saldo, gambar fotonya, nomor rekening dan kartu, kode OTP": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balances, the photos themselves, account and card numbers, one-time codes"
           }
         }
       }
@@ -25977,6 +25987,16 @@
         }
       }
     },
+    "Smart Tracker tetap jalan. Bisa diubah di Profil": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smart Tracker still works. Change this in Profile"
+          }
+        }
+      }
+    },
     "Smart Tracker · %@": {
       "localizations": {
         "en": {
@@ -27197,6 +27217,16 @@
         }
       }
     },
+    "Tanpa AI": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without AI"
+          }
+        }
+      }
+    },
     "Tanpa Sakuu Pro": {
       "localizations": {
         "en": {
@@ -27527,6 +27557,26 @@
         }
       }
     },
+    "Teks catatan, nama dompet, dan kategorimu dikirim ke layanan AI pihak ketiga. Saldo tidak ikut.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your note text, wallet names and categories are sent to a third-party AI service. Balances are not."
+          }
+        }
+      }
+    },
+    "Teks dari catatan dan foto, nama dompet, nama kategori": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text from notes and photos, wallet names, category names"
+          }
+        }
+      }
+    },
     "Teks dikirim ke AI": {
       "localizations": {
         "en": {
@@ -27553,16 +27603,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "The notification text from the bank and e-wallet apps you choose: amount, shop name and time."
-          }
-        }
-      }
-    },
-    "Teks yang kamu catat dikirim ke Anthropic (penyedia AI Claude) di Amerika Serikat, bersama nama dompet dan kategorimu. Saldo tidak ikut.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The text you record is sent to Anthropic (the provider of the Claude AI) in the United States, with your wallet and category names. Balances are not sent."
           }
         }
       }
@@ -28887,6 +28927,16 @@
         }
       }
     },
+    "Tidak dikirim": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not sent"
+          }
+        }
+      }
+    },
     "Tidak disimpan": {
       "localizations": {
         "en": {
@@ -29865,6 +29915,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Swap direction"
+          }
+        }
+      }
+    },
+    "Tulis bebas, AI yang mengisi nominal, kategori, dan dompetnya.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write it your way. AI fills in the amount, category and wallet."
           }
         }
       }

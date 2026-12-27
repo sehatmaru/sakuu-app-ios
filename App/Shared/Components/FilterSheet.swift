@@ -26,7 +26,8 @@ extension View {
     /// `showsMoreCue` adds a fade and a down arrow above the footer while there is more content below.
     /// `fullHeight` is for sheets that always open full: one `.large` detent, so the system slides it up from the bottom like any other sheet.
     /// `atLeastMedium` keeps a short sheet from going below half the screen; a taller one still fits its content.
-    func filterSheet<Footer: View>(showsMoreCue: Bool = false, detent: Binding<PresentationDetent>? = nil, fullHeight: Bool = false, atLeastMedium: Bool = false, @ViewBuilder footer: () -> Footer) -> some View {
+    /// `isSnug` drops the extra room between the content and the buttons.
+    func filterSheet<Footer: View>(showsMoreCue: Bool = false, detent: Binding<PresentationDetent>? = nil, fullHeight: Bool = false, atLeastMedium: Bool = false, isSnug: Bool = false, @ViewBuilder footer: () -> Footer) -> some View {
         let bar = footer()
         return ScrollView { self.reportHeight(SheetContentHeight.self) }
             .fillsBehindKeyboard()
@@ -34,7 +35,7 @@ extension View {
             .scrollIndicators(.hidden)
             .modifier(MoreCue(enabled: showsMoreCue))
             .pinnedFooter { bar }
-            .modifier(AdaptiveDetents(selection: detent, fullHeight: fullHeight, atLeastMedium: atLeastMedium))
+            .modifier(AdaptiveDetents(selection: detent, fullHeight: fullHeight, atLeastMedium: atLeastMedium, isSnug: isSnug))
     }
 
     /// The footer pinned at the bottom of a sheet, 24 pt from the screen edge and from the sides.
