@@ -47,6 +47,8 @@ final class AuthViewModel: ObservableObject {
     /// Decoded profile photo (nil = show initials). Tab items need a bitmap, so it is kept here.
     @Published var avatarImage: UIImage?
     @Published var isLoadingAvatar = false
+    /// The photo was asked for at least once; before that a missing photo says nothing yet (the account comes from the cache first).
+    private(set) var hasTriedAvatar = false
     @Published var isLoading = false
     @Published var isGoogleLoading = false
     @Published var isAppleLoading = false
@@ -628,7 +630,7 @@ final class AuthViewModel: ObservableObject {
     /// Fetches the photo behind `currentUser.avatarURL`; the URL changes on every upload, so caching is safe.
     func loadAvatar() async {
         isLoadingAvatar = currentUser?.avatarURL != nil && avatarImage == nil
-        defer { isLoadingAvatar = false }
+        defer { hasTriedAvatar = true; isLoadingAvatar = false }
         guard let string = currentUser?.avatarURL, let url = URL(string: string),
               let (data, _) = try? await URLSession.shared.data(from: url) else {
             avatarImage = nil

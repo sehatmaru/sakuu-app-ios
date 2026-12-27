@@ -71,6 +71,14 @@ struct ProfileView: View {
 
     /// Bumped by "Tautkan akun" on the notice: a new stack puts Profil back at its top, where the Apple and Google buttons are.
     @State private var stackReset = 0
+    @State private var intro: ProfileIntro.Phase = ProfileIntro.hasPlayed ? .done : .waiting
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// How many menu rows fit on the screen below the header (and the taller guest card), counted at 50 points each.
+    private var introRows: Int {
+        let height = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first?.screen.bounds.height ?? 874
+        return Int((height - (authViewModel.currentUser?.isGuest == true ? 460 : 210)) / 50) + 1
+    }
     @State private var showsAutoRecord = false
     @State private var autoRecipe: AutoRecipe?
     @State private var announcedPage: AnnouncedPage?
@@ -108,15 +116,15 @@ struct ProfileView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     // Design "Profil Revamp": the hero, then the plan row (or the guest card), then settings.
-                    profileHeader.stEnter(0)
-                    if authViewModel.currentUser?.isGuest == true { guestCard.stEnter(1) }
+                    profileHeader
+                    if authViewModel.currentUser?.isGuest == true { guestCard.introCard(0) }
                     VStack(alignment: .leading, spacing: 0) {
-                        if authViewModel.currentUser?.isGuest != true { subscriptionRow.stEnter(2) }
-                        dataSection.stEnter(3)
-                        featureSection.stEnter(4)
-                        appearanceSection.stEnter(5)
-                        aboutSection.stEnter(6)
-                        accountSection.stEnter(7)
+                        if authViewModel.currentUser?.isGuest != true { subscriptionRow }
+                        dataSection
+                        featureSection
+                        appearanceSection
+                        aboutSection
+                        accountSection
                         Text(authViewModel.currentUser?.isGuest == true
                              ? "Sakuu \(appVersion)"
                              : L("Bergabung sejak %@", memberSinceDate) + " · Sakuu \(appVersion)")
@@ -126,10 +134,15 @@ struct ProfileView: View {
                             .frame(maxWidth: .infinity)
                             .padding(.top, 18)
                             .padding(.bottom, 16)
-                            .stEnter(8)
+                            .introFade(14)
                     }
                     .padding(.horizontal, 24)
                 }
+                .environment(\.profileIntro, intro)
+                .environment(\.profileIntroRows, introRows)
+                // Reduce Motion: the whole page fades in, nothing moves
+                .opacity(reduceMotion && intro == .waiting ? 0 : 1)
+                .animation(intro == .playing ? .linear(duration: 0.2) : nil, value: intro)
             }
             .scrollsToTopOnTabTap()
             .background(Color.appBackground)
@@ -184,9 +197,16 @@ struct ProfileView: View {
             .fullScreenCover(item: $plusOffer) { PlusPaywallView(reason: $0) }
             .onAppear {
                 viewModel.loadProfile(from: authViewModel.currentUser)
+                if intro == .waiting {
+                    // on the way to another page: nobody is here to see it
+                    let passesThrough = notificationRouter.pendingProfilePage != nil || notificationRouter.pendingAutoRecord != nil
+                    intro = passesThrough ? .done : .playing
+                    ProfileIntro.hasPlayed = true
+                }
                 openAnnouncedPage()
                 openAutoRecord()
             }
+            .onDisappear { intro = .done }
             .onChange(of: authViewModel.profileLinkRequests) { _, _ in stackReset += 1 }
             .navigationDestination(isPresented: $showsAutoRecord) { AutoRecordView().detailPage() }
             .navigationDestination(item: $autoRecipe) { AutoRecipeDetailView(recipe: $0).detailPage() }
@@ -231,22 +251,27 @@ struct ProfileView: View {
                     .foregroundStyle(Color.appText)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
+                    .introLine(43, delay: 0.04, duration: 0.52)
                 Text(isGuest ? L("Belum tertaut ke akun") : authViewModel.currentUser?.email ?? "")
                     .font(.app(15))
                     .foregroundStyle(Color.appTextSecondary)
                     .lineLimit(1)
+                    .introLine(22, delay: 0.12, duration: 0.48)
                     .padding(.top, 4)
                 if !isGuest {
                     NavigationLink { ProfileEditView(viewModel: viewModel, authViewModel: authViewModel).detailPage() } label: {
                         Text(L("Ubah profil")).font(.app(17, weight: .semibold)).foregroundStyle(Color.appPrimary)
+                            .introEdit()
                             .frame(minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
                     }
                     .padding(.top, 6)
                 }
             }
             Spacer(minLength: 8)
-            InitialsAvatar(initials: authViewModel.currentUser?.initials ?? "U", size: 84, fontSize: 30,
-                           image: authViewModel.avatarImage, isLoading: authViewModel.isLoadingAvatar)
+            ProfileIntroAvatar(initials: authViewModel.currentUser?.initials ?? "U",
+                               image: authViewModel.avatarImage, isLoading: authViewModel.isLoadingAvatar,
+                               isExpected: authViewModel.currentUser?.avatarURL != nil && !authViewModel.hasTriedAvatar)
         }
         .padding(.horizontal, 24)
         .padding(.top, 16)
@@ -260,7 +285,8 @@ struct ProfileView: View {
             Image("SakuMark").resizable().scaledToFill().frame(width: 24, height: 24)
                 .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
                 .frame(width: 24)
-            Text(L("Langganan")).font(.app(16)).foregroundStyle(Color.appText)
+                .introIcon(0)
+            Text(L("Langganan")).font(.app(16)).foregroundStyle(Color.appText).introTitle(0)
             Spacer(minLength: 8)
             Text(isPro ? L("Sakuu Pro") : L("Sakuu Gratis"))
                 .font(.app(14, weight: .semibold))
@@ -268,7 +294,8 @@ struct ProfileView: View {
                 .padding(.horizontal, 12)
                 .frame(height: 28)
                 .background(isPro ? Color.appPrimary : Color.appFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            chevron
+                .introPill(0)
+            chevron.introValue(0)
         }
         .frame(minHeight: 48)
         .padding(.vertical, 2)
@@ -325,11 +352,11 @@ struct ProfileView: View {
     /// and subtitles that only repeated the value are gone.
     private var dataSection: some View {
         VStack(alignment: .leading, spacing: 0) {
-            sectionCaption(workspaceStore.showsSwitcher ? L("Workspace") : L("Data"))
+            sectionCaption(1, workspaceStore.showsSwitcher ? L("Workspace") : L("Data"))
 
             if workspaceStore.showsSwitcher {
                 NavigationLink(destination: WorkspaceListView().detailPage()) {
-                    row(icon: "building.2", title: L("Workspace"), workspace: workspaceStore.active) {
+                    row(2, icon: "building.2", title: L("Workspace"), workspace: workspaceStore.active) {
                         chevron
                     }
                     .contentShape(Rectangle())
@@ -338,7 +365,7 @@ struct ProfileView: View {
             }
 
             NavigationLink(destination: CategoriesView()) {
-                row(icon: "square.grid.2x2", title: L("Kategori")) {
+                row(3, icon: "square.grid.2x2", title: L("Kategori")) {
                     chevron
                 }
                 .contentShape(Rectangle())
@@ -346,7 +373,7 @@ struct ProfileView: View {
             .buttonStyle(RowPressStyle())
 
             Button { if canEditPayday { showsPayday = true } } label: {
-                row(icon: "calendar", title: workspaceStore.showsSwitcher ? workspaceStore.paydayTitle : L("Tanggal gajian")) {
+                row(4, icon: "calendar", title: workspaceStore.showsSwitcher ? workspaceStore.paydayTitle : L("Tanggal gajian")) {
                     Text(paydayDay == 0 ? L("Belum diatur") : "\(paydayDay)")
                         .font(.app(15))
                         .foregroundStyle(Color.appTextSecondary)
@@ -384,6 +411,7 @@ struct ProfileView: View {
                     }
                 }
                 .padding(.top, 10)
+                .introFade(4)
                 .transition(.opacity)
             }
         }
@@ -416,10 +444,10 @@ struct ProfileView: View {
 
     private var featureSection: some View {
         VStack(alignment: .leading, spacing: 0) {
-            sectionCaption(L("Fitur"))
+            sectionCaption(5, L("Fitur"))
 
             NavigationLink(destination: SmartTrackerSettingsView().detailPage()) {
-                row(icon: "sparkles", title: L("Smart tracker")) {
+                row(6, icon: "sparkles", title: L("Smart tracker")) {
                     chevron
                 }
                 .contentShape(Rectangle())
@@ -428,7 +456,7 @@ struct ProfileView: View {
 
 
             Button { showsHomeBalance = true } label: {
-                row(icon: "house", title: L("Total saldo")) {
+                row(7, icon: "house", title: L("Total saldo")) {
                     Text(homeBalanceMode == HomeBalanceMode.all.rawValue ? L("Kas + aset") : L("Kas saja"))
                         .font(.app(15))
                         .foregroundStyle(Color.appTextSecondary)
@@ -439,7 +467,7 @@ struct ProfileView: View {
             .buttonStyle(RowPressStyle())
 
             Button { showsExport = true } label: {
-                row(icon: "square.and.arrow.up", title: L("Ekspor data")) {
+                row(8, icon: "square.and.arrow.up", title: L("Ekspor data")) {
                     chevron
                 }
                 .contentShape(Rectangle())
@@ -451,17 +479,17 @@ struct ProfileView: View {
 
     private var aboutSection: some View {
         VStack(alignment: .leading, spacing: 0) {
-            sectionCaption(L("Tentang Sakuu"))
+            sectionCaption(14, L("Tentang Sakuu"))
 
             NavigationLink(destination: ReleaseHistoryView().detailPage()) {
-                row(icon: "party.popper", title: L("Yang baru")) { chevron }
+                row(14, icon: "party.popper", title: L("Yang baru")) { chevron }
                     .contentShape(Rectangle())
             }
             .buttonStyle(RowPressStyle())
 
             ForEach([("lock.shield", L("Kebijakan Privasi"), LegalLinks.privacy), ("doc.text", L("Syarat dan Ketentuan"), LegalLinks.terms)], id: \.1) { icon, title, url in
                 Link(destination: url) {
-                    row(icon: icon, title: title) {
+                    row(14, icon: icon, title: title) {
                         Image(systemName: "arrow.up.right")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(Color.appTextTertiary)
@@ -472,7 +500,7 @@ struct ProfileView: View {
             }
 
             Button { showsUsageData = true } label: {
-                row(icon: "chart.bar", title: L("Bantu perbaiki Sakuu")) {
+                row(14, icon: "chart.bar", title: L("Bantu perbaiki Sakuu")) {
                     Text(analyticsOn ? L("Nyala") : L("Mati"))
                         .font(.app(15))
                         .foregroundStyle(Color.appTextSecondary)
@@ -486,12 +514,12 @@ struct ProfileView: View {
 
     private var accountSection: some View {
         VStack(alignment: .leading, spacing: 0) {
-            sectionCaption(L("Akun"))
+            sectionCaption(14, L("Akun"))
 
             // guests take no part in referrals: no menu, no code (K6)
             if authViewModel.currentUser?.isGuest == false {
                 NavigationLink(destination: ReferralView().detailPage()) {
-                    row(icon: "person.2", title: L("Ajak teman"),
+                    row(14, icon: "person.2", title: L("Ajak teman"),
                         subtitle: plus.isPlus ? L("Bagikan kodemu ke teman") : L("Dapat +10 bantuan AI per teman")) { chevron }
                         .contentShape(Rectangle())
                 }
@@ -502,23 +530,23 @@ struct ProfileView: View {
             #if DEBUG
             do {
                 NavigationLink(destination: TestMenuView().detailPage()) {
-                    row(icon: "hammer", title: "Menu uji") { chevron }
+                    row(14, icon: "hammer", title: "Menu uji") { chevron }
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(RowPressStyle())
             }
             #endif
 
-            logoutButton
+            logoutButton.introFade(14)
         }
     }
 
     private var appearanceSection: some View {
         VStack(alignment: .leading, spacing: 0) {
-            sectionCaption(L("Pengaturan"))
+            sectionCaption(9, L("Pengaturan"))
 
             Button { showsTheme = true } label: {
-                row(icon: "moon", title: L("Tema")) {
+                row(10, icon: "moon", title: L("Tema")) {
                     Text(LocalizedStringKey(appTheme.rawValue))
                         .font(.app(15))
                         .foregroundStyle(Color.appTextSecondary)
@@ -529,7 +557,7 @@ struct ProfileView: View {
             .buttonStyle(RowPressStyle())
 
             Button { showsLanguage = true } label: {
-                row(icon: "globe", title: L("Bahasa")) {
+                row(11, icon: "globe", title: L("Bahasa")) {
                     Text(languageLabel)
                         .font(.app(15))
                         .foregroundStyle(Color.appTextSecondary)
@@ -540,13 +568,13 @@ struct ProfileView: View {
             .buttonStyle(RowPressStyle())
 
             NavigationLink(destination: NotificationSettingsView().detailPage()) {
-                row(icon: "bell", title: L("Notifikasi")) { chevron }
+                row(12, icon: "bell", title: L("Notifikasi")) { chevron }
                     .contentShape(Rectangle())
             }
             .buttonStyle(RowPressStyle())
 
             NavigationLink(destination: AppLockSettingsView().detailPage()) {
-                row(icon: AppLock.method.icon, title: L("Kunci aplikasi")) {
+                row(13, icon: AppLock.method.icon, title: L("Kunci aplikasi")) {
                     Text(appLock.isOn ? L("Nyala") : L("Mati"))
                         .font(.app(15))
                         .foregroundStyle(Color.appTextSecondary)
@@ -575,24 +603,26 @@ struct ProfileView: View {
         }
     }
 
-    private func sectionCaption(_ title: String) -> some View {
+    private func sectionCaption(_ index: Int, _ title: String) -> some View {
         Text(title)
             .font(.app(13))
             .tracking(0.2)
             .foregroundStyle(Color.appTextSecondary)
+            .introFade(index)
             .padding(.top, 24)
             .padding(.bottom, 4)
     }
 
-    private func row<Trailing: View>(icon: String, title: String, subtitle: String? = nil, isDestructive: Bool = false, workspace: Workspace? = nil, @ViewBuilder trailing: () -> Trailing) -> some View {
+    private func row<Trailing: View>(_ index: Int, icon: String, title: String, subtitle: String? = nil, isDestructive: Bool = false, workspace: Workspace? = nil, @ViewBuilder trailing: () -> Trailing) -> some View {
         HStack(spacing: 14) {
             if let workspace {
-                WorkspaceBadge(workspace, size: 24).frame(width: 24)
+                WorkspaceBadge(workspace, size: 24).frame(width: 24).introIcon(index)
             } else {
                 Image(systemName: icon)
                     .font(.system(size: 19))
                     .foregroundStyle(isDestructive ? Color.appError : Color.appTextSecondary)
                     .frame(width: 24)
+                    .introIcon(index)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
@@ -604,8 +634,9 @@ struct ProfileView: View {
                         .foregroundStyle(Color.appTextSecondary)
                 }
             }
+            .introTitle(index)
             Spacer(minLength: 8)
-            trailing()
+            HStack(spacing: 14) { trailing() }.introValue(index)
         }
         .frame(minHeight: 48)
         .padding(.vertical, 2)
