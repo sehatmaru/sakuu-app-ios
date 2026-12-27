@@ -287,7 +287,7 @@ struct DashboardView: View {
                                 TransactionDetailView(transaction: transaction, categories: viewModel.categories, accounts: viewModel.accounts).detailPage()
                             }
                         case .health:
-                            HealthDetailView(health: viewModel.health).detailPage()
+                            HealthDetailView(health: viewModel.health, showsMoney: isBalanceVisible).detailPage()
                         case .statistics:
                             StatistikView(onOpenWallets: openWalletsPage).detailPage()
                         }

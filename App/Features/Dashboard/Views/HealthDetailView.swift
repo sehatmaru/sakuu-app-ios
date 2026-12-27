@@ -1,257 +1,166 @@
 import SwiftUI
 
-/// Kesehatan finansial in full: the score, every factor behind it, and what to do next.
+/// Kesehatan finansial, read from top to bottom: the condition, the one thing to do, what lowers the score, what is fine.
 struct HealthDetailView: View {
     let health: FinancialHealth
-    /// Factors whose advice box the user toggled; nil until then, so the biggest gap starts open.
-    @State private var openKinds: Set<FinancialHealth.Kind>?
+    /// False while balances are hidden on Beranda: the sentences then leave the amounts out.
+    let showsMoney: Bool
+    @State private var isShown = UIAccessibility.isReduceMotionEnabled
+
+    private struct Row {
+        enum Mark { case lowers(Color), good, notRated }
+        let mark: Mark
+        let title: String
+        var detail: String?
+        var points = 0
+    }
+
+    private var groups: [(title: String, rows: [Row])] {
+        guard health.isAvailable else {
+            return [(L("Yang akan dinilai"), [
+                Row(mark: .notRated, title: L("Belanja harian"), detail: L("Dibanding uang yang aman dipakai.")),
+                Row(mark: .notRated, title: L("Arus kas"), detail: L("Berapa pemasukan yang tersisa.")),
+                Row(mark: .notRated, title: L("Dana darurat"), detail: L("Berapa bulan saldomu cukup.")),
+                Row(mark: .notRated, title: L("Budget"), detail: L("Masih sesuai jadwal atau tidak."))
+            ])]
+        }
+        let lowering = health.drops.map { drop in
+            Row(mark: .lowers(drop.factor.ratio < 0.6 ? .appError : .appWarning), title: drop.factor.reason.title,
+                detail: drop.factor.reason.detail(showsMoney: showsMoney), points: drop.points)
+        }
+        let good = health.factors.filter { !$0.isPending && $0.missing == 0 }.map { Row(mark: .good, title: $0.reason.title) }
+        let waiting = health.factors.filter(\.isPending)
+            .map { Row(mark: .notRated, title: $0.reason.title, detail: $0.reason.detail(showsMoney: showsMoney)) }
+        return [(L("Yang menurunkan skormu"), lowering), (L("Yang sudah bagus"), good), (L("Belum bisa dinilai"), waiting)]
+            .filter { !$0.1.isEmpty }
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                if health.isAvailable {
-                    hero
-                    SectionDivider()
-                    factorsSection
-                } else {
-                    emptyHero
+                hero
+                sentence.padding(.top, 14)
+                let groups = groups
+                ForEach(groups.indices, id: \.self) { g in
+                    let before = groups[..<g].reduce(0) { $0 + $1.rows.count }
+                    Text(groups[g].title)
+                        .font(.app(15, weight: .medium))
+                        .foregroundStyle(Color.appTextSecondary)
+                        .accessibilityAddTraits(.isHeader)
+                        .padding(.top, 34)
+                        .padding(.bottom, 4)
+                    ForEach(groups[g].rows.indices, id: \.self) { r in
+                        row(groups[g].rows[r]).rise(isShown, y: 14, delay: 0.3 + 0.035 * Double(before + r), fade: 0.46, move: 0.46)
+                    }
                 }
-                Text("Setiap faktor punya poin maksimal, dan skor adalah poin yang kamu dapat dibagi poin yang bisa dinilai. Faktor yang belum bisa dinilai, misalnya karena belum punya kartu kredit, dilewati. Skor diperbarui setiap kamu mencatat transaksi.")
-                    .font(.app(13))
-                    .foregroundStyle(Color.appTextTertiary)
-                    .lineSpacing(2)
-                    .padding(.horizontal, 24)
-                    .padding(.top, 28)
-                    .padding(.bottom, 100)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 24)
+            .padding(.top, 16)
+            .padding(.bottom, 60)
         }
         .background(Color.appBackground)
-        .navigationTitle("Kesehatan finansial")
+        .navigationTitle(L("Kesehatan finansial"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
+        .task {
+            // after the first layout, or the layout itself would be animated too
+            try? await Task.sleep(for: .milliseconds(60))
+            isShown = true
+        }
     }
 
     // MARK: Score
 
-    /// Before the first transaction: the same layout as the filled screen (score, bar, line, factors), every part still waiting.
-    private var emptyHero: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .firstTextBaseline) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text("–")
-                            .font(.app(64, weight: .light))
-                            .tracking(-2.4)
-                            .foregroundStyle(Color.appTextTertiary)
-                        Text("/ 100")
-                            .font(.app(17))
-                            .foregroundStyle(Color.appTextSecondary)
-                    }
-                    Spacer()
-                    Text(L("Belum ada skor"))
-                        .font(.app(17, weight: .semibold))
-                        .foregroundStyle(Color.appTextSecondary)
-                }
-                SegmentBar(value: 0, count: 40, height: 22, spacing: 3)
-                    .padding(.top, 16)
-                Text("Skor muncul setelah kamu mencatat pemasukan atau pengeluaran.")
-                    .font(.app(15))
-                    .foregroundStyle(Color.appBody)
-                    .lineSpacing(3)
-                    .padding(.top, 18)
-            }
-            .padding(.horizontal, 24)
-            .padding(.top, 20)
-            .padding(.bottom, 32)
-            SectionDivider()
-            VStack(alignment: .leading, spacing: 0) {
-                SectionHeader(title: L("Yang akan dinilai"))
-                ForEach(waiting) { factorRow($0, compact: false) }
-                    .padding(.top, 6)
-            }
-            .padding(.horizontal, 24)
-            .padding(.top, 28)
-        }
-    }
-
-    /// The factors as they will look, none rated yet. The card factor is left out: it only counts with a card.
-    private var waiting: [FinancialHealth.Factor] {
-        [FinancialHealth.Factor(kind: .spendable, points: 0, maxPoints: 30, summary: L("Dihitung setelah ada transaksi."), tip: nil, isPending: true),
-         FinancialHealth.Factor(kind: .cashflow, points: 0, maxPoints: 20, summary: L("Butuh pemasukan tercatat."), tip: nil, isPending: true),
-         FinancialHealth.Factor(kind: .emergencyFund, points: 0, maxPoints: 20,
-                                summary: L("Butuh %lld hari data.", FinancialHealth.minDays), tip: nil, isPending: true),
-         FinancialHealth.Factor(kind: .budget, points: 0, maxPoints: 10, summary: L("Butuh budget bulan ini."), tip: nil, isPending: true)]
-    }
+    private var label: String { health.isAvailable ? health.label : L("Belum ada skor") }
 
     private var hero: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text("\(health.score)")
-                        .font(.app(64, weight: .light))
-                        .tracking(-2.4)
-                        .foregroundStyle(Color.appText)
-                        .contentTransition(.numericText())
-                    Text("/ 100")
-                        .font(.app(17))
-                        .foregroundStyle(Color.appTextSecondary)
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label)
+                .font(.app(19, weight: .semibold))
+                .foregroundStyle(health.isAvailable ? health.level.color : Color.appTextSecondary)
+            HStack(spacing: 12) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    if health.isAvailable {
+                        let value = isShown ? Double(health.score) : 0
+                        CountingText(value: value) { String(Int($0.rounded())) }
+                            .animation(.timingCurve(0.33, 1, 0.68, 1, duration: 0.65), value: value)
+                            .font(.app(88, weight: .ultraLight))
+                            .tracking(-4)
+                            .monospacedDigit()
+                            .foregroundStyle(Color.appText)
+                        Text(L("dari 100")).font(.app(17)).foregroundStyle(Color.appTextSecondary)
+                    } else {
+                        Text(verbatim: "–").font(.app(88, weight: .ultraLight)).foregroundStyle(Color.appTextTertiary)
+                    }
                 }
-                Spacer()
-                Text(health.label)
-                    .font(.app(17, weight: .semibold))
-                    .foregroundStyle(health.color)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                Spacer(minLength: 0)
+                PocketFace(level: health.isAvailable ? health.level : nil, size: 84, wakesEveryTime: true)
             }
-
-            SegmentBar(value: Double(health.score) / 100, color: health.color, count: 40, height: 22, spacing: 3)
-                .padding(.top, 16)
-
-            Text(verdict)
-                .font(.app(15))
-                .foregroundStyle(Color.appBody)
-                .lineSpacing(3)
-                .padding(.top, 18)
+            .frame(height: 88)
         }
-        .padding(.horizontal, 24)
-        .padding(.top, 20)
-        .padding(.bottom, 32)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(health.isAvailable
+            ? [L("Kesehatan finansial"), L("%lld dari 100", health.score), label].joined(separator: ", ")
+            : [L("Kesehatan finansial"), label].joined(separator: ", "))
     }
 
-    private var verdict: String {
-        var text = L("Kamu dapat %lld dari 100 poin.", health.score)
-        if let weakest = health.weakest {
-            text += " " + L("Yang paling mengurangi: %@, kurang %lld poin.", weakest.title, weakest.missing)
-        } else {
-            text += " " + L("Semua faktor di bawah dalam kondisi baik.")
-        }
-        let pending = health.factors.filter(\.isPending).map(\.title)
-        if !pending.isEmpty {
-            text += " " + L("Belum dinilai dan tidak dihitung: %@.", pending.joined(separator: ", "))
-        }
-        return text
+    private var sentence: some View {
+        let step = health.isAvailable ? health.nextStep(until: PaydayCycle.current.lastDayLabel())
+            : (lead: L("Catat transaksi pertamamu."), rest: " " + L("Skornya langsung muncul."))
+        return (Text(verbatim: Self.whole(step.lead)).fontWeight(.semibold).foregroundStyle(Color.appText)
+                + Text(verbatim: Self.whole(step.rest)).foregroundStyle(Color.appTextSecondary))
+            .font(.app(19))
+            .lineSpacing(4)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
-    // MARK: Factors
-
-    private var needsWork: [FinancialHealth.Factor] {
-        health.factors.filter { !$0.isPending && $0.missing > 0 }.sorted { $0.missing > $1.missing }
-    }
-    private var doingWell: [FinancialHealth.Factor] { health.factors.filter { !$0.isPending && $0.missing == 0 } }
-    private var notRated: [FinancialHealth.Factor] { health.factors.filter(\.isPending) }
-
-    @ViewBuilder
-    private var factorsSection: some View {
-        group(L("Perlu dibenahi"), needsWork, compact: false)
-        group(L("Sudah baik"), doingWell, compact: true)
-        group(L("Belum dinilai"), notRated, compact: false)
+    /// A number stays on the line of its unit: "Rp1,1 jt", "6 bulan", "24 Jan".
+    private static func whole(_ text: String) -> String {
+        text.replacingOccurrences(of: #"(\d) (?=\p{L})"#, with: "$1\u{00A0}", options: .regularExpression)
     }
 
-    @ViewBuilder
-    private func group(_ title: String, _ factors: [FinancialHealth.Factor], compact: Bool) -> some View {
-        if !factors.isEmpty {
-            VStack(alignment: .leading, spacing: 0) {
-                SectionHeader(title: title)
-                ForEach(factors) { factorRow($0, compact: compact) }
-                    .padding(.top, 6)
-            }
-            .padding(.horizontal, 24)
-            .padding(.top, 28)
-        }
-    }
+    // MARK: Rows
 
-    private func isOpen(_ kind: FinancialHealth.Kind) -> Bool {
-        (openKinds ?? Set(needsWork.prefix(1).map(\.kind))).contains(kind)
-    }
-
-    private func toggle(_ kind: FinancialHealth.Kind) {
-        var set = openKinds ?? Set(needsWork.prefix(1).map(\.kind))
-        if !set.insert(kind).inserted { set.remove(kind) }
-        withAnimation(.easeOut(duration: 0.2)) { openKinds = set }
-    }
-
-    /// The advice for one factor: a tinted box that opens to the step and a button to the screen where it is done.
-    private func adviceBox(_ factor: FinancialHealth.Factor, tip: String) -> some View {
-        let tint = factor.isPending ? Color.appTextSecondary : factor.color
-        let open = isOpen(factor.kind)
-        return VStack(alignment: .leading, spacing: 0) {
-            Button { toggle(factor.kind) } label: {
-                HStack {
-                    Text(factor.missing > 0 ? L("Cara menambah +%lld poin", factor.missing) : L("Cara memulai"))
-                        .font(.app(14, weight: .semibold))
-                        .foregroundStyle(tint)
-                    Spacer()
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(tint)
-                        .rotationEffect(.degrees(open ? 180 : 0))
-                }
-                .padding(.vertical, 12)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityValue(open ? L("Terbuka") : L("Tertutup"))
-            if open {
-                Text(tip)
-                    .font(.app(14))
-                    .foregroundStyle(Color.appBody)
-                    .lineSpacing(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                Color.clear.frame(height: 14)
-            }
-        }
-        .padding(.horizontal, 14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(tint.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
-        .padding(.top, 4)
-    }
-
-    private func factorRow(_ factor: FinancialHealth.Factor, compact: Bool) -> some View {
+    private func row(_ row: Row) -> some View {
         HStack(alignment: .top, spacing: 14) {
-            Image(systemName: factor.icon)
-                .font(.system(size: 18))
-                .foregroundStyle(Color.appTextSecondary)
-                .frame(width: 24, height: 22)
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(factor.title)
-                        .font(.app(16, weight: .medium))
-                        .foregroundStyle(Color.appText)
-                    Spacer()
-                    (Text(factor.isPending ? "–" : "\(factor.points)").foregroundStyle(Color.appText)
-                     + Text("/\(factor.maxPoints)").foregroundStyle(Color.appTextTertiary))
-                        .font(.app(15))
-                        .monospacedDigit()
+            mark(row.mark)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(Self.whole(row.title)).font(.app(18, weight: .semibold)).foregroundStyle(Color.appText)
+                    .frame(minHeight: 26)
+                if let detail = row.detail {
+                    Text(Self.whole(detail)).font(.app(16)).foregroundStyle(Color.appTextSecondary)
                 }
-                if !compact {
-                    Text(factor.about)
-                        .font(.app(13))
-                        .foregroundStyle(Color.appTextTertiary)
-                        .lineSpacing(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                SegmentBar(value: factor.ratio, color: factor.color, count: 20, height: 6, spacing: 2)
-                Text(factor.summary)
-                    .font(.app(14, weight: .medium))
-                    .foregroundStyle(Color.appTextSecondary)
-                    .lineSpacing(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                if !compact, let tip = factor.tip { adviceBox(factor, tip: tip) }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            if row.points > 0, case .lowers(let color) = row.mark {
+                Text(verbatim: "−\(row.points)").font(.app(18, weight: .semibold)).monospacedDigit().foregroundStyle(color)
+                    .frame(minHeight: 26)
             }
         }
-        .padding(.vertical, 14)
-        .accessibilityElement(children: .combine)
+        .padding(.vertical, 11)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([row.points > 0 ? L("%1$@, mengurangi %2$lld poin", row.title, row.points) : row.title, row.detail]
+            .compactMap { $0 }.joined(separator: ". "))
     }
-}
 
-extension FinancialHealth {
-    /// Green when healthy, amber in the middle, red when it needs work.
-    var color: Color { Self.color(forShare: Double(score) / 100) }
-
-    static func color(forShare share: Double) -> Color {
-        switch share {
-        case 0.8...: .appPrimary
-        case 0.6..<0.8: .appWarning
-        default: .appError
+    @ViewBuilder
+    private func mark(_ mark: Row.Mark) -> some View {
+        switch mark {
+        case .lowers(let color): filled("arrow.down", color)
+        case .good: filled("checkmark", .appPrimary)
+        case .notRated:
+            Circle().inset(by: 1).stroke(Color.appBorder, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, dash: [3.5, 3.9]))
+                .frame(width: 26, height: 26)
         }
+    }
+
+    private func filled(_ symbol: String, _ color: Color) -> some View {
+        Image(systemName: symbol).font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+            .frame(width: 26, height: 26).background(color, in: Circle())
     }
 }
 
@@ -263,8 +172,4 @@ extension FinancialHealth.Level {
         case .attention, .poor: .appError
         }
     }
-}
-
-extension FinancialHealth.Factor {
-    var color: Color { FinancialHealth.color(forShare: ratio) }
 }
