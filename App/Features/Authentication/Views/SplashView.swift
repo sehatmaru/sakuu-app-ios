@@ -11,7 +11,7 @@ struct SplashView: View {
     @State private var coinPhase = 0
     @State private var wordIn = false
 
-    private let logoSize: CGFloat = 200
+    private let logoSize: CGFloat = 140
     /// Coin end points on a 180pt grid (design "Splash Saku", variant D).
     private let coinEnds: [(x: CGFloat, y: CGFloat)] = [(-70, -48), (-40, -72), (0, -84)]
     private let coinColors: [Color] = [.appPaper, .appCardYellow, .white]
@@ -20,10 +20,10 @@ struct SplashView: View {
         ZStack {
             Color.appBrand.ignoresSafeArea()
 
-            VStack(spacing: 44) {
+            VStack(spacing: 31) {
                 logo
                 Image("SakuuWordmark").resizable().scaledToFit()
-                    .frame(width: 245)
+                    .frame(width: 172)
                     .accessibilityHidden(true)
                     .opacity(wordIn ? 1 : 0)
                     .offset(y: wordIn ? 0 : -28)

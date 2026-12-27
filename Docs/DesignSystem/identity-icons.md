@@ -10,7 +10,7 @@ Tiga kartu di dalam satu saku, empat jahitan, satu chip. File sumber: artifact "
 | Logo lengkap | `Assets.xcassets/SakuuLogo` | Kepala laporan PDF. Latar putih atau mint muda |
 | Tulisan "Sakuu" | `SakuuWordmark` (putih), `SakuuWordmarkGreen` | Pembuka dan login; kaki laporan PDF |
 | Ikon app di dalam layar | `SakuMark` | Langganan, status Pro, contoh catat otomatis |
-| Ikon app | `AppIcon.appiconset` (terang, gelap, tinted) | Layar utama iOS |
+| Ikon app | `AppIcon.appiconset` (terang, tinted) | Layar utama iOS. Mode gelap memakai ikon terang; entri gelapnya jangan dihapus, nanti iOS menggelapkan sendiri |
 | Hijau merek | `appBrand` / `BrandGreen.colorset` | Latar pembuka dan login |
 
 Aturan:
