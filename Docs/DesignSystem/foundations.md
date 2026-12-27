@@ -12,7 +12,9 @@ Semua lewat `Color.app...`. Pasangan (terang / gelap), kecuali dicatat lain.
 | `appPrimaryText` | #0F6B47 | #2FB57C | Teks hijau kecil di atas chip hijau (kontras 4.5:1) |
 | `appBrand` | #16875A | #16875A | Latar splash, login, logo (tetap, tidak berubah di gelap) |
 | `appStitch` | #9CCBB6 | #9CCBB6 | Jahitan kantong dan benang di "Yang baru" |
-| `appCardYellow` | #E9AE2B | #E9AE2B | Kartu di gambar jenis Pengeluaran dan Transfer |
+| `appCardYellow` | #E9AE2B | #E9AE2B | Kartu di gambar jenis Pengeluaran dan Transfer; kartu belakang di logo |
+| `appCardPurple` | #472B91 | #472B91 | Kartu tengah di logo, kantong Beranda, dan draf selesai |
+| `appCardNavy` | #1A1F71 | #2A5DB0 | Kartu depan di gambar yang sama; navy jadi biru di gelap |
 | `appCardBlue` | #2A5DB0 | #2A5DB0 | Kartu di gambar jenis Pemasukan dan Transfer |
 | `appCardBehind` | #E7F2ED | #24392F | Kartu kedua di tumpukan draf |
 | `appCardFarBehind` | #CFE5DA | #1F4635 | Kartu ketiga di tumpukan draf |
@@ -53,7 +55,7 @@ Aturan:
 
 ## Tipografi
 
-Satu fungsi: `Font.app(size, weight:)` (system font, SF). Wordmark saja yang memakai `Font.wordmark` (Plus Jakarta Sans ExtraBold, `Resources/Fonts/PlusJakartaSans.ttf`).
+Satu fungsi: `Font.app(size, weight:)` (system font, SF). Tulisan "Sakuu" di logo selalu gambar (`SakuuWordmark`), bukan teks.
 
 Ukuran yang terpakai di kode, dan perannya:
 

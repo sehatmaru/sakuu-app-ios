@@ -138,7 +138,7 @@ struct SetupWelcomeView: View {
             }
             ForEach(0..<28, id: \.self) { index in ConfettiParticle(index: index) }
             PocketLogo(isOpen: logoOpen, motion: { .timingCurve(0.34, 1.45, 0.5, 1, duration: $0) })
-                .frame(width: 130, height: 130)
+                .frame(height: 150)
                 .popIn(duration: 0.7, delay: 0)
                 .drifting(delay: 0.8)
         }

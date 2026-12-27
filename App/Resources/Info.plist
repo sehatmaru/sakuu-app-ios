@@ -68,10 +68,6 @@
 	<string>Sakuu memakai mikrofon agar kamu bisa mencatat transaksi dengan suara.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Sakuu mengubah ucapanmu menjadi teks untuk dibuat draf transaksi.</string>
-	<key>UIAppFonts</key>
-	<array>
-		<string>PlusJakartaSans.ttf</string>
-	</array>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

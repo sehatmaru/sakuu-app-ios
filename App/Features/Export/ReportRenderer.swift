@@ -91,8 +91,7 @@ enum ReportRenderer {
 
     private static func drawCover(_ model: ReportModel, number: Int, total: Int) {
         fill(coverBackground, CGRect(origin: .zero, size: page))
-        logo(left, 38, 36)
-        put("Sakuu", 84, 65, 24, ink, .semibold, kern: -0.5)
+        brand("SakuuLogo", left, 33, height: 40)
         tags(model, baseline: 60)
         put(L("Laporan keuangan"), left, 138, Size.display, ink, .semibold, kern: -1.2)
         let pillWidth = measure(model.periodTitle, Size.emphasis, .semibold) + 36
@@ -471,8 +470,7 @@ enum ReportRenderer {
     // MARK: Header, title, footer
 
     private static func header(_ model: ReportModel) {
-        logo(left, 32, 30)
-        put("Sakuu", 78, 56, Size.heading, ink, .semibold, kern: -0.4)
+        brand("SakuuLogo", left, 30, height: 32)
         let period = model.periodTitle
         put(period, right, 55, Size.caption, grey, align: .right)
         tags(model, baseline: 55, trailing: measure(period, Size.caption, .regular) + 12)
@@ -497,9 +495,8 @@ enum ReportRenderer {
 
     private static func footer(_ number: Int, _ total: Int, muted: UIColor = mute, line: Bool = true) {
         if line { fill(color(0xEDEDF0), CGRect(x: left, y: 800, width: span, height: 1)) }
-        logo(left, 808, 17)
-        put("Sakuu", 63, 821, Size.body, ink, .semibold, kern: -0.2)
-        let after = 63 + measure("Sakuu", Size.body, .semibold, kern: -0.2) + 8
+        // the wordmark alone: the logo's stitches and chip vanish at this size
+        let after = left + brand("SakuuWordmarkGreen", left, 811, height: 10) + 8
         put("·", after, 821, Size.caption, muted)
         put("Money, made simple", after + 11, 821, Size.caption, muted)
         put("\(number) / \(total)", right, 821, Size.caption, muted, align: .right)
@@ -580,15 +577,12 @@ enum ReportRenderer {
         return formatter.string(from: date)
     }
 
-    /// The app's own logo (cards in a green pocket), drawn once as an image and scaled.
-    private static let logoImage: UIImage? = {
-        let renderer = ImageRenderer(content: PocketLogo(isOpen: true, pocketColor: Color(hex: "16875A"), isPlain: true)
-            .frame(width: 36, height: 36))
-        renderer.scale = 8
-        return renderer.uiImage
-    }()
-
-    private static func logo(_ x: CGFloat, _ y: CGFloat, _ size: CGFloat) {
-        logoImage?.draw(in: CGRect(x: x, y: y, width: size, height: size))
+    /// Draws a brand file at its own proportions and returns its width.
+    @discardableResult
+    private static func brand(_ name: String, _ x: CGFloat, _ y: CGFloat, height: CGFloat) -> CGFloat {
+        guard let image = UIImage(named: name) else { return 0 }
+        let width = height * image.size.width / image.size.height
+        image.draw(in: CGRect(x: x, y: y, width: width, height: height))
+        return width
     }
 }

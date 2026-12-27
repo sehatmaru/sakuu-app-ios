@@ -149,10 +149,10 @@ struct WalletsPocket: View {
     static let spread: CGFloat = 16
 
     // left edge, top, height, pull-out, tilt; the page-coloured rim keeps the cards apart
-    private let cards: [(color: String, x: CGFloat, y: CGFloat, height: CGFloat, out: CGFloat, angle: Double)] = [
-        ("D9A93A", 0.8, 7, 38, 16, -7),
-        ("472B91", 6.8, 9, 37, 10, -3),
-        ("1A1F71", 12.8, 8, 38, 4, 0),
+    private let cards: [(color: Color, x: CGFloat, y: CGFloat, height: CGFloat, out: CGFloat, angle: Double)] = [
+        (.appCardYellow, 0.8, 7, 38, 16, -7),
+        (.appCardPurple, 6.8, 9, 37, 10, -3),
+        (.appCardNavy, 12.8, 8, 38, 4, 0),
     ]
 
     var body: some View {
@@ -160,10 +160,10 @@ struct WalletsPocket: View {
             ForEach(cards.indices, id: \.self) { i in
                 let card = cards[i]
                 RoundedRectangle(cornerRadius: 5)
-                    .fill(Color(hex: card.color))
+                    .fill(card.color)
                     .overlay(alignment: .topLeading) {
                         if i == cards.count - 1 {
-                            RoundedRectangle(cornerRadius: 1.5).fill(Color(hex: "F3D48A"))
+                            RoundedRectangle(cornerRadius: 1.5).fill(Color.appPaper)
                                 .frame(width: 6, height: 8)
                                 .padding(.leading, 5).padding(.top, 6)
                         }
@@ -180,7 +180,7 @@ struct WalletsPocket: View {
                         p.move(to: CGPoint(x: 7, y: 7))
                         p.addLine(to: CGPoint(x: 7, y: 47))
                     }
-                    .stroke(Color(hex: "9CCBB6"), style: StrokeStyle(lineWidth: 1.9, lineCap: .round, dash: [4.5, 3.5]))
+                    .stroke(Color.appStitch, style: StrokeStyle(lineWidth: 1.9, lineCap: .round, dash: [4.5, 3.5]))
                 }
                 .frame(width: 63, height: 54)
                 .offset(x: 22.8)

@@ -1,6 +1,15 @@
 {
-  "images" : [
-    { "filename" : "SakuMark.png", "idiom" : "universal" }
+  "images": [
+    {
+      "filename": "sakuu-ikon.svg",
+      "idiom": "universal"
+    }
   ],
-  "info" : { "author" : "xcode", "version" : 1 }
+  "info": {
+    "author": "xcode",
+    "version": 1
+  },
+  "properties": {
+    "preserves-vector-representation": true
+  }
 }

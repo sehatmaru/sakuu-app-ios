@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// ~1 s: the pocket pops in, three cards spring out and fan, the pocket breathes, three coins
-/// pop above it, then the wordmark slides out from the pocket's right. The rising cards are the
+/// pop above it, then the wordmark comes out under the pocket. The rising cards are the
 /// loading cue; `onComplete` only says the animation is over, the session check runs alongside.
 struct SplashView: View {
     let onComplete: () -> Void
@@ -11,26 +11,24 @@ struct SplashView: View {
     @State private var coinPhase = 0
     @State private var wordIn = false
 
-    private let logoSize: CGFloat = 120
-    /// Coin end points on the logo's 180pt grid (design "Splash Saku", variant D).
+    private let logoSize: CGFloat = 200
+    /// Coin end points on a 180pt grid (design "Splash Saku", variant D).
     private let coinEnds: [(x: CGFloat, y: CGFloat)] = [(-70, -48), (-40, -72), (0, -84)]
-    private let coinColors: [Color] = [Color(hex: "F3D48A"), Color(hex: "D9A93A"), .white]
+    private let coinColors: [Color] = [.appPaper, .appCardYellow, .white]
 
     var body: some View {
         ZStack {
             Color.appBrand.ignoresSafeArea()
 
-            HStack(spacing: 12) {
+            VStack(spacing: 44) {
                 logo
-                Text("Sakuu")
-                    .font(.wordmark(40))
-                    .tracking(-1.4)
-                    .foregroundStyle(.white)
+                Image("SakuuWordmark").resizable().scaledToFit()
+                    .frame(width: 245)
+                    .accessibilityHidden(true)
                     .opacity(wordIn ? 1 : 0)
-                    .offset(x: wordIn ? 0 : -28)
+                    .offset(y: wordIn ? 0 : -28)
                     .animation(.settle(0.48), value: wordIn)
             }
-            .offset(y: -40)
         }
         .task {
             let start = ContinuousClock.now
@@ -70,7 +68,7 @@ struct SplashView: View {
                 Circle()
                     .fill(coinColors[i])
                     .frame(width: 8 * s, height: 8 * s)
-                    // The coin starts at the pocket's opening, (90, 56) on the 180pt grid.
+                    // The coin starts above the pocket's opening, (90, 56) on the 180pt grid.
                     .offset(x: coinEnds[i].x * k * s, y: (-34 + coinEnds[i].y * k) * s)
                     .scaleEffect([0.4, 1, 0.5][coinPhase])
                     .opacity(coinPhase == 1 ? 1 : 0)

@@ -211,7 +211,7 @@ struct DraftsDoneView: View {
     // MARK: - Pocket
 
     private static let cards: [(color: Color, width: CGFloat, tilt: Double)] = [
-        (Color(hex: "D9A93A"), 88, -14), (Color(hex: "472B91"), 95, 10), (Color(hex: "1A1F71"), 102, -6),
+        (.appCardYellow, 88, -14), (.appCardPurple, 95, 10), (.appCardNavy, 102, -6),
     ]
 
     private func pocket(fall: CGFloat) -> some View {

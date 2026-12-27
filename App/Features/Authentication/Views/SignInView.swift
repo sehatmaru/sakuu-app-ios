@@ -40,17 +40,16 @@ struct SignInView: View {
 
     private var login: some View {
         VStack(spacing: 0) {
-            VStack(spacing: 20) {
-                Spacer(minLength: 16)
+            VStack(spacing: 32) {
+                Spacer(minLength: 0)
                 PocketLogo(isOpen: isLogoOpen, stagger: 0.14, duration: 1)
-                    .frame(maxWidth: 240, maxHeight: 240)
+                    .frame(maxHeight: 200)
                     .contentShape(Rectangle())
                     .onTapGesture { playLogo() }
-                Text("Sakuu")
-                    .font(.wordmark(40))
-                    .tracking(-1.4)
-                    .foregroundStyle(.white)
-                Spacer(minLength: 16)
+                Image("SakuuWordmark").resizable().scaledToFit()
+                    .frame(height: 48)
+                    .accessibilityHidden(true)
+                Spacer(minLength: 0)
             }
             .frame(maxWidth: .infinity)
 

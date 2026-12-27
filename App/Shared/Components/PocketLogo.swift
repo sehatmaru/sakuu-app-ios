@@ -17,27 +17,6 @@ extension View {
     }
 }
 
-/// Flat top, straight sides, and a half-ellipse bottom taking `curve` of the height.
-struct PocketShape: Shape {
-    var curve: CGFloat
-
-    func path(in r: CGRect) -> Path {
-        let ry = r.height * curve, rx = r.width / 2, k: CGFloat = 0.5523
-        var p = Path()
-        p.move(to: CGPoint(x: r.minX, y: r.minY))
-        p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
-        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY - ry))
-        p.addCurve(to: CGPoint(x: r.midX, y: r.maxY),
-                   control1: CGPoint(x: r.maxX, y: r.maxY - ry + ry * k),
-                   control2: CGPoint(x: r.midX + rx * k, y: r.maxY))
-        p.addCurve(to: CGPoint(x: r.minX, y: r.maxY - ry),
-                   control1: CGPoint(x: r.midX - rx * k, y: r.maxY),
-                   control2: CGPoint(x: r.minX, y: r.maxY - ry + ry * k))
-        p.closeSubpath()
-        return p
-    }
-}
-
 /// Row of flat segments that fill one after another as `filled` grows.
 struct SegmentTrack: View {
     let count: Int
@@ -60,99 +39,98 @@ struct SegmentTrack: View {
     }
 }
 
-/// Live logo: three cards rise out of a white pocket and fan out when `isOpen`.
-/// Laid out on a 180pt grid and scaled to fit its frame.
+/// Live logo for Sakuu green: three cards rise out of the white pocket and fan out when `isOpen`. Open, it matches
+/// `sakuu-tanda-putih.svg`, and every number below is in that drawing's units. Anywhere it stands still, use the files.
 struct PocketLogo: View {
     var isOpen: Bool
-    /// Fans the two back cards out; follows `isOpen` unless set, so it can run as a later step.
-    var isFanned: Bool?
     var stagger = 0.12
     var duration = 0.9
     /// Curve of the card motion for a given duration; the splash passes a springy one.
     var motion: (Double) -> Animation = { .settle($0) }
-    var pocketColor: Color = .white
-    /// Plain cards and pocket without chip, stripe, stitching or shadow, for small sizes.
-    var isPlain = false
 
-    private let cards: [(color: String, width: CGFloat, top: CGFloat, angle: Double, x: CGFloat)] = [
-        ("D9A93A", 132, 0, -7, -10),
-        ("472B91", 148, 24, 4, 7),
-        ("1A1F71", 164, 47, 0, 0),
+    private static let origin = CGPoint(x: 176, y: 108.55)
+    private static let size = CGSize(width: 672, height: 794.33)
+    /// The see-through line between two cards, and between the cards and the pocket.
+    private static let gap: CGFloat = 17.28
+
+    /// Middle of the top edge, width and tilt, from the back card to the front one.
+    private let cards: [(color: Color, x: CGFloat, y: CGFloat, width: CGFloat, angle: Double)] = [
+        (.appCardYellow, 449.86, 139.72, 457, -10),
+        (.appCardPurple, 553.19, 237.7, 464.6, 6),
+        (.appCardNavy, 512, 357.6, 587.52, 0),
     ]
 
     var body: some View {
         GeometryReader { geo in
-            let s = min(geo.size.width, geo.size.height) / 180
+            let s = geo.size.height / Self.size.height
             ZStack(alignment: .top) {
                 ZStack(alignment: .top) {
                     ForEach(cards.indices, id: \.self) { i in
                         let c = cards[i]
-                        let fanned = isFanned ?? isOpen
-                        card(Color(hex: c.color), s: s)
-                            .frame(width: c.width * s, height: 90 * s)
-                            .rotationEffect(.degrees(fanned ? c.angle : 0), anchor: .bottom)
-                            .offset(x: fanned ? c.x * s : 0)
-                            .animation(motion(duration * 0.9), value: fanned)
-                            .offset(y: (c.top + (isOpen ? 0 : 84)) * s)
+                        cutOut(RoundedRectangle(cornerRadius: 53.76 * s, style: .circular), c.color, s)
+                            .overlay(alignment: .topLeading) {
+                                if i == cards.count - 1 {
+                                    RoundedRectangle(cornerRadius: 21.12 * s, style: .circular).fill(Color.appPaper)
+                                        .frame(width: 99.84 * s, height: 72.96 * s)
+                                        .offset(x: 48 * s, y: 36.48 * s)
+                                }
+                            }
+                            .frame(width: c.width * s, height: 520 * s)
+                            .rotationEffect(.degrees(isOpen ? c.angle : 0), anchor: .top)
+                            .offset(x: isOpen ? (c.x - 512) * s : 0)
+                            .animation(motion(duration * 0.9), value: isOpen)
+                            // closed, all three wait just under the pocket's edge
+                            .offset(y: ((isOpen ? c.y : 520) - Self.origin.y) * s)
                             .animation(motion(duration).delay(Double(i) * stagger), value: isOpen)
                     }
                 }
-                .frame(width: 180 * s, height: 180 * s, alignment: .top)
-                // Tucked-in cards must not peek out under the pocket's curve.
+                .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+                // Cards must not peek out under the pocket's curve.
                 .mask(alignment: .bottom) {
-                    Rectangle().frame(width: 300 * s, height: 180 * s).padding(.bottom, 76 * s)
+                    Rectangle().frame(width: 900 * s, height: 900 * s).padding(.bottom, 303 * s)
                 }
 
-                PocketShape(curve: 76 / 102)
-                    .fill(pocketColor)
-                    .shadow(color: .black.opacity(isPlain ? 0 : 0.08), radius: 7 * s, y: -4 * s)
+                cutOut(LogoPocket(), .white, s)
                     .overlay(alignment: .top) {
-                        if !isPlain { stitching(s) }
+                        HStack(spacing: 34.24 * s) {
+                            ForEach(0..<4, id: \.self) { _ in
+                                Capsule(style: .circular).fill(Color.appStitch).frame(width: 96.72 * s, height: 36.48 * s)
+                            }
+                        }
+                        .offset(y: 79.68 * s)
                     }
-                    .frame(width: 180 * s, height: 102 * s)
-                    .offset(y: 78 * s)
+                    .frame(width: 672 * s, height: 405.12 * s)
+                    .offset(y: 389.21 * s)
             }
-            .frame(width: 180 * s, height: 180 * s)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .compositingGroup()
         }
-        .aspectRatio(1, contentMode: .fit)
+        .aspectRatio(Self.size.width / Self.size.height, contentMode: .fit)
+        // Always on green, where the front card stays navy in dark mode too.
+        .environment(\.colorScheme, .light)
         .accessibilityElement()
         .accessibilityLabel("Sakuu")
     }
 
-    private func stitching(_ s: CGFloat) -> some View {
-        DashedLine()
-            .stroke(Color.appBrand.opacity(0.45), style: StrokeStyle(lineWidth: 2.5 * s, dash: [6 * s, 4 * s]))
-            .frame(height: 2.5 * s)
-            .padding(.horizontal, 20 * s)
-            .padding(.top, 21 * s)
-    }
-
-    @ViewBuilder
-    private func card(_ color: Color, s: CGFloat) -> some View {
-        if isPlain {
-            RoundedRectangle(cornerRadius: 10 * s).fill(color)
-        } else {
-            detailedCard(color, s: s)
+    /// A filled shape that also erases a thin line around itself from whatever is behind it in the logo.
+    private func cutOut(_ shape: some Shape, _ color: Color, _ s: CGFloat) -> some View {
+        ZStack {
+            shape.stroke(style: StrokeStyle(lineWidth: Self.gap * 2 * s, lineJoin: .round)).blendMode(.destinationOut)
+            shape.fill(color)
         }
     }
+}
 
-    private func detailedCard(_ color: Color, s: CGFloat) -> some View {
-        RoundedRectangle(cornerRadius: 10 * s)
-            .fill(color)
-            .overlay(alignment: .topLeading) {
-                RoundedRectangle(cornerRadius: 3.5 * s)
-                    .fill(Color(hex: "F3D48A"))
-                    .frame(width: 21 * s, height: 15 * s)
-                    .padding(11 * s)
-            }
-            .overlay(alignment: .topTrailing) {
-                Capsule()
-                    .fill(.white.opacity(0.4))
-                    .frame(width: 29 * s, height: 5 * s)
-                    .padding(.top, 16 * s)
-                    .padding(.trailing, 11 * s)
-            }
-            .shadow(color: .black.opacity(0.18), radius: 6 * s, y: -3 * s)
+/// The pocket of the logo: a flat top with soft corners over a half circle.
+private struct LogoPocket: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: 0, y: 49.92))
+        p.addQuadCurve(to: CGPoint(x: 49.92, y: 0), control: .zero)
+        p.addLine(to: CGPoint(x: 622.08, y: 0))
+        p.addQuadCurve(to: CGPoint(x: 672, y: 49.92), control: CGPoint(x: 672, y: 0))
+        p.addLine(to: CGPoint(x: 672, y: 69.12))
+        p.addArc(center: CGPoint(x: 336, y: 69.12), radius: 336, startAngle: .zero, endAngle: .degrees(180), clockwise: false)
+        p.closeSubpath()
+        return p.applying(CGAffineTransform(scaleX: r.width / 672, y: r.height / 405.12))
     }
 }

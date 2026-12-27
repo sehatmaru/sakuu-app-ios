@@ -125,7 +125,7 @@ struct DraftFab: View {
             Color.clear.frame(width: 34, height: 34)
             .keyframeAnimator(initialValue: Life(), repeating: !reduceMotion) { [fg] _, l in
                 ZStack(alignment: .topLeading) {
-                    RoundedRectangle(cornerRadius: 2.5).fill(Color(light: 0xD9A93A, dark: 0xD9A93A))
+                    RoundedRectangle(cornerRadius: 2.5).fill(Color.appCardYellow)
                         .frame(width: 16, height: 16).offset(x: 9, y: 5 + l.gold)
                     RoundedRectangle(cornerRadius: 2.5).fill(Color(light: 0x8E8E93, dark: 0x8E8E93))
                         .frame(width: 22, height: 12).offset(x: 6, y: 9 + l.grey).opacity(l.greyOpacity)

@@ -98,7 +98,9 @@ struct DesignGalleryView: View {
                 }
                 section("Logo, avatar, badge") {
                     HStack(spacing: 16) {
-                        SakuLogoIcon().frame(width: 48, height: 48)
+                        Image("SakuMark").resizable().scaledToFit().frame(width: 48, height: 48)
+                            .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                        Image("SakuuLogo").resizable().scaledToFit().frame(height: 48)
                         InitialsAvatar(initials: "SS", size: 44, fontSize: 16)
                         WorkspaceBadge(icon: "house", color: nil, size: 44)
                         RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Color.appPrimary).frame(width: 44, height: 44)

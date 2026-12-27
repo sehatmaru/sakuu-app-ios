@@ -87,7 +87,7 @@ struct AppLockSettingsView: View {
 struct AppLockScreen: View {
     @ObservedObject private var lock = AppLock.shared
     @State private var shakeX: CGFloat = 0
-    private let logoSize: CGFloat = 124
+    private let logoSize: CGFloat = 140
 
     private var isOpening: Bool { if case .opening = lock.phase { true } else { false } }
     private var isLocked: Bool { if case .locked = lock.phase { true } else { false } }
@@ -102,16 +102,16 @@ struct AppLockScreen: View {
             PocketLogo(isOpen: isOpening && !UIAccessibility.isReduceMotionEnabled, stagger: 0.05, duration: 0.5,
                        motion: { .timingCurve(0.34, 1.45, 0.5, 1, duration: $0) })
                 .overlay {
-                    // the middle of the pocket below its seam, on the logo's 180pt grid
+                    // the middle of the pocket below its seam
                     Image(systemName: method.icon)
                         .font(.system(size: 27, weight: .regular))
                         .foregroundStyle(Color.appBrand)
-                        .offset(y: 45 * logoSize / 180)
+                        .offset(y: logoSize * 0.3)
                         .opacity(isLocked ? 1 : 0)
                         .animation(.easeOut(duration: 0.2), value: isLocked)
                         .accessibilityHidden(true)
                 }
-                .frame(width: logoSize, height: logoSize)
+                .frame(height: logoSize)
                 .offset(x: shakeX, y: -40)
 
             VStack(spacing: 4) {

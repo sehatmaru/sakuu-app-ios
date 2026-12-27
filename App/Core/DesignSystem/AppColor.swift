@@ -20,6 +20,9 @@ extension Color {
     static let appStitch = Color(light: 0x9CCBB6, dark: 0x9CCBB6)
     /// The cards in the type drawings: money that leaves, and money that comes in.
     static let appCardYellow = Color(light: 0xE9AE2B, dark: 0xE9AE2B)
+    /// The other two logo cards. Navy is lost on a dark page, so there it becomes the blue one.
+    static let appCardPurple = Color(light: 0x472B91, dark: 0x472B91)
+    static let appCardNavy = Color(light: 0x1A1F71, dark: 0x2A5DB0)
     static let appCardBlue = Color(light: 0x2A5DB0, dark: 0x2A5DB0)
     static let appPaper = Color(light: 0xF3D48A, dark: 0xF3D48A)
     static let appPaperLine = Color(light: 0xA9781B, dark: 0xA9781B)

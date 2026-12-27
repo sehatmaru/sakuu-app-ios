@@ -2,15 +2,23 @@
 
 ## Logo
 
+Tiga kartu di dalam satu saku, empat jahitan, satu chip. File sumber: artifact "Branding Sakuu".
+
 | Aset | File | Pakai untuk |
 |---|---|---|
-| Tanda Saku (kantong) | `SakuLogoIcon.swift`, `Assets.xcassets/SakuMark.imageset` | Splash, login, kepala layar merek |
-| Logo kantong beranimasi | `PocketLogo.swift` (`PocketShape`) | Splash dan layar pembuka |
-| Wordmark | `Font.wordmark` (Plus Jakarta Sans ExtraBold) | Hanya tulisan "Saku" |
-| Ikon app | `Assets.xcassets/AppIcon.appiconset` | Layar utama iOS |
-| Hijau merek | `appBrand` / `BrandGreen.colorset` | Latar splash dan login |
+| Logo beranimasi | `PocketLogo.swift` | Pembuka, login, selesai setup, kunci app. Hanya di atas `appBrand` |
+| Logo lengkap | `Assets.xcassets/SakuuLogo` | Kepala laporan PDF. Latar putih atau mint muda |
+| Tulisan "Sakuu" | `SakuuWordmark` (putih), `SakuuWordmarkGreen` | Pembuka dan login; kaki laporan PDF |
+| Ikon app di dalam layar | `SakuMark` | Langganan, status Pro, contoh catat otomatis |
+| Ikon app | `AppIcon.appiconset` (terang, gelap, tinted) | Layar utama iOS |
+| Hijau merek | `appBrand` / `BrandGreen.colorset` | Latar pembuka dan login |
 
-Aturan: logo tidak diberi bayangan atau gradien; di atas `appBrand` logo putih. Jangan menaruh wordmark di dalam layar fitur.
+Aturan:
+- Tulisan "Sakuu" sebagai logo selalu dari file, tidak diketik ulang. Font merek tidak lagi ikut di app.
+- Saku putih hanya di atas `appBrand`; saku hijau di atas putih atau mint muda.
+- Di latar gelap kartu navy menjadi biru (`appCardNavy` sudah mengurusnya).
+- Sisakan jarak selebar satu chip di semua sisi. Terkecil: logo lengkap 32, gambarnya saja 24. Di bawah itu pakai tulisannya saja.
+- Tanpa bayangan, gradien, kemiringan, atau warna lain; urutan kartu kuning, ungu, navy.
 
 ## Ikon
 
