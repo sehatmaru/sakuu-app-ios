@@ -6,7 +6,7 @@ Semua di `App/Shared/Components/` kecuali dicatat. Kolom "Kapan" adalah aturan p
 
 | Komponen | File | Bentuk | Kapan |
 |---|---|---|---|
-| `PrimaryButton` | `PrimaryButton.swift` | Kapsul hijau, tinggi 52, label 17 semibold; abu saat nonaktif | Satu aksi utama penuh lebar di layar (bukan sheet) |
+| `PrimaryButton` | `PrimaryButton.swift` | Kapsul hijau, tinggi 52 (`height` 50 di paywall layar kecil), label 17 semibold; abu saat nonaktif | Satu aksi utama penuh lebar di layar (bukan sheet) |
 | **`SmartSheetFooter`** | `SmartSheet.swift` | **Grup tombol standar** (lihat bawah) | Semua sheet dan semua layar dengan dua pilihan |
 | `EmptyStateButton` | `QuietUI.swift` | Kapsul, `isSecondary` untuk abu | Aksi di status kosong dan gagal |
 | `NoticeButton` | `NoticeCard.swift` | Kapsul kecil | Aksi di dalam notice |
@@ -78,6 +78,8 @@ Semua di `App/Shared/Components/` kecuali dicatat. Kolom "Kapan" adalah aturan p
 | `RecapChart(recap:isVisible:)` | `Features/Dashboard/Views/RecapViews.swift` | Statistik: pengeluaran kumulatif satu periode, tinggi 206. Garis 3 dengan isi 20% ke 0, `appPrimary` atau `appWarning` kalau boros; periode sebelumnya putus-putus 2 `appTextTertiary` sampai akhir periodenya. Tanpa sumbu. Geser ke samping memilih hari. Tergambar 0,75 dtk sekali per periode |
 | `RecapRow`, `RecapPocket`, `FillingPocket` | `Features/Dashboard/Views/RecapViews.swift` | Baris 66 di Statistik: gambar 42, nama 16, keterangan 13, satu angka 15 di kanan. Kantong turun = nominal sekarang dibagi pembanding (hijau), naik atau baru = penuh `appWarning`, hampir sama = abu. Aturannya di `PeriodRecap` |
 | `CategoryRecapSheet` | `Features/Dashboard/Views/RecapViews.swift` | Satu kategori dalam satu periode: nominal 46 ultraLight (`HeroAmount` ukuran `.category`), selisihnya, lalu transaksinya per hari |
+| `PlusPaywallView` | `Features/Plus/Views/PlusPaywallView.swift` | Paywall satu layar, sama dari semua pintu: X, "Sakuu Pro", tanda ∞, empat gambar, lalu tab paket berjahit, harga ultraLight 50, info tagihan, dan tombol yang menempel di bawah. Di bawah tinggi 700 semuanya mengecil. Kalimat masa coba dan persen hemat dari `PlusOffer`; kata gratis hanya setelah App Store memastikan |
+| `InfinitySign(width:)`, `ProFeatureRow` | `Features/Plus/Views/PaywallDrawings.swift` | Tanda ∞ yang tergambar sekali (1,5 dtk) dan empat gambar 56 (44 di layar kecil): garis luar `appText`, isi `appBorder`, satu bagian hijau yang bergerak bergantian. Diam saat Reduce Motion |
 | `LaptopDrawing(width:)`, `WebAddressSheet` | `Features/Dashboard/Views/RecapViews.swift` | Laptop hijau berjahit dan sheet alamat dashboard web untuk disalin. Alamatnya di `LegalLinks.dashboard`; tidak pernah dibuka di iPhone |
 | `BalanceCourseChart(course:isVisible:)` | `BalanceCourseChart.swift` | Saldo kas selama periode (garis utuh `appText`) dan perkiraannya sampai akhir periode (putus-putus, `appPrimary` kalau cukup, `appWarning` kalau habis lebih dulu). Sumbu mulai dari 0. Satu garis halus yang dipotong di hari ini, jadi tidak ada patahan (`BalanceCourse.line`); semua angka tetap data asli. Geser ke samping memilih hari. Garis tergambar 0,7 dtk, lalu titik, bayangan, dan perkiraan memudar masuk; diam saat Reduce Motion. Dipakai di `SafeLimitSheet` |
 | `ChartBubble(title:detail:x:)` | `ChartBubble.swift` | Label gelap di atas grafik yang mengikuti jari dan tidak keluar dari tepi grafik. Dipakai grafik budget dan grafik saldo |

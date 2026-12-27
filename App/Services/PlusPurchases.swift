@@ -21,6 +21,8 @@ final class PlusPurchases: ObservableObject {
 
     @Published private(set) var products: [PlusPlan: Product] = [:]
     @Published private(set) var productsFailed = false
+    /// Free days the App Store still offers this Apple ID, per plan: 0 when the trial is used up, missing until it answered.
+    @Published private(set) var freeDays: [PlusPlan: Int] = [:]
     /// Why the last purchase came back `.failed`: a short code shown next to the message, so a TestFlight report says where it broke.
     private(set) var failureCode = ""
 
@@ -36,9 +38,26 @@ final class PlusPurchases: ObservableObject {
             let found = try await Product.products(for: [Entitlement.yearlyProductID, Entitlement.monthlyProductID])
             products = Dictionary(uniqueKeysWithValues: found.compactMap { p in Entitlement.plan(forProduct: p.id).map { ($0, p) } })
             productsFailed = products.isEmpty
+            var days: [PlusPlan: Int] = [:]
+            for (plan, product) in products { days[plan] = await Self.freeDays(product) }
+            freeDays = days
         } catch {
             productsFailed = true
+            freeDays = [:]
         }
+    }
+
+    private static func freeDays(_ product: Product) async -> Int {
+        guard let subscription = product.subscription, let offer = subscription.introductoryOffer, offer.paymentMode == .freeTrial,
+              await subscription.isEligibleForIntroOffer else { return 0 }
+        let unit: Calendar.Component? = switch offer.period.unit {
+        case .day: .day
+        case .week: .weekOfYear
+        case .month: .month
+        case .year: .year
+        @unknown default: nil
+        }
+        return unit.map { PlusOffer.days($0, offer.period.value * offer.periodCount) } ?? 0
     }
 
     // MARK: Buying

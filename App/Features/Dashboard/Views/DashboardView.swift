@@ -62,7 +62,7 @@ struct DashboardView: View {
     var body: some View {
         tabs
         .onChange(of: showAddSheet) { _, isShown in if isShown { Haptics.add() } }
-        .sheet(item: $announcementPaywall) { PlusPaywallView(reason: $0) }
+        .fullScreenCover(item: $announcementPaywall) { PlusPaywallView(reason: $0) }
         .tint(.appPrimary)
         .onAppear {
             if !didWelcome {

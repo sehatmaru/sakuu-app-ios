@@ -6,6 +6,7 @@ struct PrimaryButton: View {
     var isLoading = false
     var isEnabled = true
     var trailingIcon: String?
+    var height: CGFloat = 52
     let action: () -> Void
 
     var body: some View {
@@ -24,7 +25,7 @@ struct PrimaryButton: View {
             }
             .font(.app(17, weight: .semibold))
             .frame(maxWidth: .infinity)
-            .frame(height: 52)
+            .frame(height: height)
             .background(isEnabled ? Color.appPrimary : Color.appTextTertiary, in: Capsule())
             .foregroundStyle(.white)
             .animation(.easeInOut(duration: 0.24), value: isEnabled)

@@ -4255,6 +4255,16 @@
         }
       }
     },
+    "Batal sebelum itu, kamu tidak ditagih.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel before then and you won't be charged."
+          }
+        }
+      }
+    },
     "Batalkan": {
       "localizations": {
         "en": {
@@ -6221,6 +6231,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Blue"
+          }
+        }
+      }
+    },
+    "Bisa batal kapan saja di App Store.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel anytime in the App Store."
           }
         }
       }
@@ -8257,16 +8277,6 @@
         }
       }
     },
-    "Coba Sakuu Pro gratis 7 hari": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Try Sakuu Pro free for 7 days"
-          }
-        }
-      }
-    },
     "Coba Sakuu Pro untuk AI tanpa batas": {
       "localizations": {
         "en": {
@@ -8307,12 +8317,12 @@
         }
       }
     },
-    "Coba gratis 7 hari": {
+    "Coba gratis %lld hari": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Try free for 7 days"
+            "value": "Try free for %lld days"
           }
         }
       }
@@ -9917,6 +9927,26 @@
         }
       }
     },
+    "Diperpanjang otomatis tiap bulan.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renews automatically every month."
+          }
+        }
+      }
+    },
+    "Diperpanjang otomatis tiap tahun.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renews automatically every year."
+          }
+        }
+      }
+    },
     "Diproses di HP-mu": {
       "localizations": {
         "en": {
@@ -10033,16 +10063,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Next billing %@"
-          }
-        }
-      }
-    },
-    "Ditagih tiap bulan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Billed monthly"
           }
         }
       }
@@ -10423,6 +10443,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wallets, categories, budgets with no limit"
+          }
+        }
+      }
+    },
+    "Dompet, kategori, budget, dan AI.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wallets, categories, budgets, and AI."
           }
         }
       }
@@ -11817,46 +11847,6 @@
         }
       }
     },
-    "Gratis 7 hari, lalu %@ per bulan. Batalkan kapan saja.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "7 days free, then %@ per month. Cancel anytime."
-          }
-        }
-      }
-    },
-    "Gratis 7 hari, lalu %@ per tahun. Batalkan kapan saja.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "7 days free, then %@ per year. Cancel anytime."
-          }
-        }
-      }
-    },
-    "Gratis 7 hari, lalu %@. Batalkan kapan saja di Pengaturan iPhone › Apple ID.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Free for 7 days, then %@. Cancel any time in iPhone Settings › Apple ID."
-          }
-        }
-      }
-    },
-    "Gratis 7 hari, lalu sesuai harga di App Store. Batalkan kapan saja.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "7 days free, then the App Store price. Cancel anytime."
-          }
-        }
-      }
-    },
     "Gratis bulanan": {
       "localizations": {
         "en": {
@@ -12547,6 +12537,16 @@
         }
       }
     },
+    "Harga normal %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regular price %@"
+          }
+        }
+      }
+    },
     "Harga peluncuran sampai %@": {
       "localizations": {
         "en": {
@@ -12627,6 +12627,16 @@
         }
       }
     },
+    "Hari ini gratis, baru bayar %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free today, first payment on %@."
+          }
+        }
+      }
+    },
     "Hari ke-": {
       "localizations": {
         "en": {
@@ -12667,12 +12677,12 @@
         }
       }
     },
-    "Hemat %@ dibanding 12 kali bayar bulanan.": {
+    "Hemat %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save %@ compared to 12 monthly payments."
+            "value": "Save %@"
           }
         }
       }
@@ -16217,16 +16227,6 @@
         }
       }
     },
-    "Langganan diperpanjang otomatis %@ kecuali dimatikan minimal 24 jam sebelum periode berakhir. Pembayaran ditagih ke Apple ID. Kelola atau batalkan di Pengaturan App Store.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The subscription renews automatically %@ unless turned off at least 24 hours before the period ends. Payment is charged to your Apple ID. Manage or cancel in App Store settings."
-          }
-        }
-      }
-    },
     "Langganan streaming menumpuk": {
       "localizations": {
         "en": {
@@ -19657,16 +19657,6 @@
         }
       }
     },
-    "Paling hemat": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Best value"
-          }
-        }
-      }
-    },
     "Paling sering dipakai": {
       "localizations": {
         "en": {
@@ -22857,16 +22847,6 @@
         }
       }
     },
-    "Sakuu Pro membuka semua batas dan mencatat otomatis dari bank dan struk.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sakuu Pro lifts every limit and records automatically from your bank and receipts."
-          }
-        }
-      }
-    },
     "Sakuu Pro milik Pemilik berakhir, jadi Workspace ini baca saja untuk semua anggota.": {
       "localizations": {
         "en": {
@@ -24593,6 +24573,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Once created, the Workspace cannot be turned back into a personal one."
+          }
+        }
+      }
+    },
+    "Setelah itu diperpanjang otomatis tiap bulan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Then renews automatically every month"
+          }
+        }
+      }
+    },
+    "Setelah itu diperpanjang otomatis tiap tahun": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Then renews automatically every year"
           }
         }
       }
@@ -26873,6 +26873,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No limits and automatic recording"
+          }
+        }
+      }
+    },
+    "Tanpa batas.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlimited."
           }
         }
       }
@@ -31577,46 +31587,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "over %lld days"
-          }
-        }
-      }
-    },
-    "setiap bulan": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "every month"
-          }
-        }
-      }
-    },
-    "setiap bulan sebesar %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "every month for %@"
-          }
-        }
-      }
-    },
-    "setiap tahun": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "every year"
-          }
-        }
-      }
-    },
-    "setiap tahun sebesar %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "every year for %@"
           }
         }
       }

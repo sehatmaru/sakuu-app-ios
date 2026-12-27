@@ -168,7 +168,7 @@ struct ProfileView: View {
             } message: {
                 Text("Gagal menyimpan. Coba lagi.")
             }
-            .sheet(item: $plusOffer) { PlusPaywallView(reason: $0) }
+            .fullScreenCover(item: $plusOffer) { PlusPaywallView(reason: $0) }
             .onAppear {
                 viewModel.loadProfile(from: authViewModel.currentUser)
                 openAnnouncedPage()
